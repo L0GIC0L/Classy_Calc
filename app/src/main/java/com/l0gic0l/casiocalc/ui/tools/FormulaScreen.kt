@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -160,7 +161,8 @@ private fun VariableCard(
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(variable.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                // The field below carries the name for TalkBack and tests, so the title is not read twice.
+                Text(variable.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).clearAndSetSemantics {})
                 Text(variable.symbol, style = MaterialTheme.typography.titleMedium, color = scheme.primary)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

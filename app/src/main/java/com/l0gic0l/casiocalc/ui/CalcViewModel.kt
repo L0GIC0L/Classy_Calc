@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 import com.l0gic0l.casiocalc.data.AppMemory
 import com.l0gic0l.casiocalc.data.Codec
 import com.l0gic0l.casiocalc.data.GraphDto
@@ -527,7 +528,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             derivOrder = state.derivOrder.coerceIn(1, 3)
             derivAt = Codec.decode(state.derivAt)
             derivAtEnabled = state.derivAtEnabled
-            toolInputs.putAll(state.tools)
+            toolInputs.putAll(state.tools.filterKeys { it in FormulaCatalog.sets })
             resistor = state.resistor
             ieee754 = state.ieee754
             sunLocation = state.sunLocation
