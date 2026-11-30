@@ -25,6 +25,8 @@ class DeviceNumbersTest {
     @Test fun longestSuffixFirst() {
         assertEquals(listOf("BF"), DeviceNumbers.explain("50BF").single().suffixes.map { it.code })
         assertEquals(listOf("G", "T"), DeviceNumbers.explain("87GT").single().suffixes.map { it.code })
+        assertEquals(listOf("BF"), DeviceNumbers.explain("50bf").single().suffixes.map { it.code })
+        assertEquals(listOf("b"), DeviceNumbers.explain("52b").single().suffixes.map { it.code })
         assertEquals(listOf("N"), DeviceNumbers.explain("50/51N")[1].suffixes.map { it.code })
     }
 

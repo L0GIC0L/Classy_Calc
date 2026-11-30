@@ -11,7 +11,8 @@ data class Explanation(val device: DeviceNumber?, val suffixes: List<DeviceSuffi
 
 /**
  * Device function numbers 1 to 99 as used on single-line diagrams and relay schemes.
- * Names follow the list of ANSI/IEEE C37.2 device numbers on Wikipedia (checked 2026-11-30); the notes are our own words.
+ * Names follow the list of ANSI/IEEE C37.2 device numbers on Wikipedia (checked 2026-11-30), except 4, which uses the
+ * standard's own "master contactor"; the notes are our own words.
  */
 object DeviceNumbers {
     private fun d(n: Int, name: String, note: String) = DeviceNumber(n, name, note)
@@ -163,7 +164,9 @@ object DeviceNumbers {
         val found = mutableListOf<DeviceSuffix>()
         while (rest.isNotEmpty()) {
             // Exact case first, so "b" is the contact suffix; any other lower-case letter reads as its capital.
-            val hit = longestFirst.firstOrNull { rest.startsWith(it.code) }
+            // Multi-letter codes first in any case, so "50bf" is breaker failure, not contact b then F.
+            val hit = longestFirst.firstOrNull { it.code.length > 1 && it.code[0].isUpperCase() && rest.startsWith(it.code, ignoreCase = true) }
+                ?: longestFirst.firstOrNull { rest.startsWith(it.code) }
                 ?: longestFirst.firstOrNull { it.code[0].isUpperCase() && rest.startsWith(it.code, ignoreCase = true) }
                 ?: break
             found += hit
