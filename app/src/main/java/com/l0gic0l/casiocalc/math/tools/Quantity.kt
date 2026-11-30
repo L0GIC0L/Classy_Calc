@@ -1,0 +1,73 @@
+package com.l0gic0l.casiocalc.math.tools
+
+import com.l0gic0l.casiocalc.math.parseNumberText
+import java.math.BigDecimal
+import java.math.MathContext
+
+/** Parsing and display of engineering quantities such as "4k7", "2.2µ" or "12 V". */
+object Quantity {
+    /** A parsed number; [prefixed] is true when an SI prefix letter was applied. */
+    data class Typed(val value: Double, val prefixed: Boolean)
+
+    private val prefixExponent = mapOf(
+        'p' to -12, 'n' to -9, 'u' to -6, 'µ' to -6, 'm' to -3, 'k' to 3, 'M' to 6, 'G' to 9, 'T' to 12,
+    )
+    private val plainNumber = Regex("[+-]?(\\d+\\.?\\d*|\\.\\d+)")
+    private val resistorStyle = Regex("(\\d+)([pnuµmkMGT])(\\d+)")
+
+    /**
+     * Reads [text] as a number or short expression with an optional SI prefix ("4.7k", "4k7",
+     * "100n") and an optional trailing [baseSymbol] ("4.7 kΩ"). A comma counts as a decimal point.
+     * Returns null when the text is not a real number.
+     */
+    fun parse(text: String, baseSymbol: String = ""): Typed? {
+        var t = text.trim().replace(',', '.')
+        if (baseSymbol.isNotEmpty() && t.length > baseSymbol.length && t.endsWith(baseSymbol)) {
+            t = t.dropLast(baseSymbol.length).trimEnd()
+        }
+        if (t.isEmpty()) return null
+        resistorStyle.matchEntire(t)?.let { m ->
+            return scaled("${m.groupValues[1]}.${m.groupValues[3]}", prefixExponent.getValue(m.groupValues[2][0]))
+        }
+        val exp = prefixExponent[t.last()]
+        if (exp != null && t.length > 1) return scaled(t.dropLast(1).trimEnd(), exp)
+        return parseNumberText(t)?.let { Typed(it, false) }
+    }
+
+    /** Applies 10^[exp]; plain mantissas go through a decimal exponent so 4.7k is exactly 4700. */
+    private fun scaled(mantissa: String, exp: Int): Typed? {
+        val v = if (plainNumber.matches(mantissa)) parseNumberText("${mantissa}E$exp")
+        else parseNumberText(mantissa)?.let { it * Math.pow(10.0, exp.toDouble()) }
+        return v?.let { Typed(it, true) }
+    }
+
+    private val prefixSymbols = mapOf(
+        -12 to "p", -9 to "n", -6 to "µ", -3 to "m", 0 to "", 3 to "k", 6 to "M", 9 to "G", 12 to "T",
+    )
+    private val prefixable = setOf(
+        Dimension.VOLTAGE, Dimension.CURRENT, Dimension.RESISTANCE, Dimension.POWER, Dimension.TIME,
+        Dimension.FREQUENCY, Dimension.LENGTH, Dimension.FORCE, Dimension.ENERGY,
+    )
+
+    /**
+     * Formats an SI value for [dimension] to six significant figures, choosing an SI prefix that
+     * leaves the mantissa in [1, 1000) where the dimension takes prefixes ("4.7 kΩ").
+     */
+    fun format(si: Double, dimension: Dimension): String {
+        val symbol = Units.base(dimension).symbol
+        val unit = if (symbol.isEmpty()) "" else " $symbol"
+        if (si.isNaN()) return "NaN"
+        if (si.isInfinite()) return (if (si < 0) "−∞" else "∞") + unit
+        if (si == 0.0) return "0$unit"
+        val exact = BigDecimal(Math.abs(si))
+        var exp = 0
+        if (dimension in prefixable) {
+            exp = (Math.floor(Math.log10(Math.abs(si)) / 3).toInt() * 3).coerceIn(-12, 12)
+            // Rounding to six figures can carry 999.9996 up to 1000, which belongs in the next prefix.
+            if (exp < 12 && exact.scaleByPowerOfTen(-exp).round(MathContext(6)) >= BigDecimal(1000)) exp += 3
+        }
+        val body = exact.scaleByPowerOfTen(-exp).round(MathContext(6)).stripTrailingZeros().toPlainString()
+        val label = if (symbol.isEmpty()) "" else " ${prefixSymbols.getValue(exp)}$symbol"
+        return (if (si < 0) "−" else "") + body + label
+    }
+}
