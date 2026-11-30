@@ -20,6 +20,7 @@ import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.SavedState
 import com.l0gic0l.casiocalc.data.StatSettings
 import com.l0gic0l.casiocalc.data.TableRange
+import com.l0gic0l.casiocalc.data.FloatState
 import com.l0gic0l.casiocalc.data.ResistorState
 import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.data.UiPrefs
@@ -122,6 +123,15 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateResistor(state: ResistorState) {
         resistor = state
+        scheduleSave()
+    }
+
+    // ---- IEEE 754 --------------------------------------------------------------------------------
+    var ieee754 by mutableStateOf(FloatState())
+        private set
+
+    fun updateIeee754(state: FloatState) {
+        ieee754 = state
         scheduleSave()
     }
 
@@ -467,6 +477,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         derivAtEnabled = derivAtEnabled,
         tools = toolInputs.toMap(),
         resistor = resistor,
+        ieee754 = ieee754,
     )
 
     private fun load() {
@@ -507,6 +518,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             derivAtEnabled = state.derivAtEnabled
             toolInputs.putAll(state.tools)
             resistor = state.resistor
+            ieee754 = state.ieee754
         }
         if (solverEquation.isEmpty) {
             // A friendly starting equation for the Solver: X² − 2 = 0.

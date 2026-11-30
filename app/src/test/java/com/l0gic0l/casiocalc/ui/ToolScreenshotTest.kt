@@ -12,7 +12,9 @@ import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
 import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
+import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
 import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
+import com.l0gic0l.casiocalc.data.FloatState
 import com.l0gic0l.casiocalc.data.ResistorState
 import org.junit.Rule
 import org.junit.Test
@@ -73,5 +75,17 @@ class ToolScreenshotTest {
     @Test fun resistorSmd() {
         vm.updateResistor(ResistorState(smd = "01C"))
         shot("resistor_smd") { ResistorScreen(vm, {}, initialTab = 1) }
+    }
+
+    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
+    @Test fun ieee754() {
+        vm.updateIeee754(FloatState("SINGLE", "0.1"))
+        shot("ieee754") { Ieee754Screen(vm, {}) }
+    }
+
+    @Config(qualifiers = "w411dp-h1700dp-xxhdpi")
+    @Test fun ieee754Double() {
+        vm.updateIeee754(FloatState("DOUBLE", "5e-324"))
+        shot("ieee754_double") { Ieee754Screen(vm, {}) }
     }
 }

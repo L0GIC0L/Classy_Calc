@@ -168,6 +168,10 @@ data class ResistorState(
     val series: Int = 24,
 )
 
+/** The IEEE 754 screen: the format (by [com.l0gic0l.casiocalc.math.tools.FloatFormat] name) and what was typed, a decimal or 0x hex. */
+@Serializable
+data class FloatState(val format: String = "SINGLE", val input: String = "0.1")
+
 @Serializable
 data class SavedState(
     val settings: Settings = Settings(),
@@ -196,4 +200,5 @@ data class SavedState(
     val derivAtEnabled: Boolean = false,
     val tools: Map<String, Map<String, ToolField>> = emptyMap(),
     val resistor: ResistorState = ResistorState(),
+    val ieee754: FloatState = FloatState(),
 )
