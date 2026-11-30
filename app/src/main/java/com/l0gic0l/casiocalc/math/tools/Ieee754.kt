@@ -62,7 +62,7 @@ object Ieee754 {
         if (t.isEmpty() || !(t[0].isDigit() || t[0] == '.')) return null
         val value = try { BigDecimal(t) } catch (_: NumberFormatException) { return null } catch (_: ArithmeticException) { return null }
         if (value.signum() == 0) return sign
-        val magnitude = value.precision() - value.scale() // decimal digits before the point
+        val magnitude = value.precision().toLong() - value.scale() // decimal digits before the point; Long so 1e2147483647 cannot wrap
         if (magnitude > OVERFLOW_DIGITS) return sign or infinityBits(format)
         if (magnitude < UNDERFLOW_DIGITS) return sign
         return sign or roundMagnitude(value, format)

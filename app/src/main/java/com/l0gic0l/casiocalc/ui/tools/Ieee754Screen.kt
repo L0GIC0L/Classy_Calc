@@ -28,6 +28,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -218,9 +222,19 @@ private fun Details(state: FloatState, format: FloatFormat, bits: Long, d: Decod
             Row(verticalAlignment = Alignment.Top) {
                 Text("Stored value", style = MaterialTheme.typography.labelMedium, color = on)
             }
+            val digits = if (exact.signum() == 0) (if (d.sign == 1) "-0" else "0") else exact.toPlainString()
+            // Subnormal doubles run to about 750 digits: show the start and let a tap open the rest.
+            var expanded by rememberSaveable(digits) { mutableStateOf(false) }
+            val long = digits.length > 80
             Text(
-                if (exact.signum() == 0) (if (d.sign == 1) "-0" else "0") else exact.toPlainString(),
+                if (long && !expanded) {
+                    val short = exact.round(java.math.MathContext(40)).toString().replace("E+", "E")
+                    val e = short.indexOf('E').takeIf { it >= 0 } ?: short.length
+                    short.substring(0, e) + "…" + short.substring(e) +
+                        " (${exact.precision()} significant digits, tap to show all)"
+                } else digits,
                 fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = on,
+                modifier = if (long) Modifier.clickable { expanded = !expanded } else Modifier,
             )
             errorLine(state, format, exact)?.let { Row { Text(it, style = MaterialTheme.typography.bodyMedium, color = on) } }
         } else {

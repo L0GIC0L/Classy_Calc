@@ -15,6 +15,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class Ieee754Test {
+    @Test fun hugeExponentsOverflowInsteadOfWrapping() {
+        assertEquals(0x7F800000L, Ieee754.encode("1e2147483647", FloatFormat.SINGLE))
+        assertEquals(0xFF800000L, Ieee754.encode("-1.5e2147483647", FloatFormat.SINGLE))
+        assertEquals(0L, Ieee754.encode("1e-2147483647", FloatFormat.SINGLE))
+    }
+
     @Test fun knownPatterns() {
         assertEquals(0x3DCCCCCDL, Ieee754.encode("0.1", SINGLE)); assertEquals(0x3C00L, Ieee754.encode("1", HALF))
         assertEquals(0x7BFFL, Ieee754.encode("65504", HALF)); assertEquals(0x7C00L, Ieee754.encode("65520", HALF))
