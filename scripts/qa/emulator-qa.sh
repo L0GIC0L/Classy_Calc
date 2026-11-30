@@ -17,9 +17,23 @@ fail() { log "FAIL: $*"; FAILS=$((FAILS + 1)); }
 dump() {
   rm -f "$OUT/ui.xml"
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || return 1
+  dismiss_anr
+  [ -f "$OUT/ui.xml" ]
 }
 find_node() { python3 "$HERE/ui.py" find "$OUT/ui.xml" "$@"; }
+
+# A slow emulator can raise "Pixel Launcher isn't responding" over the app; choose Wait and dump again.
+dismiss_anr() {
+  [ -f "$OUT/ui.xml" ] || return 0
+  if find_node "isn't responding" --contains >/dev/null && xy=$(find_node "Wait"); then
+    adb shell input tap $xy
+    log "dismissed a system 'isn't responding' dialog"
+    sleep 1
+    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+    adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  fi
+}
 
 shot() {
   sleep 1
@@ -149,6 +163,31 @@ tap "1"; tap "+"; tap "2"
 expect "Preview =3" --contains && shot 14-run-preview
 tap "Execute"
 shot 15-run-pill-keys
+
+# Toolbox: resistor bands, Ohm's law filling in, IEEE 754 bits of 0.1.
+back
+expect "Classy Calc"
+scroll_to "Resistor codes"
+tap "Resistor codes"
+expect "4.7 kΩ" --contains && shot 16-resistor
+back
+expect "Classy Calc"
+scroll_to "Ohm's law"
+tap "Ohm's law"
+tap "Voltage" && adb shell input text 12
+tap "Resistance" && adb shell input text 470
+expect "25.5319 mA" --contains && shot 17-ohm
+# Back until the menu shows: the first back may only close the keyboard, and one too many would leave the app.
+for _ in 1 2 3; do
+  back
+  dump
+  find_node "Classy Calc" >/dev/null && break
+done
+expect "Classy Calc"
+scroll_to "IEEE 754"
+tap "IEEE 754"
+expect "3DCCCCCD" --contains && shot 18-ieee754
+back
 
 # Evidence: logs, crashes and whether the app is still running.
 adb logcat -d >"$OUT/logcat.txt"

@@ -109,6 +109,8 @@ data class UiPrefs(
     val startScreen: StartScreen = StartScreen.MENU,
     /** Show the value of a simple calculation under the Run-Matrix input while typing. */
     val livePreview: Boolean = true,
+    /** Ids of the sub-apps taken off the main menu; see the registry in ui/menu/SubApps.kt. */
+    val hiddenApps: Set<String> = emptySet(),
 ) {
     val answerSparkles get() = resultParticles ?: particles
     val showHomeParticles get() = particles && !reduceMotion
@@ -151,6 +153,29 @@ data class HistoryDto(val input: List<NodeDto>, val value: ValueDto, val style: 
 @Serializable
 data class GraphDto(val type: String, val expr: List<NodeDto>, val expr2: List<NodeDto> = emptyList(), val color: Int, val enabled: Boolean)
 
+/** What was typed into one formula-screen field, and the unit chosen for it ("" means the default). */
+@Serializable
+data class ToolField(val text: String = "", val unit: String = "")
+
+/** The Resistor codes screen: band count and colours (by [com.l0gic0l.casiocalc.math.tools.BandColour] name), SMD code and standard-value inputs. */
+@Serializable
+data class ResistorState(
+    val bands: Int = 4,
+    val colours: List<String> = listOf("YELLOW", "VIOLET", "RED", "GOLD"),
+    val tolerance: String = "GOLD",
+    val smd: String = "472",
+    val target: String = "5k",
+    val series: Int = 24,
+)
+
+/** The IEEE 754 screen: the format (by [com.l0gic0l.casiocalc.math.tools.FloatFormat] name) and what was typed, a decimal or 0x hex. */
+@Serializable
+data class FloatState(val format: String = "SINGLE", val input: String = "0.1")
+
+/** Where the Sun & moon screen computes for; a place typed in or read from the device, Greenwich by default. */
+@Serializable
+data class SunLocation(val lat: Double = 51.4779, val lon: Double = -0.0015, val name: String = "Greenwich")
+
 @Serializable
 data class SavedState(
     val settings: Settings = Settings(),
@@ -177,4 +202,8 @@ data class SavedState(
     val derivOrder: Int = 1,
     val derivAt: List<NodeDto> = emptyList(),
     val derivAtEnabled: Boolean = false,
+    val tools: Map<String, Map<String, ToolField>> = emptyMap(),
+    val resistor: ResistorState = ResistorState(),
+    val ieee754: FloatState = FloatState(),
+    val sunLocation: SunLocation = SunLocation(),
 )
