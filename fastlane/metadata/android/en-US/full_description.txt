@@ -11,6 +11,16 @@ Classy Calc is a graphing calculator built around natural display: you type frac
 <li><b>Derivative</b>: first to third derivatives with the rule used at each step, and the exact value at a point.</li>
 </ul>
 
+<b>Tools</b>
+<ul>
+<li><b>Resistor codes</b>: colour bands both ways, SMD and EIA-96 codes, and nearest E-series values.</li>
+<li><b>Ohm's law</b> and <b>Physics</b>: type what you know in any unit and the rest fills in, with the formula used.</li>
+<li><b>Device numbers</b>: IEEE/ANSI C37.2 device numbers and suffixes, explained.</li>
+<li><b>IEEE 754</b>: half, bfloat16, single and double bit patterns with the exact stored value.</li>
+<li><b>Sun &amp; moon</b>: sunrise, sunset, twilight, golden hour, moon phase and moonrise for any place and date.</li>
+</ul>
+Hide any tool you don't need from the main menu in Settings.
+
 <b>Made for phones</b>
 <ul>
 <li>Material 3 with dynamic colour, a themed launcher icon, light and dark themes and six accent colours.</li>
@@ -19,4 +29,4 @@ Classy Calc is a graphing calculator built around natural display: you type frac
 <li>Answers are read out by TalkBack.</li>
 </ul>
 
-No ads, no tracking and no internet permission. Everything is worked out on the device.
+No ads, no tracking and no internet permission. Everything is worked out on the device; coarse location is asked for only if you tap "Use my location" in Sun &amp; moon.
