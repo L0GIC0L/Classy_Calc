@@ -18,20 +18,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.ui.Alignment
-import com.l0gic0l.casiocalc.ui.components.appBarInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +51,7 @@ import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
 import com.l0gic0l.casiocalc.ui.tools.DeviceNumbersScreen
 import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
 import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
+import com.l0gic0l.casiocalc.ui.tools.SunMoonScreen
 import com.l0gic0l.casiocalc.ui.keypad.KeypadLook
 import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 import com.l0gic0l.casiocalc.ui.calculus.DerivativeScreen
@@ -211,12 +199,7 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                 screen("ieee754", gesture) { Ieee754Screen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("devicenumbers", gesture) { DeviceNumbersScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("settings", gesture) { SettingsScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
-                // Stand-ins until each sub-app has its screen, so a tile on the menu never fails to open.
-                for ((route, title) in listOf(
-                    "sunmoon" to "Sun & moon",
-                )) {
-                    screen(route, gesture) { ComingSoonScreen(title, onBack = dropUnlessResumed { nav.popBackStack() }) }
-                }
+                screen("sunmoon", gesture) { SunMoonScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
             }
         }
     }
@@ -229,22 +212,5 @@ private fun NavGraphBuilder.screen(route: String, gesture: BackGestureState, con
         Box(Modifier.fillMaxSize().predictiveBack(this, gesture)) {
             CompositionLocalProvider(LocalScreenSettled provides settled) { content() }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ComingSoonScreen(title: String, onBack: () -> Unit) {
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                windowInsets = appBarInsets,
-                title = { Text(title) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-            )
-        },
-    ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { Text("Coming soon") }
     }
 }

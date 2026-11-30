@@ -15,6 +15,10 @@ import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
 import com.l0gic0l.casiocalc.ui.tools.DeviceNumbersScreen
 import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
 import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
+import com.l0gic0l.casiocalc.ui.tools.SunMoonScreen
+import com.l0gic0l.casiocalc.data.SunLocation
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import com.l0gic0l.casiocalc.data.FloatState
 import com.l0gic0l.casiocalc.data.ResistorState
 import org.junit.Rule
@@ -91,4 +95,12 @@ class ToolScreenshotTest {
     }
 
     @Test fun deviceNumbers() = shot("device_numbers") { DeviceNumbersScreen({}, initialQuery = "51G") }
+
+    // A fixed place, day and clock so the picture never depends on the machine's zone or on today's date.
+    @Config(qualifiers = "w411dp-h960dp-xxhdpi")
+    @Test fun sunMoon() {
+        vm.updateSunLocation(SunLocation())
+        val noon = ZonedDateTime.of(2026, 11, 30, 12, 0, 0, 0, ZoneId.of("Europe/London"))
+        shot("sun_moon") { SunMoonScreen(vm, {}, today = noon) }
+    }
 }

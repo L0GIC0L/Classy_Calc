@@ -19,6 +19,7 @@ import com.l0gic0l.casiocalc.data.HistoryDto
 import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.SavedState
 import com.l0gic0l.casiocalc.data.StatSettings
+import com.l0gic0l.casiocalc.data.SunLocation
 import com.l0gic0l.casiocalc.data.TableRange
 import com.l0gic0l.casiocalc.data.FloatState
 import com.l0gic0l.casiocalc.data.ResistorState
@@ -132,6 +133,15 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateIeee754(state: FloatState) {
         ieee754 = state
+        scheduleSave()
+    }
+
+    // ---- Sun & moon -------------------------------------------------------------------------------
+    var sunLocation by mutableStateOf(SunLocation())
+        private set
+
+    fun updateSunLocation(location: SunLocation) {
+        sunLocation = location
         scheduleSave()
     }
 
@@ -478,6 +488,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         tools = toolInputs.toMap(),
         resistor = resistor,
         ieee754 = ieee754,
+        sunLocation = sunLocation,
     )
 
     private fun load() {
@@ -519,6 +530,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             toolInputs.putAll(state.tools)
             resistor = state.resistor
             ieee754 = state.ieee754
+            sunLocation = state.sunLocation
         }
         if (solverEquation.isEmpty) {
             // A friendly starting equation for the Solver: X² − 2 = 0.

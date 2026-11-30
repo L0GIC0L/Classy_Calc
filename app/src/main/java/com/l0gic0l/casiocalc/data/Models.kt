@@ -172,6 +172,10 @@ data class ResistorState(
 @Serializable
 data class FloatState(val format: String = "SINGLE", val input: String = "0.1")
 
+/** Where the Sun & moon screen computes for; a place typed in or read from the device, Greenwich by default. */
+@Serializable
+data class SunLocation(val lat: Double = 51.4779, val lon: Double = -0.0015, val name: String = "Greenwich")
+
 @Serializable
 data class SavedState(
     val settings: Settings = Settings(),
@@ -201,4 +205,5 @@ data class SavedState(
     val tools: Map<String, Map<String, ToolField>> = emptyMap(),
     val resistor: ResistorState = ResistorState(),
     val ieee754: FloatState = FloatState(),
+    val sunLocation: SunLocation = SunLocation(),
 )
