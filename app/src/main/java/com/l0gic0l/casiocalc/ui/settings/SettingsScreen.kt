@@ -21,6 +21,10 @@ import com.l0gic0l.casiocalc.data.StartScreen
 import com.l0gic0l.casiocalc.ui.theme.accentSwatch
 
 import android.os.Build
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.l0gic0l.casiocalc.ui.menu.Section
+import com.l0gic0l.casiocalc.ui.menu.subApps
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +44,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -89,6 +94,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -126,6 +132,7 @@ private enum class Confirm { MEMORY, HISTORY, SETTINGS }
 @Composable
 fun SettingsScreen(vm: CalcViewModel, onBack: () -> Unit) {
     var confirm by remember { mutableStateOf<Confirm?>(null) }
+    var menuApps by remember { mutableStateOf(false) }
     val s = vm.settings
     val p = vm.prefs
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -192,6 +199,10 @@ fun SettingsScreen(vm: CalcViewModel, onBack: () -> Unit) {
                     item { SwitchItem("Keep screen on", "While the app is open", Icons.Default.ScreenLockPortrait, p.keepScreenOn) { v -> vm.updatePrefs { it.copy(keepScreenOn = v) } } }
                 }
 
+                Group("Main menu", Accent.SECONDARY) {
+                    item { ActionItem("Sub-apps on the menu", "Hide the ones you don't use", Icons.Default.Apps) { menuApps = true } }
+                }
+
                 Group("Graph", Accent.SECONDARY) {
                     item { SwitchItem("Grid", null, Icons.Default.GridOn, p.graphGrid) { v -> vm.updatePrefs { it.copy(graphGrid = v) } } }
                     item { SwitchItem("Axes", null, Icons.Default.Add, p.graphAxes) { v -> vm.updatePrefs { it.copy(graphAxes = v) } } }
@@ -221,6 +232,7 @@ fun SettingsScreen(vm: CalcViewModel, onBack: () -> Unit) {
             }
         }
     }
+    if (menuApps) MenuAppsDialog(vm) { menuApps = false }
     val c = confirm
     if (c != null) {
         val (title, text) = when (c) {
@@ -248,6 +260,50 @@ fun SettingsScreen(vm: CalcViewModel, onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/** Full-screen list of switches, one per sub-app, for choosing what the main menu shows. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MenuAppsDialog(vm: CalcViewModel, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MenuAppsContent(vm, onClose) }
+    }
+}
+
+/** The dialog's page, apart from its window so a screenshot test can show it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MenuAppsContent(vm: CalcViewModel, onClose: () -> Unit) {
+    val p = vm.prefs
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(
+                windowInsets = appBarInsets,
+                title = { Text("Sub-apps on the menu") },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
+                for (section in Section.entries) {
+                    val title = section.title ?: continue
+                    Group(title, Accent.SECONDARY) {
+                        for (app in subApps.filter { it.section == section }) {
+                            item {
+                                SwitchItem(app.title, null, app.icon, app.id !in p.hiddenApps) { on ->
+                                    vm.updatePrefs { it.copy(hiddenApps = if (on) it.hiddenApps - app.id else it.hiddenApps + app.id) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

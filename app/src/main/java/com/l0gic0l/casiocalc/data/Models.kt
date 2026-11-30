@@ -109,6 +109,8 @@ data class UiPrefs(
     val startScreen: StartScreen = StartScreen.MENU,
     /** Show the value of a simple calculation under the Run-Matrix input while typing. */
     val livePreview: Boolean = true,
+    /** Ids of the sub-apps taken off the main menu; see the registry in ui/menu/SubApps.kt. */
+    val hiddenApps: Set<String> = emptySet(),
 ) {
     val answerSparkles get() = resultParticles ?: particles
     val showHomeParticles get() = particles && !reduceMotion
