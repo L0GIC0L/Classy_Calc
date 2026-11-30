@@ -66,6 +66,8 @@ object FormulaEngine {
         val problems = LinkedHashMap<String, String>()
         val read: Values = { k -> values[k] ?: Double.NaN }
 
+        // Earlier relations take priority: after each new value the scan starts again from the top, so
+        // a set can list its sign-safe forms (v = u + at) ahead of square-root ones (v² = u² + 2as).
         var changed = true
         while (changed) {
             changed = false
@@ -81,28 +83,28 @@ object FormulaEngine {
                     source[key] = r
                     problems.remove(key)
                     changed = true
+                    break
                 }
             }
         }
 
-        var conflict: Relation? = null
-        loop@ for (r in set.relations) {
-            if (!r.uses.all { it in values } || r.solvers.keys.none { it in given }) continue
-            for ((key, solver) in r.solvers) {
-                if (key !in given) continue
-                val computed = solver(read)
-                val g = given.getValue(key)
-                // Rounding noise around an exact zero (u = 0 recomputed as 1e-15) is not a contradiction.
-                val noise = if (g == 0.0 || computed == 0.0) 1e-12 else 0.0
-                if (abs(computed - g) > max(noise, 1e-6 * max(max(abs(computed), abs(g)), 1e-300))) {
-                    conflict = r
-                    break@loop
-                }
-            }
+        // A relation holds when any of its solvers gives back the value already known. Checking every
+        // form, not only the given variable's, keeps a square root's lost sign (v = −19.6 m/s) or a
+        // quadratic's other root (t = 2 s, not 0 s) from reading as a contradiction.
+        val conflict = set.relations.firstOrNull { r ->
+            r.uses.all { it in values } && r.solvers.keys.any { it in given } &&
+                r.solvers.none { (key, solver) -> agrees(solver(read), values.getValue(key)) }
         }
 
         val anyUnknown = set.variables.any { it.key !in values }
         val missing = if (anyUnknown) max(0, set.inputsNeeded - given.size) else 0
         return Solution(values, source, conflict, problems, missing)
+    }
+
+    private fun agrees(computed: Double, known: Double): Boolean {
+        if (!computed.isFinite()) return false
+        // Rounding noise around an exact zero (u = 0 recomputed as 1e-15) is not a contradiction.
+        val noise = if (known == 0.0 || computed == 0.0) 1e-12 else 0.0
+        return abs(computed - known) <= max(noise, 1e-6 * max(max(abs(computed), abs(known)), 1e-300))
     }
 }

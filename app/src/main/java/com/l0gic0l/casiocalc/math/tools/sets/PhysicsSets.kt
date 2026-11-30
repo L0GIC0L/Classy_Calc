@@ -85,13 +85,13 @@ private val projectile = FormulaSet(
             "g" to { x -> x("v0") * x("v0") * sin(2 * x("theta")) / x("R") },
         ),
         relation(
-            "H = v₀²·sin²θ/(2g)",
+            "H = v₀²·sin²θ/(2g)", setOf("g"),
             "H" to { x -> x("v0") * x("v0") * sin(x("theta")).let { it * it } / (2 * x("g")) },
             "v0" to { x -> sqrt(2 * x("g") * x("H")) / sin(x("theta")) },
             "theta" to { x -> asin(sqrt(2 * x("g") * x("H")) / x("v0")) },
         ),
         relation(
-            "T = 2v₀·sin θ/g",
+            "T = 2v₀·sin θ/g", setOf("g"),
             "T" to { x -> 2 * x("v0") * sin(x("theta")) / x("g") },
             "v0" to { x -> x("T") * x("g") / (2 * sin(x("theta"))) },
             "theta" to { x -> asin(x("T") * x("g") / (2 * x("v0"))) },

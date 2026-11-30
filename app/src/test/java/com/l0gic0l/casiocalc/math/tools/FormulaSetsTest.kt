@@ -30,6 +30,18 @@ class FormulaSetsTest {
         val s = solve("kinematics", "u" to 0.0, "a" to 9.80665, "s" to 20.0)
         assertEquals(2.019619, s.values["t"]!!, 1e-6)
     }
+    @Test fun kinematicsKeepsTheSignOfAFallingSpeed() {
+        // Falling 20 m with up positive: v comes from v = u + at, not the sign-losing square root.
+        val s = solve("kinematics", "u" to 0.0, "a" to -9.80665, "s" to -20.0)
+        assertEquals(-19.805706, s.values["v"]!!, 1e-5)
+        assertNull(s.conflict)
+    }
+    @Test fun kinematicsAcceptsTheLaterRootAndANegativeSpeed() {
+        // Thrown up at 10 m/s, back at the start after 2 s moving down at 10 m/s.
+        assertNull(solve("kinematics", "u" to 10.0, "a" to -10.0, "s" to 0.0, "t" to 2.0).conflict)
+        assertNull(solve("kinematics", "u" to 10.0, "a" to -10.0, "v" to -10.0, "s" to 0.0).conflict)
+        assertTrue(solve("kinematics", "u" to 10.0, "a" to -10.0, "s" to 0.0, "t" to 3.0).conflict != null)
+    }
     @Test fun newtonsSecondLaw() = assertEquals(6.0, solve("force", "m" to 2.0, "a" to 3.0).values["F"]!!, 1e-12)
     @Test fun impulseChain() {
         val s = solve("force", "m" to 2.0, "a" to 3.0, "dt" to 0.5)

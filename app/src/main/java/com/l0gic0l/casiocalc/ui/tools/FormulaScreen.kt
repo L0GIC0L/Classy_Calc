@@ -202,7 +202,7 @@ private fun VariableCard(
                 }
                 if (units.size > 1) {
                     UnitMenu(
-                        label = if (auto) "Unit" else reading.unit.symbol,
+                        label = if (auto) "Auto" else reading.unit.symbol,
                         description = "${variable.name} unit",
                         units = units,
                         onPick = { onChange(ToolField(field?.text.orEmpty(), it.symbol)) },
