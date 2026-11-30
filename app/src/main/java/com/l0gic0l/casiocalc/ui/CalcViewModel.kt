@@ -20,6 +20,7 @@ import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.SavedState
 import com.l0gic0l.casiocalc.data.StatSettings
 import com.l0gic0l.casiocalc.data.TableRange
+import com.l0gic0l.casiocalc.data.ResistorState
 import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.data.ViewWindow
@@ -112,6 +113,15 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearTool(setId: String) {
         toolInputs.remove(setId)
+        scheduleSave()
+    }
+
+    // ---- Resistor codes ------------------------------------------------------------------------
+    var resistor by mutableStateOf(ResistorState())
+        private set
+
+    fun updateResistor(state: ResistorState) {
+        resistor = state
         scheduleSave()
     }
 
@@ -456,6 +466,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         derivAt = Codec.encode(derivAt),
         derivAtEnabled = derivAtEnabled,
         tools = toolInputs.toMap(),
+        resistor = resistor,
     )
 
     private fun load() {
@@ -495,6 +506,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             derivAt = Codec.decode(state.derivAt)
             derivAtEnabled = state.derivAtEnabled
             toolInputs.putAll(state.tools)
+            resistor = state.resistor
         }
         if (solverEquation.isEmpty) {
             // A friendly starting equation for the Solver: X² − 2 = 0.

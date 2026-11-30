@@ -12,6 +12,8 @@ import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
 import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
+import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
+import com.l0gic0l.casiocalc.data.ResistorState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,5 +63,15 @@ class ToolScreenshotTest {
         vm.setToolField("kinematics", "a", ToolField("9.80665"))
         vm.setToolField("kinematics", "s", ToolField("20"))
         shot("tool_kinematics") { FormulaScreen(vm, FormulaCatalog.sets.getValue("kinematics"), {}) }
+    }
+
+    @Test fun resistorBands() {
+        vm.updateResistor(ResistorState())
+        shot("resistor_bands") { ResistorScreen(vm, {}, initialTab = 0) }
+    }
+
+    @Test fun resistorSmd() {
+        vm.updateResistor(ResistorState(smd = "01C"))
+        shot("resistor_smd") { ResistorScreen(vm, {}, initialTab = 1) }
     }
 }

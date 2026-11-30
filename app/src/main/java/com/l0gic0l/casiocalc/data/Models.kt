@@ -157,6 +157,17 @@ data class GraphDto(val type: String, val expr: List<NodeDto>, val expr2: List<N
 @Serializable
 data class ToolField(val text: String = "", val unit: String = "")
 
+/** The Resistor codes screen: band count and colours (by [com.l0gic0l.casiocalc.math.tools.BandColour] name), SMD code and standard-value inputs. */
+@Serializable
+data class ResistorState(
+    val bands: Int = 4,
+    val colours: List<String> = listOf("YELLOW", "VIOLET", "RED", "GOLD"),
+    val tolerance: String = "GOLD",
+    val smd: String = "472",
+    val target: String = "5k",
+    val series: Int = 24,
+)
+
 @Serializable
 data class SavedState(
     val settings: Settings = Settings(),
@@ -184,4 +195,5 @@ data class SavedState(
     val derivAt: List<NodeDto> = emptyList(),
     val derivAtEnabled: Boolean = false,
     val tools: Map<String, Map<String, ToolField>> = emptyMap(),
+    val resistor: ResistorState = ResistorState(),
 )
