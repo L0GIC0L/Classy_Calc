@@ -158,7 +158,7 @@ object ResistorCodes {
         val index = e96.indexOfFirst { Math.round(it * 100).toInt() == m }
         if (index < 0) return null
         val letter = eia96Encode.firstOrNull { Math.round(Math.log10(it.second)).toInt() == e } ?: return null
-        return "%02d%c".format(index + 1, letter.first)
+        return String.format(java.util.Locale.ROOT, "%02d%c", index + 1, letter.first)
     }
 
     /** The closest standard values of E[series] below and above [value] (both equal when it is one). */

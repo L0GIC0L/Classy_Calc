@@ -174,6 +174,8 @@ private fun BandsTab(state: ResistorState, update: (ResistorState) -> Unit) {
     val tolerance = toleranceOf(state)
     var wanted by rememberSaveable { mutableStateOf("") }
 
+    val tempco = bands.getOrNull(5) ?: BandColour.BROWN
+
     fun setBands(list: List<BandColour>) {
         val tol = list.getOrNull(digitCount(list.size) + 1)?.takeIf { list.size >= 4 && it != BandColour.NONE } ?: tolerance
         update(state.copy(bands = list.size, colours = list.map { it.name }, tolerance = tol.name))
@@ -185,7 +187,7 @@ private fun BandsTab(state: ResistorState, update: (ResistorState) -> Unit) {
                 selected = n == count,
                 onClick = {
                     val ohms = ResistorCodes.read(bands)?.ohms ?: 0.0
-                    setBands(ResistorCodes.bandsFor(ohms, n, tolerance) ?: defaultBands(n))
+                    setBands(ResistorCodes.bandsFor(ohms, n, tolerance, tempco) ?: defaultBands(n))
                 },
                 shape = SegmentedButtonDefaults.itemShape(i, 4),
             ) { Text("$n bands", maxLines = 1) }
@@ -207,7 +209,7 @@ private fun BandsTab(state: ResistorState, update: (ResistorState) -> Unit) {
         onChange = { text ->
             wanted = text
             val v = Quantity.parse(text, "Ω")?.value
-            if (v != null) ResistorCodes.bandsFor(v, count, tolerance)?.let { setBands(it) }
+            if (v != null) ResistorCodes.bandsFor(v, count, tolerance, tempco)?.let { setBands(it) }
         },
         isError = wanted.isNotBlank() && (value == null || ResistorCodes.bandsFor(value, count, tolerance) == null),
     )
