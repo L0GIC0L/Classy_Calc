@@ -163,8 +163,12 @@ tap "Ohm's law"
 tap "Voltage" && adb shell input text 12
 tap "Resistance" && adb shell input text 470
 expect "25.5319 mA" --contains && shot 17-ohm
-back
-back
+# Back until the menu shows: the first back may only close the keyboard, and one too many would leave the app.
+for _ in 1 2 3; do
+  back
+  dump
+  find_node "Classy Calc" >/dev/null && break
+done
 expect "Classy Calc"
 scroll_to "IEEE 754"
 tap "IEEE 754"
