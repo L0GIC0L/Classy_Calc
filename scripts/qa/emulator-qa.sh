@@ -17,9 +17,23 @@ fail() { log "FAIL: $*"; FAILS=$((FAILS + 1)); }
 dump() {
   rm -f "$OUT/ui.xml"
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || return 1
+  dismiss_anr
+  [ -f "$OUT/ui.xml" ]
 }
 find_node() { python3 "$HERE/ui.py" find "$OUT/ui.xml" "$@"; }
+
+# A slow emulator can raise "Pixel Launcher isn't responding" over the app; choose Wait and dump again.
+dismiss_anr() {
+  [ -f "$OUT/ui.xml" ] || return 0
+  if find_node "isn't responding" --contains >/dev/null && xy=$(find_node "Wait"); then
+    adb shell input tap $xy
+    log "dismissed a system 'isn't responding' dialog"
+    sleep 1
+    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+    adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  fi
+}
 
 shot() {
   sleep 1
