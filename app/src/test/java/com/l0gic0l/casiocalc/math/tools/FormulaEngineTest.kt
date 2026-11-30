@@ -93,4 +93,19 @@ class FormulaEngineTest {
         val s = FormulaEngine.solve(kinematics, mapOf("u" to 0.0, "a" to -9.8, "s" to 10.0))
         assertNull(s.values["v"]); assertTrue(s.problems.containsKey("v"))
     }
+
+    @Test fun unsolvableVariableWaitsInsteadOfFailing() {
+        // x = p·q, solvable for x and p but not q: with only p given it must wait, not report NaN.
+        val set = FormulaSet("t", "t", listOf(v("x", Dimension.DIMENSIONLESS, ""), v("p", Dimension.DIMENSIONLESS, ""),
+            v("q", Dimension.DIMENSIONLESS, "")),
+            listOf(relation("x = p·q", setOf("q"), "x" to { x -> x("p") * x("q") }, "p" to { x -> x("x") / x("q") })), 2)
+        val s = FormulaEngine.solve(set, mapOf("p" to 2.0))
+        assertTrue(s.problems.isEmpty()); assertNull(s.values["x"]); assertEquals(1, s.missing)
+        assertEquals(6.0, FormulaEngine.solve(set, mapOf("p" to 2.0, "q" to 3.0)).values["x"]!!, 0.0)
+    }
+
+    @Test fun ignoresForeignKeysAndNonFiniteGivens() {
+        val s = FormulaEngine.solve(ohm, mapOf("V" to 5.0, "bogus" to 1.0, "I" to Double.NaN))
+        assertNull(s.values["bogus"]); assertNull(s.values["I"]); assertEquals(1, s.missing)
+    }
 }
