@@ -61,6 +61,7 @@ import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 import com.l0gic0l.casiocalc.ui.basen.BaseNScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
+import com.l0gic0l.casiocalc.ui.tools.DeviceNumbersScreen
 import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
 import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
 import com.l0gic0l.casiocalc.ui.keypad.KeypadLook
@@ -208,10 +209,10 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                 }
                 screen("resistor", gesture) { ResistorScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("ieee754", gesture) { Ieee754Screen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("devicenumbers", gesture) { DeviceNumbersScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("settings", gesture) { SettingsScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 // Stand-ins until each sub-app has its screen, so a tile on the menu never fails to open.
                 for ((route, title) in listOf(
-                    "devicenumbers" to "Device numbers",
                     "sunmoon" to "Sun & moon",
                 )) {
                     screen(route, gesture) { ComingSoonScreen(title, onBack = dropUnlessResumed { nav.popBackStack() }) }

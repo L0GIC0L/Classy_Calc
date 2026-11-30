@@ -12,6 +12,7 @@ import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
 import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
+import com.l0gic0l.casiocalc.ui.tools.DeviceNumbersScreen
 import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
 import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
 import com.l0gic0l.casiocalc.data.FloatState
@@ -88,4 +89,6 @@ class ToolScreenshotTest {
         vm.updateIeee754(FloatState("DOUBLE", "5e-324"))
         shot("ieee754_double") { Ieee754Screen(vm, {}) }
     }
+
+    @Test fun deviceNumbers() = shot("device_numbers") { DeviceNumbersScreen({}, initialQuery = "51G") }
 }
