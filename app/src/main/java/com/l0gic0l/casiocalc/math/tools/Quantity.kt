@@ -31,14 +31,14 @@ object Quantity {
         }
         val exp = prefixExponent[t.last()]
         if (exp != null && t.length > 1) return scaled(t.dropLast(1).trimEnd(), exp)
-        return parseNumberText(t)?.let { Typed(it, false) }
+        return parseNumberText(t)?.takeIf { it.isFinite() }?.let { Typed(it, false) }
     }
 
     /** Applies 10^[exp]; plain mantissas go through a decimal exponent so 4.7k is exactly 4700. */
     private fun scaled(mantissa: String, exp: Int): Typed? {
         val v = if (plainNumber.matches(mantissa)) parseNumberText("${mantissa}E$exp")
         else parseNumberText(mantissa)?.let { it * Math.pow(10.0, exp.toDouble()) }
-        return v?.let { Typed(it, true) }
+        return v?.takeIf { it.isFinite() }?.let { Typed(it, true) }
     }
 
     private val prefixSymbols = mapOf(

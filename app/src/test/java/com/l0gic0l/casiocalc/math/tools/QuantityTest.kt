@@ -45,4 +45,10 @@ class QuantityTest {
         assertEquals(25.0, kmh.toSi(90.0), 1e-12); assertEquals(90.0, kmh.fromSi(25.0), 1e-12)
         assertEquals(Units.base(Dimension.RESISTANCE), Units.find("Ω"))
     }
+
+    @Test fun rejectsBareSymbolsAndOverflowAndCarriesRounding() {
+        for (t in listOf("-", ".", "k", "µ", "1e999k", "1E999")) assertNull(t, Quantity.parse(t))
+        assertEquals("1 kV", Quantity.format(999.9996, Dimension.VOLTAGE))
+        assertEquals(5.0, Quantity.parse("5 m", "m")!!.value, 0.0)
+    }
 }
