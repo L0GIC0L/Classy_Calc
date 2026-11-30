@@ -153,6 +153,10 @@ data class HistoryDto(val input: List<NodeDto>, val value: ValueDto, val style: 
 @Serializable
 data class GraphDto(val type: String, val expr: List<NodeDto>, val expr2: List<NodeDto> = emptyList(), val color: Int, val enabled: Boolean)
 
+/** What was typed into one formula-screen field, and the unit chosen for it ("" means the default). */
+@Serializable
+data class ToolField(val text: String = "", val unit: String = "")
+
 @Serializable
 data class SavedState(
     val settings: Settings = Settings(),
@@ -179,4 +183,5 @@ data class SavedState(
     val derivOrder: Int = 1,
     val derivAt: List<NodeDto> = emptyList(),
     val derivAtEnabled: Boolean = false,
+    val tools: Map<String, Map<String, ToolField>> = emptyMap(),
 )

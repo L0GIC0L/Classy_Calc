@@ -1,0 +1,65 @@
+package com.l0gic0l.casiocalc.ui
+
+import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.l0gic0l.casiocalc.data.ToolField
+import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
+import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
+import com.l0gic0l.casiocalc.ui.theme.ThemeMode
+import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
+import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class ToolScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val vm by lazy { CalcViewModel(ApplicationProvider.getApplicationContext<Application>()) }
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        compose.setContent { CasioCalcTheme(mode = ThemeMode.LIGHT, dynamicColor = false) { content() } }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    private fun fillOhm() {
+        vm.clearTool("ohm")
+        vm.setToolField("ohm", "V", ToolField("12", "V"))
+        vm.setToolField("ohm", "R", ToolField("4.7", "kΩ"))
+    }
+
+    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
+    @Test fun ohm() {
+        fillOhm()
+        shot("tool_ohm") { FormulaScreen(vm, FormulaCatalog.sets.getValue("ohm"), {}) }
+    }
+
+    @Config(qualifiers = "w673dp-h841dp-xxhdpi")
+    @Test fun ohmFold() {
+        fillOhm()
+        shot("tool_ohm_fold") { FormulaScreen(vm, FormulaCatalog.sets.getValue("ohm"), {}) }
+    }
+
+    @Test fun physics() = shot("tool_physics") { FormulaGroupScreen(FormulaCatalog.groups.getValue("physics"), {}, {}) }
+
+    @Config(qualifiers = "w411dp-h1100dp-xxhdpi")
+    @Test fun kinematics() {
+        vm.clearTool("kinematics")
+        vm.setToolField("kinematics", "u", ToolField("0"))
+        vm.setToolField("kinematics", "a", ToolField("9.80665"))
+        vm.setToolField("kinematics", "s", ToolField("20"))
+        shot("tool_kinematics") { FormulaScreen(vm, FormulaCatalog.sets.getValue("kinematics"), {}) }
+    }
+}

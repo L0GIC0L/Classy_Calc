@@ -92,7 +92,9 @@ object FormulaEngine {
                 if (key !in given) continue
                 val computed = solver(read)
                 val g = given.getValue(key)
-                if (abs(computed - g) > 1e-6 * max(max(abs(computed), abs(g)), 1e-300)) {
+                // Rounding noise around an exact zero (u = 0 recomputed as 1e-15) is not a contradiction.
+                val noise = if (g == 0.0 || computed == 0.0) 1e-12 else 0.0
+                if (abs(computed - g) > max(noise, 1e-6 * max(max(abs(computed), abs(g)), 1e-300))) {
                     conflict = r
                     break@loop
                 }

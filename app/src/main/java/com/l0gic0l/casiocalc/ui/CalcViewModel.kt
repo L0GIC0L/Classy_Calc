@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +20,7 @@ import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.SavedState
 import com.l0gic0l.casiocalc.data.StatSettings
 import com.l0gic0l.casiocalc.data.TableRange
+import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.CalcException
@@ -97,6 +99,21 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
     var polyDegree by mutableIntStateOf(2)
     val polyCoefficients = mutableStateListOf<Value>().apply { repeat(7) { add(Value.of(0)) } }
     var solverEquation by mutableStateOf(MathRow())
+
+    // ---- Toolbox formula screens -------------------------------------------------------------
+    /** Per formula set id, the text and unit typed into each variable's field. */
+    val toolInputs = mutableStateMapOf<String, Map<String, ToolField>>()
+
+    fun setToolField(setId: String, key: String, field: ToolField) {
+        val current = toolInputs[setId].orEmpty()
+        toolInputs[setId] = if (field == ToolField()) current - key else current + (key to field)
+        scheduleSave()
+    }
+
+    fun clearTool(setId: String) {
+        toolInputs.remove(setId)
+        scheduleSave()
+    }
 
     // ---- Integral / Derivative ----------------------------------------------------------------
     var integrand by mutableStateOf(MathRow())
@@ -438,6 +455,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         derivOrder = derivOrder,
         derivAt = Codec.encode(derivAt),
         derivAtEnabled = derivAtEnabled,
+        tools = toolInputs.toMap(),
     )
 
     private fun load() {
@@ -476,6 +494,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             derivOrder = state.derivOrder.coerceIn(1, 3)
             derivAt = Codec.decode(state.derivAt)
             derivAtEnabled = state.derivAtEnabled
+            toolInputs.putAll(state.tools)
         }
         if (solverEquation.isEmpty) {
             // A friendly starting equation for the Solver: X² − 2 = 0.

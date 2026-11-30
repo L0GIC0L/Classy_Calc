@@ -108,4 +108,7 @@ class FormulaEngineTest {
         val s = FormulaEngine.solve(ohm, mapOf("V" to 5.0, "bogus" to 1.0, "I" to Double.NaN))
         assertNull(s.values["bogus"]); assertNull(s.values["I"]); assertEquals(1, s.missing)
     }
+    @Test fun aGivenZeroIsNotContradictedByRoundingNoise() {
+        assertNull(FormulaEngine.solve(kinematics, mapOf("u" to 0.0, "a" to 9.80665, "s" to 20.0)).conflict)
+    }
 }

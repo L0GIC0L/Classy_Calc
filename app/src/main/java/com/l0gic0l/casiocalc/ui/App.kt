@@ -57,7 +57,10 @@ import com.l0gic0l.casiocalc.ui.adaptive.LocalFold
 import com.l0gic0l.casiocalc.ui.adaptive.LocalScreenSettled
 import com.l0gic0l.casiocalc.ui.adaptive.rememberFold
 import com.l0gic0l.casiocalc.data.StartScreen
+import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 import com.l0gic0l.casiocalc.ui.basen.BaseNScreen
+import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
+import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
 import com.l0gic0l.casiocalc.ui.keypad.KeypadLook
 import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 import com.l0gic0l.casiocalc.ui.calculus.DerivativeScreen
@@ -188,11 +191,24 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                 screen("basen", gesture) { BaseNScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("integral", gesture) { IntegralScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("derivative", gesture) { DerivativeScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                // One destination per catalogue id: a group opens its list of sets, a set opens its formula screen.
+                for ((id, group) in FormulaCatalog.groups) {
+                    screen("tool/$id", gesture) {
+                        FormulaGroupScreen(
+                            group,
+                            onBack = dropUnlessResumed { nav.popBackStack() },
+                            onOpen = { setId -> nav.navigate("tool/$setId") { launchSingleTop = true } },
+                        )
+                    }
+                }
+                for ((id, set) in FormulaCatalog.sets) {
+                    screen("tool/$id", gesture) { FormulaScreen(vm, set, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                }
                 screen("settings", gesture) { SettingsScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 // Stand-ins until each sub-app has its screen, so a tile on the menu never fails to open.
                 for ((route, title) in listOf(
-                    "resistor" to "Resistor codes", "tool/ohm" to "Ohm's law", "devicenumbers" to "Device numbers",
-                    "ieee754" to "IEEE 754", "tool/physics" to "Physics", "sunmoon" to "Sun & moon",
+                    "resistor" to "Resistor codes", "devicenumbers" to "Device numbers",
+                    "ieee754" to "IEEE 754", "sunmoon" to "Sun & moon",
                 )) {
                     screen(route, gesture) { ComingSoonScreen(title, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 }
