@@ -459,7 +459,13 @@ object SunMoon {
         val phase = elongation / 360.0
         val psi = deg(acos((cosD(moon.latitude) * cosD(elongation)).coerceIn(-1.0, 1.0)))
         val illuminated = (1 - cosD(psi)) / 2
-        val name = phaseNames[((phase * 8 + 0.5).toInt()) % 8]
+        // A principal phase names the local day on which its exact moment falls; other days take the
+        // in-between name, so the day before last quarter reads "Waning gibbous", not "Last quarter".
+        fun elongationAt(at: Instant) = jd(at).let { norm360(moonEclipticAt(it).longitude - sunEq(it).apparentLongitude) }
+        val e0 = elongationAt(start)
+        val span = norm360(elongationAt(end) - e0)
+        val principal = (0..3).firstOrNull { norm360(it * 90.0 - e0) < span }
+        val name = if (principal != null) phaseNames[principal * 2] else phaseNames[(elongation / 90.0).toInt() * 2 + 1]
         val (rise, set) = moonEvents(start, end, lat, lon)
         fun zdt(i: Instant?) = i?.let { ZonedDateTime.ofInstant(it, zone) }
         return MoonDay(phase, name, illuminated, zdt(rise), zdt(set), nextPhase(start, false, zone), nextPhase(start, true, zone))

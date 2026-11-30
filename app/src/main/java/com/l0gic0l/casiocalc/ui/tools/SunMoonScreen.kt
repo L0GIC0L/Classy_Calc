@@ -93,6 +93,25 @@ private fun lastKnown(context: Context): Location? {
         .maxByOrNull { it.time }
 }
 
+/** One fresh fix from the network provider, or null after a timeout, refusal or error. */
+@Suppress("MissingPermission")
+private fun currentFix(context: Context, done: (Location?) -> Unit) {
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+    if (manager == null || context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED ||
+        !runCatching { manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)
+    ) return done(null)
+    val cancel = androidx.core.os.CancellationSignal()
+    val main = android.os.Handler(android.os.Looper.getMainLooper())
+    var finished = false
+    fun finish(fix: Location?) { if (!finished) { finished = true; main.removeCallbacksAndMessages(null); done(fix) } }
+    main.postDelayed({ cancel.cancel(); finish(null) }, 30_000)
+    runCatching {
+        androidx.core.location.LocationManagerCompat.getCurrentLocation(
+            manager, LocationManager.NETWORK_PROVIDER, cancel, androidx.core.content.ContextCompat.getMainExecutor(context),
+        ) { fix -> finish(fix) }
+    }.onFailure { finish(null) }
+}
+
 /**
  * Sun and moon for a place and day. [today] decides which day is "today" and when "now" is, so a screenshot can
  * pin both; [zone] is the device zone.
@@ -121,12 +140,21 @@ fun SunMoonScreen(
     }
 
     fun useDeviceLocation() {
-        val fix = lastKnown(context)
-        if (fix == null) {
-            message = "Location not available; type it in"
-        } else {
+        val known = lastKnown(context)
+        if (known != null) {
             message = null
-            setPlace(fix.latitude, fix.longitude, "My location")
+            setPlace(known.latitude, known.longitude, "My location")
+            return
+        }
+        // Nothing cached (a fresh device): ask the network provider for one fix.
+        message = "Finding your location…"
+        currentFix(context) { fix ->
+            if (fix == null) {
+                message = "Location not available; type it in"
+            } else {
+                message = null
+                setPlace(fix.latitude, fix.longitude, "My location")
+            }
         }
     }
 
@@ -137,7 +165,10 @@ fun SunMoonScreen(
     fun edited(lat: String, lon: String) {
         val la = lat.replace(',', '.').toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
         val lo = lon.replace(',', '.').toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
-        if (la != null && lo != null) vm.updateSunLocation(SunLocation(la, lo, "Custom"))
+        if (la != null && lo != null) {
+            vm.updateSunLocation(SunLocation(la, lo, "Custom"))
+            message = null
+        }
     }
 
     ToolScaffold(

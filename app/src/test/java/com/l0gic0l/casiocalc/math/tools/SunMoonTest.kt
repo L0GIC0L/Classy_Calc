@@ -149,6 +149,8 @@ class SunMoonTest {
         assertEquals("Waxing gibbous", SunMoon.moonDay(LocalDate.of(2026, 11, 21), 51.4779, -0.0015, zone).phaseName)
         assertEquals("Waning gibbous", SunMoon.moonDay(LocalDate.of(2026, 11, 27), 51.4779, -0.0015, zone).phaseName)
         assertEquals("Waning crescent", SunMoon.moonDay(LocalDate.of(2026, 12, 5), 51.4779, -0.0015, zone).phaseName)
+        // The day before last quarter is still waning gibbous (about 58 % lit), not "Last quarter".
+        assertEquals("Waning gibbous", SunMoon.moonDay(LocalDate.of(2026, 11, 30), 51.4779, -0.0015, zone).phaseName)
         // About 50% lit at the quarters.
         assertEquals(0.5, SunMoon.moonDay(LocalDate.of(2026, 11, 17), 51.4779, -0.0015, zone).illuminated, 0.12)
     }
