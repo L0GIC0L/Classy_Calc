@@ -9,7 +9,21 @@ Classy Calc is a graphing calculator built around natural display: you type frac
 <li><b>Matrix</b>, <b>Recursion</b> and <b>Base-N</b>.</li>
 <li><b>Integral</b>: step-by-step antiderivatives (substitution, partial fractions, integration by parts, trigonometric identities and more), each checked by differentiating it. Definite integrals give the exact value when it applies and say so when an integral does not converge.</li>
 <li><b>Derivative</b>: first to third derivatives with the rule used at each step, and the exact value at a point.</li>
+<li><b>Distribution</b> and <b>Stat Tests</b>: densities, cumulative probabilities and inverses for eight distributions; Z, t, χ², F and regression tests and confidence intervals, from summary statistics or lists.</li>
+<li><b>Financial</b>: compound interest (solve n, I%, PV, PMT or FV), simple interest, cash flows with NPV and IRR, amortization, rate conversion, margins and days between dates.</li>
+<li><b>Inequality</b>, <b>Vector</b> and <b>Triangle</b>: polynomial inequalities with exact bounds, 2D and 3D vector arithmetic, and a triangle solver that handles the ambiguous case.</li>
+<li><b>Convert</b>: units of thirteen kinds of quantity and 36 physical constants.</li>
 </ul>
+
+<b>Tools</b>
+<ul>
+<li><b>Resistor codes</b>: colour bands both ways, SMD and EIA-96 codes, and nearest E-series values.</li>
+<li><b>Ohm's law</b> and <b>Physics</b>: type what you know in any unit and the rest fills in, with the formula used.</li>
+<li><b>Device numbers</b>: IEEE/ANSI C37.2 device numbers and suffixes, explained.</li>
+<li><b>IEEE 754</b>: half, bfloat16, single and double bit patterns with the exact stored value.</li>
+<li><b>Sun &amp; moon</b>: sunrise, sunset, twilight, golden hour, moon phase and moonrise for any place and date.</li>
+</ul>
+Hide any tool you don't need from the main menu in Settings.
 
 <b>Made for phones</b>
 <ul>
@@ -19,4 +33,4 @@ Classy Calc is a graphing calculator built around natural display: you type frac
 <li>Answers are read out by TalkBack.</li>
 </ul>
 
-No ads, no tracking and no internet permission. Everything is worked out on the device.
+No ads, no tracking and no internet permission. Everything is worked out on the device; coarse location is asked for only if you tap "Use my location" in Sun &amp; moon.

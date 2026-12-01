@@ -22,24 +22,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.AreaChart
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Functions
-import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -58,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -72,24 +61,8 @@ import com.l0gic0l.casiocalc.ui.effects.particleTouch
 import com.l0gic0l.casiocalc.ui.effects.rememberParticleState
 import kotlinx.coroutines.delay
 
-data class MenuEntry(val number: String, val title: String, val icon: ImageVector, val route: String)
-
-val menuEntries = listOf(
-    MenuEntry("1", "Run-Matrix", Icons.Default.Calculate, "run"),
-    MenuEntry("2", "Statistics", Icons.Default.QueryStats, "stat"),
-    MenuEntry("3", "Graph", Icons.AutoMirrored.Filled.ShowChart, "graph"),
-    MenuEntry("4", "Table", Icons.Default.TableChart, "table"),
-    MenuEntry("5", "Equation", Icons.Default.Functions, "equation"),
-    MenuEntry("6", "Matrix", Icons.Default.GridOn, "matrix"),
-    MenuEntry("7", "Recursion", Icons.Default.Insights, "recursion"),
-    MenuEntry("8", "Base-N", Icons.Default.Memory, "basen"),
-    MenuEntry("9", "Integral", Icons.Default.AreaChart, "integral"),
-    MenuEntry("A", "Derivative", Icons.AutoMirrored.Filled.TrendingUp, "derivative"),
-    MenuEntry("B", "Settings", Icons.Default.Settings, "settings"),
-)
-
 /**
- * The home screen: a large title over drifting particles, then one tile per mode.
+ * The home screen: a large title over drifting particles, then one tile per sub-app, under a heading for each section.
  * [status] is a one-line summary of the current set-up, shown under the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,6 +80,7 @@ fun MainMenuScreen(prefs: UiPrefs = UiPrefs(), status: String? = null, onOpen: (
         delay(600)
         introPlayed = true
     }
+    val visible = remember(prefs.hiddenApps) { visibleSubApps(prefs.hiddenApps) }
     val particles = rememberParticleState()
     // Landscape phones get a smaller header so both rows of tiles fit.
     val window = LocalWindowInfo.current.containerSize
@@ -124,6 +98,7 @@ fun MainMenuScreen(prefs: UiPrefs = UiPrefs(), status: String? = null, onOpen: (
                 TopAppBar(
                     title = { Text("Classy Calc", Modifier.graphicsLayer { alpha = titleAlpha }) },
                     windowInsets = appBarInsets,
+                    actions = { IconButton(onClick = { onOpen("settings") }) { Icon(Icons.Default.Settings, contentDescription = "Settings") } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = barColour, scrolledContainerColor = barColour),
                 )
             },
@@ -141,8 +116,26 @@ fun MainMenuScreen(prefs: UiPrefs = UiPrefs(), status: String? = null, onOpen: (
                 item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
                     Header(status, short, Modifier.graphicsLayer { alpha = 1f - titleAlpha })
                 }
-                itemsIndexed(menuEntries, key = { _, e -> e.route }) { i, e ->
-                    Tile(e, i, animate = !introPlayed, short = short, onClick = { onOpen(e.route) })
+                var index = 0
+                for (section in Section.entries) {
+                    val apps = visible.filter { it.section == section }
+                    if (apps.isEmpty()) continue
+                    section.title?.let { title ->
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "section-${section.name}") {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = scheme.primary,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
+                    for (app in apps) {
+                        val i = index++
+                        item(key = app.route) {
+                            Tile(app, menuNumber(i), i, animate = !introPlayed, short = short, onClick = { onOpen(app.route) })
+                        }
+                    }
                 }
             }
         }
@@ -199,7 +192,7 @@ private fun accent(index: Int): Pair<Color, Color> {
 }
 
 @Composable
-private fun Tile(e: MenuEntry, index: Int, animate: Boolean, short: Boolean, onClick: () -> Unit) {
+private fun Tile(app: SubApp, number: String, index: Int, animate: Boolean, short: Boolean, onClick: () -> Unit) {
     // Entrance: each tile rises and fades in a moment after the one before it.
     val appear = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(Unit) {
@@ -237,7 +230,7 @@ private fun Tile(e: MenuEntry, index: Int, animate: Boolean, short: Boolean, onC
     ) {
         Box(Modifier.fillMaxSize()) {
             Text(
-                e.number,
+                number,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 10.dp),
@@ -247,10 +240,10 @@ private fun Tile(e: MenuEntry, index: Int, animate: Boolean, short: Boolean, onC
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Surface(shape = RoundedCornerShape(18.dp), color = iconBg) {
-                    Icon(e.icon, contentDescription = null, tint = iconFg, modifier = Modifier.padding(11.dp).size(26.dp))
+                    Icon(app.icon, contentDescription = null, tint = iconFg, modifier = Modifier.padding(11.dp).size(26.dp))
                 }
                 Text(
-                    e.title,
+                    app.title,
                     style = MaterialTheme.typography.labelLarge,
                     textAlign = TextAlign.Center,
                     maxLines = 1,

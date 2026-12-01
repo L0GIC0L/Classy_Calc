@@ -44,11 +44,25 @@ import com.l0gic0l.casiocalc.ui.adaptive.LocalFold
 import com.l0gic0l.casiocalc.ui.adaptive.LocalScreenSettled
 import com.l0gic0l.casiocalc.ui.adaptive.rememberFold
 import com.l0gic0l.casiocalc.data.StartScreen
+import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 import com.l0gic0l.casiocalc.ui.basen.BaseNScreen
+import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
+import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
+import com.l0gic0l.casiocalc.ui.tools.DeviceNumbersScreen
+import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
+import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
+import com.l0gic0l.casiocalc.ui.tools.SunMoonScreen
 import com.l0gic0l.casiocalc.ui.keypad.KeypadLook
 import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 import com.l0gic0l.casiocalc.ui.calculus.DerivativeScreen
 import com.l0gic0l.casiocalc.ui.calculus.IntegralScreen
+import com.l0gic0l.casiocalc.ui.convert.ConvertScreen
+import com.l0gic0l.casiocalc.ui.financial.FinancialScreen
+import com.l0gic0l.casiocalc.ui.inequality.InequalityScreen
+import com.l0gic0l.casiocalc.ui.stat.DistributionScreen
+import com.l0gic0l.casiocalc.ui.stat.StatTestScreen
+import com.l0gic0l.casiocalc.ui.triangle.TriangleScreen
+import com.l0gic0l.casiocalc.ui.vector.VectorScreen
 import com.l0gic0l.casiocalc.ui.equation.EquationScreen
 import com.l0gic0l.casiocalc.ui.graph.GraphListScreen
 import com.l0gic0l.casiocalc.ui.graph.GraphViewScreen
@@ -175,7 +189,33 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                 screen("basen", gesture) { BaseNScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("integral", gesture) { IntegralScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("derivative", gesture) { DerivativeScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                // One destination per catalogue id: a group opens its list of sets, a set opens its formula screen.
+                for ((id, group) in FormulaCatalog.groups) {
+                    screen("tool/$id", gesture) {
+                        FormulaGroupScreen(
+                            group,
+                            onBack = dropUnlessResumed { nav.popBackStack() },
+                            onOpen = { setId -> nav.navigate("tool/$setId") { launchSingleTop = true } },
+                        )
+                    }
+                }
+                for ((id, set) in FormulaCatalog.sets) {
+                    screen("tool/$id", gesture) { FormulaScreen(vm, set, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                }
+                screen("resistor", gesture) { ResistorScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("ieee754", gesture) { Ieee754Screen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("devicenumbers", gesture) { DeviceNumbersScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("distribution", gesture) { DistributionScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("stattest", gesture) { StatTestScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("financial", gesture) { FinancialScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("inequality", gesture) { InequalityScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("vector", gesture) { VectorScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("triangle", gesture) { TriangleScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("convert", gesture) {
+                    ConvertScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }, onUseInRun = dropUnlessResumed { nav.navigate("run") })
+                }
                 screen("settings", gesture) { SettingsScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("sunmoon", gesture) { SunMoonScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
             }
         }
     }
