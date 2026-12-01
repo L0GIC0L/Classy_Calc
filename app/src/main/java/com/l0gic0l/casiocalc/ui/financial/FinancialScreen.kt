@@ -90,7 +90,7 @@ private fun tvm(input: FormInput) = Finance.Tvm(
 
 private fun money(x: Double) = Value.of(Complex.approx(x))
 
-private val compound = FormTab(
+private val compound: FormTab = FormTab(
     title = "Compound",
     choices = { listOf(TIMING) },
     fields = { listOf(N, RATE, PV, PMT, FV, PY, CY) },
@@ -110,7 +110,7 @@ private val compound = FormTab(
     },
 )
 
-private val simple = FormTab(
+private val simple: FormTab = FormTab(
     title = "Simple",
     choices = { listOf(SI_YEAR) },
     fields = { listOf(SI_DAYS, SI_RATE, SI_PV) },
@@ -121,7 +121,7 @@ private val simple = FormTab(
     },
 )
 
-private val cashFlow = FormTab(
+private val cashFlow: FormTab = FormTab(
     title = "Cash flow",
     fields = { listOf(CF_RATE, CF_CASH) },
     note = { "Csh is the list of cash flows, starting with the investment at time 0. Type a list with SHIFT ( ) for { }, or use a list from Statistics." },
@@ -141,7 +141,7 @@ private val cashFlow = FormTab(
     },
 )
 
-private val amortization = FormTab(
+private val amortization: FormTab = FormTab(
     title = "Amortization",
     choices = { listOf(TIMING) },
     fields = { listOf(PM1, PM2, AM_RATE, AM_PV, AM_PMT, PY, CY) },
@@ -160,7 +160,7 @@ private val amortization = FormTab(
     },
 )
 
-private val conversion = FormTab(
+private val conversion: FormTab = FormTab(
     title = "Conversion",
     fields = { listOf(CNV_N, CNV_RATE) },
     note = { "EFF reads I% as a nominal rate and gives the effective rate; APR reads I% as an effective rate and gives the nominal one." },
@@ -171,7 +171,7 @@ private val conversion = FormTab(
     },
 )
 
-private val cost = FormTab(
+private val cost: FormTab = FormTab(
     title = "Cost/Sell/Margin",
     fields = { listOf(COST, SELL, MARGIN) },
     note = { "Enter two of the three and tap Solve beside the third." },
