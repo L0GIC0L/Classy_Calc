@@ -177,4 +177,7 @@ data class SavedState(
     val derivOrder: Int = 1,
     val derivAt: List<NodeDto> = emptyList(),
     val derivAtEnabled: Boolean = false,
+    val formValues: Map<String, ValueDto> = emptyMap(),
+    val formRows: Map<String, List<NodeDto>> = emptyMap(),
+    val formChoices: Map<String, Int> = emptyMap(),
 )

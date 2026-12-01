@@ -30,6 +30,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AreaChart
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.ChangeHistory
+import androidx.compose.material.icons.filled.Compare
+import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.GridOn
@@ -85,7 +92,14 @@ val menuEntries = listOf(
     MenuEntry("8", "Base-N", Icons.Default.Memory, "basen"),
     MenuEntry("9", "Integral", Icons.Default.AreaChart, "integral"),
     MenuEntry("A", "Derivative", Icons.AutoMirrored.Filled.TrendingUp, "derivative"),
-    MenuEntry("B", "Settings", Icons.Default.Settings, "settings"),
+    MenuEntry("B", "Distribution", Icons.Default.BarChart, "distribution"),
+    MenuEntry("C", "Stat Tests", Icons.Default.Science, "stattest"),
+    MenuEntry("D", "Financial", Icons.Default.Savings, "financial"),
+    MenuEntry("E", "Inequality", Icons.Default.Compare, "inequality"),
+    MenuEntry("F", "Vector", Icons.Default.OpenWith, "vector"),
+    MenuEntry("G", "Triangle", Icons.Default.ChangeHistory, "triangle"),
+    MenuEntry("H", "Convert", Icons.Default.SwapHoriz, "convert"),
+    MenuEntry("I", "Settings", Icons.Default.Settings, "settings"),
 )
 
 /**

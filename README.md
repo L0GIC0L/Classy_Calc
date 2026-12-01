@@ -26,7 +26,18 @@ radical sign, exponents are raised, and matrices are bracketed grids.
 | **Base-N** | 32-bit integer arithmetic in Dec/Hex/Bin/Oct with and/or/xor/xnor/not/Neg; results shown in all four bases. |
 | **Integral** | Step-by-step antiderivatives in natural display: sum and constant-multiple rules, a table of standard integrals, u-substitution (including u = √x, x = eᵘ and completing the square), partial fractions, integration by parts (including the e^x·sin x kind that comes back round), trigonometric and hyperbolic identities. Every answer is checked by differentiating it. Definite integrals give the exact F(b) − F(a) with its decimal value once numerical integration or a continuity check backs it up, fall back to numerical integration when no antiderivative is found, and say so when the integral does not converge (∫₋₁¹ 1/x² dx) or the value is out of range. Answers are read out by TalkBack. |
 | **Derivative** | First, second and third derivatives with the rule used at each step (power, product, quotient, chain, logarithmic differentiation), and the exact value at a point (f′(π) = −π²). |
+| **Distribution** | Probability density, cumulative probability and inverse for the Normal, Student-t, χ², F, binomial, Poisson, geometric and hypergeometric distributions, filled in like a form (Normal and t inverses take a left, right or central area). |
+| **Stat Tests** | Hypothesis tests (1- and 2-sample Z and t, 1- and 2-proportion Z, 2-sample F, χ² goodness of fit, χ² two-way on a matrix, linear regression t) and confidence intervals (Z, t and proportion, one and two samples, pooled or Welch). Samples come from summary statistics or from a list typed in or kept in Statistics (List 1 follows later edits). |
+| **Financial** | Compound interest (solve any of n, I%, PV, PMT and FV, payments at the start or end, P/Y and C/Y), simple interest, cash flows (NPV, NFV, IRR, payback period), amortization (balance, interest and principal for any range of payments), nominal/effective rate conversion, cost/sell/margin and days between dates (actual and 30/360) with date arithmetic. |
+| **Inequality** | Polynomial inequalities of degree 2–4 with >, ≥, < or ≤, answered as intervals with exact bounds (x² − 2 < 0 gives −√2 < x < √2). |
+| **Vector** | 2D and 3D vectors: sum, difference, dot and cross product, lengths, the angle between them, unit vector and projection, kept exact (\|(1, 2, 3)\| = √14). |
+| **Triangle** | Solves a triangle from any three sides and angles (SSS, SAS, ASA, AAS, and both answers of the ambiguous SSA case), with area and perimeter, exact where it can be (a 3-4-5 triangle has a right angle of exactly 90°). |
+| **Convert** | Unit conversion across length, area, volume, mass, time, speed, temperature, pressure, energy, power, force, angle and data, every unit at once; and 36 physical constants (CODATA 2022) that tap straight into Run-Matrix. |
 | **Settings** | Deg/Rad/Gra, Norm1/Norm2/Fix/Sci, Eng notation, Math or decimal output, d/c or ab/c fractions, Real/a+bi/r∠θ; theme, dynamic colour, accent colour, pure black, display text size, home screen particles, answer sparkles, reduce motion; live preview; keypad height, key shape, key spacing, key label size, SHIFT labels, key vibration and click; start screen and keep screen on; graph grid, axes, labels and line thickness; reset memory, history or settings. |
+
+The form modes (Distribution to Convert) work alike: tap a cell to type its value on the keypad (any
+expression, such as 5/12 or √2), EXE moves to the next cell, a long press empties or resets it, and
+the values are kept between launches.
 
 Function menus (**OPTN**) cover calculus, numeric (Int, Frac, Intg, Rnd, GCD, LCM, MOD), probability
 (x!, nPr, nCr, Ran#, RanInt#), hyperbolic functions, angle units and °′″, complex functions, matrix
@@ -119,10 +130,13 @@ Google's encrypted dependency block, and the store listing in `fastlane/metadata
   plus complex numbers, matrices and lists.
 - `math/eval`, `math/numeric`, `math/graph` — evaluation, exact trigonometry, Gauss–Kronrod
   integration, root finding, polynomial roots, regressions, distributions and G-Solv.
+- `math/finance`, `math/geometry`, `math/units` and `math/numeric/Inference` — the engines behind
+  Financial, Vector, Triangle, Convert and Stat Tests; `ui/form` draws all the form modes from a
+  description of their fields, choices and results.
 - `math/cas` — symbolic expressions kept in a simplified canonical form, with derivatives and
   integrals that record each step for the Integral and Derivative modes.
 
 ## Not included
 
-Programs, Python, eActivity, Spreadsheet, Conic graphs, Financial, E-CON, 3D graphs, Picture Plot,
-Geometry and the statistical tests/intervals are outside this version.
+Programs, Python, eActivity, Spreadsheet, Conic graphs, E-CON, 3D graphs, Picture Plot, Geometry,
+one-way ANOVA, and the bond and depreciation parts of Financial are outside this version.
