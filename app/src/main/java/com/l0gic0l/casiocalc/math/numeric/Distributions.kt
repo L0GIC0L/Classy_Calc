@@ -261,4 +261,129 @@ object Distributions {
         if (n <= 0 || d <= 0) argError("df")
         return fLeft(upper, n, d) - fLeft(lower, n, d)
     }
+    // ---- Inverses and the hypergeometric distribution -------------------------------------------
+
+    /** The x where an increasing [cdf] reaches [p], by widening a bracket from [lo0, hi0] then Brent. */
+    private fun invertContinuous(p: Double, lo0: Double, hi0: Double, floor: Double? = null, cdf: (Double) -> Double): Double {
+        if (p <= 0 || p >= 1) argError("area must be between 0 and 1")
+        var lo = lo0
+        var hi = hi0
+        var guard = 0
+        while (cdf(hi) < p && guard++ < 2000) {
+            lo = hi; hi = if (hi <= 0) 1.0 else hi * 2
+        }
+        guard = 0
+        while (cdf(lo) > p && guard++ < 2000) {
+            hi = lo
+            lo = if (floor != null) floor + (lo - floor) / 2 else if (lo >= 0) -1.0 else lo * 2
+        }
+        val f = { x: Double -> cdf(x) - p }
+        return Numeric.brent(f, lo, hi)
+    }
+
+    /** Lower-tail inverse of Student's t. */
+    fun invT(p: Double, df: Double): Double {
+        if (df <= 0) argError("df")
+        return invertContinuous(p, -1.0, 1.0) { tCdf(Double.NEGATIVE_INFINITY, it, df) }
+    }
+
+    /** Lower-tail inverse of χ². */
+    fun invChi(p: Double, df: Double): Double {
+        if (df <= 0) argError("df")
+        return invertContinuous(p, 0.0, maxOf(df, 1.0), floor = 0.0) { chiCdf(0.0, it, df) }
+    }
+
+    /** Lower-tail inverse of F. */
+    fun invF(p: Double, n: Double, d: Double): Double {
+        if (n <= 0 || d <= 0) argError("df")
+        return invertContinuous(p, 0.0, 2.0, floor = 0.0) { fCdf(0.0, it, n, d) }
+    }
+
+    /** Smallest whole x from [start] up whose cumulative probability reaches [p]. */
+    private fun invertDiscrete(p: Double, start: Double, end: Double, cdf: (Double) -> Double): Double {
+        if (p < 0 || p > 1) argError("area must be between 0 and 1")
+        var x = start
+        // A small allowance so 0.5 typed for an exact 0.5 is not missed by rounding.
+        val target = p * (1 - 1e-12)
+        var count = 0
+        while (x < end && cdf(x) < target) {
+            x++
+            if (++count > 10_000_000) throw com.l0gic0l.casiocalc.math.CalcException(com.l0gic0l.casiocalc.math.ErrorKind.ITERATION)
+        }
+        return x
+    }
+
+    fun invBinom(p: Double, n: Double, prob: Double): Double {
+        checkProb(prob)
+        if (n < 0 || n != floor(n)) argError("n")
+        var s = 0.0
+        return invertDiscrete(p, 0.0, n) { x -> s += binomPdf(x, n, prob); s }
+    }
+
+    /**
+     * Smallest whole x ≥ [start] with [cdf](x) reaching [p], by doubling then halving, so a
+     * Poisson mean of 10⁷ takes a few dozen steps rather than ten million.
+     */
+    private fun searchDiscrete(p: Double, start: Double, cdf: (Double) -> Double): Double {
+        if (p < 0 || p > 1) argError("area must be between 0 and 1")
+        val target = p * (1 - 1e-12)
+        if (cdf(start) >= target) return start
+        var lo = start
+        var step = 1.0
+        var hi = start + step
+        while (cdf(hi) < target) {
+            lo = hi
+            step *= 2
+            hi = start + step
+            if (step > 1e18) throw com.l0gic0l.casiocalc.math.CalcException(com.l0gic0l.casiocalc.math.ErrorKind.ITERATION)
+        }
+        // cdf(lo) < target ≤ cdf(hi)
+        while (hi - lo > 1) {
+            val mid = floor((lo + hi) / 2)
+            if (cdf(mid) >= target) hi = mid else lo = mid
+        }
+        return hi
+    }
+
+    fun invPoisson(p: Double, mu: Double): Double {
+        if (mu <= 0) argError("μ")
+        return searchDiscrete(p, 0.0) { x -> poissonCdf(0.0, x, mu) }
+    }
+
+    fun invGeo(p: Double, prob: Double): Double {
+        checkProb(prob)
+        if (prob == 0.0) argError("p")
+        return searchDiscrete(p, 1.0) { x -> geoCdf(1.0, x, prob) }
+    }
+
+    private fun checkHyper(n: Double, m: Double, pop: Double) {
+        if (pop < 1 || pop != floor(pop)) argError("N")
+        if (m < 0 || m > pop || m != floor(m)) argError("M")
+        if (n < 0 || n > pop || n != floor(n)) argError("n")
+    }
+
+    /** P(X = x) drawing [n] items without replacement from [pop] items of which [m] are successes. */
+    fun hyperPdf(x: Double, n: Double, m: Double, pop: Double): Double {
+        checkHyper(n, m, pop)
+        if (x != floor(x) || x < maxOf(0.0, n + m - pop) || x > minOf(n, m)) return 0.0
+        return exp(lnChoose(m, x) + lnChoose(pop - m, n - x) - lnChoose(pop, n))
+    }
+
+    fun hyperCdf(lower: Double, upper: Double, n: Double, m: Double, pop: Double): Double {
+        checkHyper(n, m, pop)
+        var s = 0.0
+        var k = maxOf(maxOf(0.0, n + m - pop), kotlin.math.ceil(lower))
+        val hi = minOf(minOf(n, m), floor(upper))
+        while (k <= hi) {
+            s += hyperPdf(k, n, m, pop); k++
+        }
+        return s.coerceIn(0.0, 1.0)
+    }
+
+    fun invHyper(p: Double, n: Double, m: Double, pop: Double): Double {
+        checkHyper(n, m, pop)
+        val lo = maxOf(0.0, n + m - pop)
+        var s = 0.0
+        return invertDiscrete(p, lo, minOf(n, m)) { x -> s += hyperPdf(x, n, m, pop); s }
+    }
 }

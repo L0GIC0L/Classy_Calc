@@ -9,6 +9,10 @@ Classy Calc is a graphing calculator built around natural display: you type frac
 <li><b>Matrix</b>, <b>Recursion</b> and <b>Base-N</b>.</li>
 <li><b>Integral</b>: step-by-step antiderivatives (substitution, partial fractions, integration by parts, trigonometric identities and more), each checked by differentiating it. Definite integrals give the exact value when it applies and say so when an integral does not converge.</li>
 <li><b>Derivative</b>: first to third derivatives with the rule used at each step, and the exact value at a point.</li>
+<li><b>Distribution</b> and <b>Stat Tests</b>: densities, cumulative probabilities and inverses for eight distributions; Z, t, χ², F and regression tests and confidence intervals, from summary statistics or lists.</li>
+<li><b>Financial</b>: compound interest (solve n, I%, PV, PMT or FV), simple interest, cash flows with NPV and IRR, amortization, rate conversion, margins and days between dates.</li>
+<li><b>Inequality</b>, <b>Vector</b> and <b>Triangle</b>: polynomial inequalities with exact bounds, 2D and 3D vector arithmetic, and a triangle solver that handles the ambiguous case.</li>
+<li><b>Convert</b>: units of thirteen kinds of quantity and 36 physical constants.</li>
 </ul>
 
 <b>Tools</b>

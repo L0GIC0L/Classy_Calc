@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Drives Classy Calc on a running emulator with adb: opens the Integral and Derivative modes, solves
-# examples and typed problems, changes a keypad setting, and records screenshots, UI dumps and logs.
+# examples and typed problems, works out a Distribution form, changes a keypad setting, and records
+# screenshots, UI dumps and logs.
 # Usage: emulator-qa.sh <apk> <output dir>. Exits 1 if any step failed or the app crashed.
 set -u
 APK=$1
@@ -140,9 +141,6 @@ tap "d²/dx²"
 expect "4cos(1)" --contains && shot 12-second-derivative
 back
 
-# Settings: pill-shaped keys, then the Run-Matrix keypad.
-expect "Classy Calc"
-tap "Settings"
 # Scrolls down until $1 is on screen.
 scroll_to() {
   for _ in 1 2 3 4 5 6; do
@@ -151,6 +149,19 @@ scroll_to() {
     scroll_down
   done
 }
+
+# A form mode: the standard normal density at 0 is 1/√(2π) = 0.3989422804.
+expect "Classy Calc"
+scroll_to "Distribution"
+tap "Distribution"
+tap "Calculate"
+expect "p = 0.3989422804" --contains && shot 12b-distribution
+back
+scroll_up; scroll_up; scroll_up
+
+# Settings, from the menu's top bar: pill-shaped keys, then the Run-Matrix keypad.
+expect "Classy Calc"
+tap "Settings"
 scroll_to "Answer sparkles" --contains
 tap "Answer sparkles" --contains && shot 13a-settings-sparkles-off
 scroll_to "Pill"

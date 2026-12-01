@@ -4,9 +4,9 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -170,6 +170,14 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var integralJob: Job? = null
     private var derivativeJob: Job? = null
+
+    // ---- Form modes (Financial, Distribution, Stat Tests, Inequality, Vector, Triangle, Convert) ----
+    /** Numbers typed into form fields, by field key. */
+    val formValues = mutableStateMapOf<String, Value>()
+    /** List and matrix fields keep the row typed (List 1, Mat A), so they follow later edits. */
+    val formRows = mutableStateMapOf<String, MathRow>()
+    /** The option picked in each form choice. */
+    val formChoices = mutableStateMapOf<String, Int>()
 
     init {
         load()
@@ -490,6 +498,9 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         resistor = resistor,
         ieee754 = ieee754,
         sunLocation = sunLocation,
+        formValues = formValues.mapValues { Codec.encode(it.value) },
+        formRows = formRows.mapValues { Codec.encode(it.value) },
+        formChoices = formChoices.toMap(),
     )
 
     private fun load() {
@@ -532,6 +543,9 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             resistor = state.resistor
             ieee754 = state.ieee754
             sunLocation = state.sunLocation
+            state.formValues.forEach { (k, v) -> Codec.decode(v)?.let { formValues[k] = it } }
+            state.formRows.forEach { (k, v) -> formRows[k] = Codec.decode(v) }
+            formChoices.putAll(state.formChoices)
         }
         if (solverEquation.isEmpty) {
             // A friendly starting equation for the Solver: X² − 2 = 0.

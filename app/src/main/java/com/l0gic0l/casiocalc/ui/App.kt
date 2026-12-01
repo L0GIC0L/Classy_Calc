@@ -56,6 +56,13 @@ import com.l0gic0l.casiocalc.ui.keypad.KeypadLook
 import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 import com.l0gic0l.casiocalc.ui.calculus.DerivativeScreen
 import com.l0gic0l.casiocalc.ui.calculus.IntegralScreen
+import com.l0gic0l.casiocalc.ui.convert.ConvertScreen
+import com.l0gic0l.casiocalc.ui.financial.FinancialScreen
+import com.l0gic0l.casiocalc.ui.inequality.InequalityScreen
+import com.l0gic0l.casiocalc.ui.stat.DistributionScreen
+import com.l0gic0l.casiocalc.ui.stat.StatTestScreen
+import com.l0gic0l.casiocalc.ui.triangle.TriangleScreen
+import com.l0gic0l.casiocalc.ui.vector.VectorScreen
 import com.l0gic0l.casiocalc.ui.equation.EquationScreen
 import com.l0gic0l.casiocalc.ui.graph.GraphListScreen
 import com.l0gic0l.casiocalc.ui.graph.GraphViewScreen
@@ -198,6 +205,15 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                 screen("resistor", gesture) { ResistorScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("ieee754", gesture) { Ieee754Screen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("devicenumbers", gesture) { DeviceNumbersScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("distribution", gesture) { DistributionScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("stattest", gesture) { StatTestScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("financial", gesture) { FinancialScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("inequality", gesture) { InequalityScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("vector", gesture) { VectorScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("triangle", gesture) { TriangleScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("convert", gesture) {
+                    ConvertScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }, onUseInRun = dropUnlessResumed { nav.navigate("run") })
+                }
                 screen("settings", gesture) { SettingsScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("sunmoon", gesture) { SunMoonScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
             }

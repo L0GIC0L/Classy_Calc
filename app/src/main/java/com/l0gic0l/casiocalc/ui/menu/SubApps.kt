@@ -4,18 +4,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AreaChart
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.ChangeHistory
+import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.DataArray
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.QueryStats
+import androidx.compose.material.icons.filled.Rule
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,12 +54,19 @@ val subApps = listOf(
     mode("basen", "Base-N", Icons.Default.Memory),
     mode("integral", "Integral", Icons.Default.AreaChart),
     mode("derivative", "Derivative", Icons.AutoMirrored.Filled.TrendingUp),
+    mode("distribution", "Distribution", Icons.Default.BarChart),
+    mode("stattest", "Stat Tests", Icons.Default.Rule),
+    mode("inequality", "Inequality", Icons.Default.Compare),
+    mode("vector", "Vector", Icons.Default.OpenWith),
+    mode("triangle", "Triangle", Icons.Default.ChangeHistory),
     SubApp("resistor", "Resistor codes", Icons.Default.Palette, Section.ELECTRONICS, "resistor"),
     SubApp("ohm", "Ohm's law", Icons.Default.ElectricBolt, Section.ELECTRONICS, "tool/ohm"),
     SubApp("c372", "Device numbers", Icons.Default.Shield, Section.POWER, "devicenumbers"),
     SubApp("ieee754", "IEEE 754", Icons.Default.DataArray, Section.COMPUTING, "ieee754"),
     SubApp("physics", "Physics", Icons.Default.Science, Section.SCIENCE, "tool/physics"),
     SubApp("sunmoon", "Sun & moon", Icons.Default.WbTwilight, Section.EVERYDAY, "sunmoon"),
+    SubApp("financial", "Financial", Icons.Default.Savings, Section.EVERYDAY, "financial"),
+    SubApp("convert", "Convert", Icons.Default.SwapHoriz, Section.EVERYDAY, "convert"),
     SubApp("settings", "Settings", Icons.Default.Settings, Section.SYSTEM, "settings"),
 )
 

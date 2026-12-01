@@ -206,4 +206,7 @@ data class SavedState(
     val resistor: ResistorState = ResistorState(),
     val ieee754: FloatState = FloatState(),
     val sunLocation: SunLocation = SunLocation(),
+    val formValues: Map<String, ValueDto> = emptyMap(),
+    val formRows: Map<String, List<NodeDto>> = emptyMap(),
+    val formChoices: Map<String, Int> = emptyMap(),
 )
