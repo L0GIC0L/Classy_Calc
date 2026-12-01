@@ -1,6 +1,7 @@
 package com.l0gic0l.casiocalc.ui.menu
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AreaChart
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.QueryStats
-import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
@@ -55,7 +55,7 @@ val subApps = listOf(
     mode("integral", "Integral", Icons.Default.AreaChart),
     mode("derivative", "Derivative", Icons.AutoMirrored.Filled.TrendingUp),
     mode("distribution", "Distribution", Icons.Default.BarChart),
-    mode("stattest", "Stat Tests", Icons.Default.Rule),
+    mode("stattest", "Stat Tests", Icons.AutoMirrored.Filled.Rule),
     mode("inequality", "Inequality", Icons.Default.Compare),
     mode("vector", "Vector", Icons.Default.OpenWith),
     mode("triangle", "Triangle", Icons.Default.ChangeHistory),
