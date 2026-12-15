@@ -1,5 +1,8 @@
 package com.l0gic0l.casiocalc.ui.stat
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FactCheck
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.l0gic0l.casiocalc.math.editor.MathRow
@@ -34,8 +37,8 @@ private enum class Interval(val label: String, val test: Test) {
 
 private val TEST = FormChoice("st.test", "Test", Test.entries.map { it.label })
 private val INTERVAL = FormChoice("st.interval", "Interval", Interval.entries.map { it.label })
-private val DATA = FormChoice("st.data", "Data", listOf("Variable", "List"))
-private val POOLED = FormChoice("st.pooled", "Pooled", listOf("Off", "On"))
+private val DATA = FormChoice("st.data", "Data", listOf("Summary", "List"))
+private val POOLED = FormChoice("st.pooled", "Pooled variance", listOf("No", "Yes"))
 
 private fun tail(symbol: String, null0: String) =
     FormChoice("st.tail", "Alternative", Tail.entries.map { "$symbol ${it.symbol} $null0" })
@@ -50,43 +53,44 @@ private fun tailChoice(t: Test) = when (t) {
     else -> null
 }
 
-private fun num(key: String, label: String, description: String, default: Double) =
-    FormField("st.$key", label, description, Value.of(Real.of(BigRational.parseDecimal(default.toString()))))
+private fun num(key: String, label: String, description: String, default: Double, hint: String, group: String? = null) =
+    FormField("st.$key", label, description, Value.of(Real.of(BigRational.parseDecimal(default.toString()))), hint = hint, group = group)
 
 private fun listRow(n: Int) = MathRow(listOf(TokenNode(Tokens.list(n))))
 
-private fun list(key: String, label: String, description: String, list: Int?, optional: Boolean = false) =
-    FormField("st.$key", label, description, null, FieldKind.LIST, list?.let(::listRow), optional)
+private fun list(key: String, label: String, description: String, list: Int?, hint: String, optional: Boolean = false, group: String? = null) =
+    FormField("st.$key", label, description, null, FieldKind.LIST, list?.let(::listRow), optional, hint, group)
 
-private val MU0 = num("mu0", "μ₀", "μ₀ — mean under the null hypothesis", 0.0)
-private val P0 = num("p0", "p₀", "p₀ — proportion under the null hypothesis", 0.5)
-private val LEVEL = num("level", "C-Level", "C-Level — confidence level", 0.95)
-private val DF = num("df", "df", "df — degrees of freedom", 1.0)
-private val X = num("x", "x", "x — number of successes", 0.0)
-private val N = num("n", "n", "n — sample size", 30.0)
-private val X1 = num("x1", "x₁", "x₁ — successes in sample 1", 0.0)
-private val N1P = num("np1", "n₁", "n₁ — size of sample 1", 30.0)
-private val X2 = num("x2", "x₂", "x₂ — successes in sample 2", 0.0)
-private val N2P = num("np2", "n₂", "n₂ — size of sample 2", 30.0)
-private val OBSERVED = list("observed", "Observed", "Observed counts: a list or List n", 1)
-private val EXPECTED = list("expected", "Expected", "Expected counts: a list or List n", 2)
+private val MU0 = num("mu0", "μ₀", "μ₀ — mean under the null hypothesis", 0.0, "mean if H₀ is true")
+private val P0 = num("p0", "p₀", "p₀ — proportion under the null hypothesis", 0.5, "proportion if H₀ is true")
+private val LEVEL = num("level", "C-Level", "C-Level — confidence level", 0.95, "confidence level")
+private val DF = num("df", "df", "df — degrees of freedom", 1.0, "degrees of freedom")
+private val X = num("x", "x", "x — number of successes", 0.0, "successes")
+private val N = num("n", "n", "n — sample size", 30.0, "sample size")
+private val X1 = num("x1", "x₁", "x₁ — successes in sample 1", 0.0, "successes", "Sample 1")
+private val N1P = num("np1", "n₁", "n₁ — size of sample 1", 30.0, "sample size", "Sample 1")
+private val X2 = num("x2", "x₂", "x₂ — successes in sample 2", 0.0, "successes", "Sample 2")
+private val N2P = num("np2", "n₂", "n₂ — size of sample 2", 30.0, "sample size", "Sample 2")
+private val OBSERVED = list("observed", "Observed", "Observed counts: a list or List n", 1, "observed counts")
+private val EXPECTED = list("expected", "Expected", "Expected counts: a list or List n", 2, "expected counts")
 private val TABLE = FormField(
     "st.table", "Observed", "Observed counts: a matrix or Mat A", null, FieldKind.MATRIX,
-    MathRow(listOf(TokenNode(Tokens.matrix('A')))),
+    MathRow(listOf(TokenNode(Tokens.matrix('A')))), hint = "table of counts",
 )
-private val XLIST = list("xlist", "XList", "x values: a list or List n", 1)
-private val YLIST = list("ylist", "YList", "y values: a list or List n", 2)
-private val FREQ = list("freq", "Freq", "Frequencies (empty for 1 each)", null, optional = true)
+private val XLIST = list("xlist", "XList", "x values: a list or List n", 1, "x data")
+private val YLIST = list("ylist", "YList", "y values: a list or List n", 2, "y data")
+private val FREQ = list("freq", "Freq", "Frequencies (empty for 1 each)", null, "frequencies, optional", optional = true)
 
 /** The inputs for sample [k] (1 or 2): summary statistics or a list, with σ when it is known. */
 private class SampleFields(k: Int) {
     private val s = if (k == 1) "₁" else "₂"
-    val sigma = num("sigma$k", "σ$s", "σ$s — population standard deviation", 1.0)
-    val mean = num("mean$k", "x̄$s", "x̄$s — sample mean", 0.0)
-    val sd = num("sd$k", "sx$s", "sx$s — sample standard deviation", 1.0)
-    val n = num("n$k", "n$s", "n$s — sample size", 30.0)
-    val list = list("list$k", "List$s", "Data$s: a list or List n", k)
-    val freq = list("freq$k", "Freq$s", "Frequencies$s (empty for 1 each)", null, optional = true)
+    private val g = "Sample $k"
+    val sigma = num("sigma$k", "σ$s", "σ$s — population standard deviation", 1.0, "population SD", g)
+    val mean = num("mean$k", "x̄$s", "x̄$s — sample mean", 0.0, "sample mean", g)
+    val sd = num("sd$k", "sx$s", "sx$s — sample standard deviation", 1.0, "sample SD", g)
+    val n = num("n$k", "n$s", "n$s — sample size", 30.0, "sample size", g)
+    val list = list("list$k", "List$s", "Data$s: a list or List n", k, "data", group = g)
+    val freq = list("freq$k", "Freq$s", "Frequencies$s (empty for 1 each)", null, "frequencies, optional", optional = true, group = g)
 
     /** [sigmaKnown]: Z procedures, which use σ and need no sx; [needMean]: all but the F test. */
     fun fields(useList: Boolean, sigmaKnown: Boolean, needMean: Boolean = true): List<FormField> = buildList {
@@ -110,12 +114,12 @@ private val S2 = SampleFields(2)
 
 // The one-sample procedures use the same names without a subscript.
 private val ONE = object {
-    val sigma = num("sigma1", "σ", "σ — population standard deviation", 1.0)
-    val mean = num("mean1", "x̄", "x̄ — sample mean", 0.0)
-    val sd = num("sd1", "sx", "sx — sample standard deviation", 1.0)
-    val n = num("n1", "n", "n — sample size", 30.0)
-    val list = list("list1", "List", "Data: a list or List n", 1)
-    val freq = list("freq1", "Freq", "Frequencies (empty for 1 each)", null, optional = true)
+    val sigma = num("sigma1", "σ", "σ — population standard deviation", 1.0, "population SD")
+    val mean = num("mean1", "x̄", "x̄ — sample mean", 0.0, "sample mean")
+    val sd = num("sd1", "sx", "sx — sample standard deviation", 1.0, "sample SD")
+    val n = num("n1", "n", "n — sample size", 30.0, "sample size")
+    val list = list("list1", "List", "Data: a list or List n", 1, "data")
+    val freq = list("freq1", "Freq", "Frequencies (empty for 1 each)", null, "frequencies, optional", optional = true)
 
     fun fields(useList: Boolean, sigmaKnown: Boolean) = buildList {
         if (sigmaKnown) add(sigma)
@@ -146,10 +150,23 @@ private fun fieldsFor(t: Test, useList: Boolean, interval: Boolean): List<FormFi
     Test.LINREG -> listOf(XLIST, YLIST, FREQ)
 }
 
-private fun rows(r: List<Inference.Row>) = FormResult(r.map { Line.Item(it.label, it.value) })
+private val captions = mapOf(
+    "z" to "test statistic", "t" to "test statistic", "F" to "test statistic", "χ²" to "test statistic", "p" to "p-value",
+    "Left" to "lower bound", "Right" to "upper bound", "ME" to "margin of error", "df" to "degrees of freedom",
+    "x̄" to "sample mean", "sx" to "sample SD", "n" to "sample size", "p̂" to "sample proportion", "sp" to "pooled SD",
+    "a" to "intercept", "b" to "slope", "s" to "standard error", "r" to "correlation", "r²" to "coefficient of determination",
+    "Contrib" to "share of χ² by category", "Expected" to "expected counts",
+)
+
+/** The statistic and its p-value (or an interval's two ends) as large tiles, the rest as rows. */
+private fun rows(r: List<Inference.Row>): FormResult {
+    fun item(row: Inference.Row) = Line.Item(row.label, row.value, captions[row.label.trimEnd('₁', '₂')])
+    return FormResult(listOf(Line.Tiles(r.take(2).map(::item))) + r.drop(2).map(::item))
+}
 
 private val tests = FormTab(
     title = "Tests",
+    icon = Icons.AutoMirrored.Filled.FactCheck,
     choices = { input ->
         val t = Test.entries[input.choice(TEST)]
         listOfNotNull(TEST, DATA.takeIf { t.hasData }, tailChoice(t), POOLED.takeIf { t == Test.T2 })
@@ -163,7 +180,7 @@ private val tests = FormTab(
             Test.GOF -> "Contrib lists each category's share of χ²."
             Test.TWO_WAY -> "Edit the table of counts in Matrix mode, or type a matrix."
             Test.LINREG -> "Tests the slope b of y = a + bx."
-            else -> "Lists come from Statistics, or type one with SHIFT ( ) for { }."
+            else -> "Lists come from Statistics, or type one using SHIFT ( ) for { }."
         }
     },
     compute = { input ->
@@ -189,6 +206,7 @@ private val tests = FormTab(
 
 private val intervals = FormTab(
     title = "Intervals",
+    icon = Icons.Default.Straighten,
     choices = { input ->
         val t = Interval.entries[input.choice(INTERVAL)].test
         listOfNotNull(INTERVAL, DATA.takeIf { t.hasData }, POOLED.takeIf { t == Test.T2 })

@@ -139,6 +139,8 @@ scroll_to() {
 # A form mode: the standard normal density at 0 is 1/√(2π) = 0.3989422804.
 expect "Classy Calc"
 tap "Distribution"
+# The chart above the form pushes Calculate near the bottom edge; bring it fully into view.
+scroll_down
 tap "Calculate"
 expect "p = 0.3989422804" --contains && shot 12b-distribution
 back

@@ -23,7 +23,7 @@ object Vectors {
 
     fun dot(a: List<Real>, b: List<Real>): Real {
         check(a, b)
-        return a.indices.fold(Real.ZERO as Real) { acc, i -> R.add(acc, R.mul(a[i], b[i])) }
+        return a.indices.fold(Real.ZERO) { acc, i -> R.add(acc, R.mul(a[i], b[i])) }
     }
 
     /** a × b; 2D vectors are taken to lie in the xy-plane, so their product points along z. */

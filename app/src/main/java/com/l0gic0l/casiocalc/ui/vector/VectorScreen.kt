@@ -18,10 +18,11 @@ import com.l0gic0l.casiocalc.ui.form.Line
 private val DIMENSION = FormChoice("vec.dim", "Dimension", listOf("2D", "3D"), default = 1)
 
 private val subscripts = listOf("₁", "₂", "₃")
+private val axes = listOf("x", "y", "z")
 
 private fun components(name: Char, start: List<Long>) = List(3) { i ->
     val label = "${name.lowercaseChar()}${subscripts[i]}"
-    FormField("vec.$name$i", label, "Vector $name, component ${i + 1}", Value.of(start[i]))
+    FormField("vec.$name$i", label, "Vector $name, component ${i + 1}", Value.of(start[i]), hint = "${axes[i]} component", group = "Vector $name")
 }
 
 // A = (1, 2, 3) and B = (4, 5, 6) to start with.
@@ -34,34 +35,35 @@ private val tab = FormTab(
     title = "Vector",
     choices = { listOf(DIMENSION) },
     fields = { input -> A.take(dim(input)) + B.take(dim(input)) },
-    note = { input -> "Angles are in ${input.settings.angle.label}, as set in SET UP. Exact values stay exact: |(1, 1)| = √2." },
+    note = { input -> "The angle is in ${input.settings.angle.label}, as set in SET UP." },
     compute = { input ->
         val a = A.take(dim(input)).map { input.real(it) }
         val b = B.take(dim(input)).map { input.real(it) }
         val unit = input.settings.angle
-        fun vec(label: String, f: () -> List<Real>) = line(label) { Vectors.toValue(f()) }
-        fun num(label: String, f: () -> Real) = line(label) { Value.of(f()) }
+        fun vec(label: String, caption: String, f: () -> List<Real>) = line(label, caption) { Vectors.toValue(f()) }
+        fun num(label: String, caption: String, f: () -> Real) = line(label, caption) { Value.of(f()) }
+        // The numbers as tiles; a quantity that does not exist (the angle to a zero vector) as a row with a dash.
+        fun pair(x: Line, y: Line): List<Line> =
+            if (x is Line.Item && y is Line.Item) listOf(Line.Tiles(listOf(x, y))) else listOf(x, y)
         FormResult(
-            listOf(
-                vec("A + B") { Vectors.add(a, b) },
-                vec("A − B") { Vectors.sub(a, b) },
-                num("A · B") { Vectors.dot(a, b) },
-                vec("A × B") { Vectors.cross(a, b) },
-                num("|A|") { Vectors.norm(a) },
-                num("|B|") { Vectors.norm(b) },
-                num("∠(A, B)") { Vectors.angle(a, b, unit) },
-                vec("Unit A") { Vectors.unit(a) },
-                vec("proj") { Vectors.projection(a, b) },
-            ),
+            pair(num("A · B", "dot product") { Vectors.dot(a, b) }, num("∠(A, B)", "angle between") { Vectors.angle(a, b, unit) }) +
+                pair(num("|A|", "length of A") { Vectors.norm(a) }, num("|B|", "length of B") { Vectors.norm(b) }) +
+                listOf(
+                    vec("A + B", "sum") { Vectors.add(a, b) },
+                    vec("A − B", "difference") { Vectors.sub(a, b) },
+                    vec("A × B", "cross product") { Vectors.cross(a, b) },
+                    vec("Â", "unit vector of A") { Vectors.unit(a) },
+                    vec("proj", "A onto B") { Vectors.projection(a, b) },
+                ),
         )
     },
 )
 
 /** A result that may not exist (the angle of a zero vector) shows a dash instead of stopping the rest. */
-private fun line(label: String, f: () -> Value): Line = try {
-    Line.Item(label, f(), if (label == "proj") "A onto B" else null)
+private fun line(label: String, caption: String, f: () -> Value): Line = try {
+    Line.Item(label, f(), caption)
 } catch (e: CalcException) {
-    Line.Text(label, "—")
+    Line.Text(label, "—", caption)
 }
 
 /** Vector arithmetic in 2D or 3D, like the fx-991EX's Vector mode. */

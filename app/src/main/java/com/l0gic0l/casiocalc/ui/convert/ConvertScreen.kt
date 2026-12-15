@@ -2,13 +2,21 @@ package com.l0gic0l.casiocalc.ui.convert
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Input
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.math.format.Formatter
@@ -46,12 +54,13 @@ private val FROM = Units.categories.associate { c ->
     c.name to FormChoice("conv.from.${c.name}", "From", c.units.map { "${it.name} (${it.symbol})" }, start)
 }
 
-private val VALUE = FormField("conv.value", "Value", "Value to convert", Value.of(1))
+private val VALUE = FormField("conv.value", "Value", "Value to convert", Value.of(1), hint = "in the unit above")
 
 private fun category(input: FormInput) = Units.categories[input.choice(CATEGORY)]
 
 private val units = FormTab(
     title = "Units",
+    icon = Icons.Default.SwapHoriz,
     choices = { input -> listOf(CATEGORY, FROM.getValue(category(input).name)) },
     fields = { listOf(VALUE) },
     live = true,
@@ -66,33 +75,53 @@ private val units = FormTab(
 @Composable
 private fun ConstantList(vm: CalcViewModel, onUse: () -> Unit) {
     val formatter = vm.formatter()
-    Text(
-        "CODATA 2022 values in SI units. Tap one to type it into Run-Matrix.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (c in Constants.all) ConstantRow(c, formatter) {
-            vm.insertIntoInput(numberRow(c.value))
-            onUse()
+    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+        Text(
+            "CODATA 2022 values in SI units. Tap one to type it into Run-Matrix.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 10.dp),
+        )
+    }
+    // A stack of rounded rows, like Settings.
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val last = Constants.all.lastIndex
+        Constants.all.forEachIndexed { i, c ->
+            val shape = RoundedCornerShape(
+                topStart = if (i == 0) 24.dp else 6.dp,
+                topEnd = if (i == 0) 24.dp else 6.dp,
+                bottomStart = if (i == last) 24.dp else 6.dp,
+                bottomEnd = if (i == last) 24.dp else 6.dp,
+            )
+            ConstantRow(c, formatter, shape) {
+                vm.insertIntoInput(numberRow(c.value))
+                onUse()
+            }
         }
     }
 }
 
 @Composable
-private fun ConstantRow(c: Constant, formatter: Formatter, onClick: () -> Unit) {
+private fun ConstantRow(c: Constant, formatter: Formatter, shape: Shape, onClick: () -> Unit) {
     // Shown to the display's 10 digits; what is typed into Run-Matrix keeps every digit.
     val row = remember(c, formatter) { formatter.format(Value.of(Complex.approx(c.value)), Formatter.Style.DECIMAL) }
-    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(c.symbol, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(52.dp))
-            Column(Modifier.weight(1f)) {
-                Text(c.name, style = MaterialTheme.typography.bodyMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    MathView(row, fontSize = 16.sp)
-                    if (c.unit.isNotEmpty()) Text("  " + c.unit, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val scheme = MaterialTheme.colorScheme
+    Surface(onClick = onClick, shape = shape, color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer, modifier = Modifier.size(44.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(c.symbol, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 }
             }
+            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                Text(c.name, style = MaterialTheme.typography.bodyLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    MathView(row, fontSize = 16.sp)
+                    if (c.unit.isNotEmpty()) Text("  " + c.unit, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+            Icon(Icons.AutoMirrored.Filled.Input, contentDescription = "Type into Run-Matrix", tint = scheme.primary, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -101,7 +130,7 @@ private fun ConstantRow(c: Constant, formatter: Formatter, onClick: () -> Unit) 
 @Composable
 fun ConvertScreen(vm: CalcViewModel, onBack: () -> Unit, onUseInRun: () -> Unit) {
     val tabs = remember(vm) {
-        listOf(units, FormTab(title = "Constants", action = null, header = { ConstantList(vm, onUseInRun) }))
+        listOf(units, FormTab(title = "Constants", icon = Icons.Default.Science, action = null, header = { ConstantList(vm, onUseInRun) }))
     }
     FormScreen(vm, "Convert", tabs, onBack)
 }

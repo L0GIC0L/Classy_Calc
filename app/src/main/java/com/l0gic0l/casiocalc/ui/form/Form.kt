@@ -1,6 +1,7 @@
 package com.l0gic0l.casiocalc.ui.form
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.l0gic0l.casiocalc.math.CalcException
 import com.l0gic0l.casiocalc.math.ErrorKind
 import com.l0gic0l.casiocalc.math.argError
@@ -13,24 +14,28 @@ import com.l0gic0l.casiocalc.math.eval.Settings
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Real
 import com.l0gic0l.casiocalc.math.num.Value
+import java.time.LocalDate
 import kotlin.math.floor
 
 /*
  * The modes that are filled in like a form (Financial, Distribution, Stat Tests, Inequality,
  * Vector, Triangle, Convert) describe their inputs and results with these classes, and
- * FormScreen draws them: a cell per input that opens the calculator keypad, choices as
- * segmented buttons or menus, and a card with the results.
+ * FormScreen draws them in the style of the Settings screen: rows in rounded cards that open the
+ * calculator keypad, choices as segmented buttons or menus, and a Result card.
  */
 
-/** What a field holds. Numbers are stored as values; lists and matrices as the row typed (List 1, Mat A …). */
-enum class FieldKind { NUMBER, LIST, MATRIX }
+/**
+ * What a field holds. Numbers are stored as values; lists and matrices as the row typed (List 1,
+ * Mat A …) so they follow later edits; dates as a day number, picked from a calendar.
+ */
+enum class FieldKind { NUMBER, LIST, MATRIX, DATE }
 
 class FormField(
     /** Storage key. Fields in different tabs may share a key, and so a value. */
     val key: String,
-    /** Short name beside the cell: n, I%, x̄. */
+    /** The symbol: n, I%, x̄. */
     val label: String,
-    /** Longer name for the editor's title and TalkBack. */
+    /** The editor's title and what TalkBack reads. */
     val description: String = label,
     val default: Value? = Value.of(0),
     val kind: FieldKind = FieldKind.NUMBER,
@@ -38,9 +43,14 @@ class FormField(
     val defaultRow: MathRow? = null,
     /** May be left empty (EXE on an empty line or a long press empties it). */
     val optional: Boolean = false,
-    /** Shows a Solve button that works this field out from the others. */
-    val solvable: Boolean = false,
-)
+    /** A few words under the symbol saying what it is: "present value". */
+    val hint: String? = null,
+    /** Consecutive fields with the same group share a card, titled with the group's name. */
+    val group: String? = null,
+) {
+    /** The same field (same key, so same value) shown in another group. */
+    fun inGroup(name: String?) = FormField(key, label, description, default, kind, defaultRow, optional, hint, name)
+}
 
 class FormChoice(val key: String, val label: String, val options: List<String>, val default: Int = 0)
 
@@ -54,14 +64,14 @@ interface FormStore {
 }
 
 /** The current inputs, read by a tab's choices, fields and calculation. */
-class FormInput(private val store: FormStore, val solveFor: FormField? = null) {
+class FormInput(private val store: FormStore) {
     val settings get() = store.settings
 
     fun choice(c: FormChoice): Int = (store.choice(c.key) ?: c.default).coerceIn(0, c.options.lastIndex)
 
     /** The field's value, or null when an optional field is empty. */
     fun value(f: FormField): Value? = when (f.kind) {
-        FieldKind.NUMBER -> store.value(f.key) ?: f.default.takeUnless { f.optional }
+        FieldKind.NUMBER, FieldKind.DATE -> store.value(f.key) ?: f.default.takeUnless { f.optional }
         else -> rowOf(f)?.let { store.evaluate(it) }
     }
 
@@ -89,40 +99,55 @@ class FormInput(private val store: FormStore, val solveFor: FormField? = null) {
     fun list(f: FormField): List<Double> = optList(f) ?: argError("${f.label} is empty")
 
     fun matrix(f: FormField): Value.Mat = value(f) as? Value.Mat ?: dimError("${f.label} must be a matrix")
+
+    /** A date field's day; today until one is picked. */
+    fun date(f: FormField): LocalDate =
+        (store.value(f.key) as? Value.Num)?.let { LocalDate.ofEpochDay(it.z.re.toDouble().toLong()) } ?: LocalDate.now()
 }
 
 /** One line of a result. */
 sealed interface Line {
-    /** label = value, with an optional caption under the label. */
+    /** A labelled value, with an optional caption under the label. */
     class Item(val label: String, val value: Value, val caption: String? = null) : Line
-    class Text(val label: String, val text: String) : Line
-    /** A line of text and values run together, such as −1 < x < 2. Parts are Strings or Values. */
+    class Text(val label: String, val text: String, val caption: String? = null) : Line
+    /** Text and maths run together, such as −1 < x < 2. Parts are Strings, Values or MathRows. */
     class Parts(val parts: List<Any>) : Line
     class Heading(val text: String) : Line
+    /** The key numbers, shown large side by side (one to three of them). */
+    class Tiles(val items: List<Item>) : Line
 }
+
+fun tiles(vararg items: Line.Item) = Line.Tiles(items.toList())
 
 class FormResult(
     val lines: List<Line> = emptyList(),
+    /** A remark shown above the lines, such as "Two triangles fit". */
     val message: String? = null,
-    /** Values written back into fields, such as the one a Solve button worked out. */
+    /** Set when the calculation failed; [message] then holds what went wrong. */
+    val error: Boolean = false,
+    /** Values written back into fields, such as the unknown a TVM solve worked out. */
     val updates: Map<FormField, Value> = emptyMap(),
 )
 
 fun item(label: String, x: Double, caption: String? = null) = Line.Item(label, Value.of(Complex.approx(x)), caption)
-fun item(label: String, x: Real) = Line.Item(label, Value.of(x))
+fun item(label: String, x: Real, caption: String? = null) = Line.Item(label, Value.of(x), caption)
 
 class FormTab(
     val title: String,
+    /** Shown in the tab row when a mode has three tabs or fewer. */
+    val icon: ImageVector? = null,
     val choices: (FormInput) -> List<FormChoice> = { emptyList() },
     val fields: (FormInput) -> List<FormField> = { emptyList() },
+    /** The field the calculation fills in, marked as the unknown (TVM's Solve for). */
+    val answer: (FormInput) -> FormField? = { null },
     /** A hint shown under the fields. */
     val note: (FormInput) -> String? = { null },
-    /** The button that runs [compute]; null for none (solve buttons only, or a [live] tab). */
+    /** The button that runs [compute]; null for none (a [live] tab, or a list such as Constants). */
     val action: String? = "Calculate",
     /** Work the result out on every change instead of on a button. */
     val live: Boolean = false,
-    /** Anything else drawn above the choices. */
-    val header: (@Composable () -> kotlin.Unit)? = null,
+    /** Anything drawn above the choices: a picture of the problem, or a whole custom list. */
+    val header: (@Composable (FormInput) -> Unit)? = null,
     val compute: (FormInput) -> FormResult = { FormResult() },
 )
 
@@ -130,11 +155,11 @@ class FormTab(
 fun runForm(tab: FormTab, input: FormInput): FormResult = try {
     tab.compute(input)
 } catch (e: CalcException) {
-    FormResult(message = if (e.detail != null) "${e.kind.message}: ${e.detail}" else e.kind.message)
+    FormResult(message = if (e.detail != null) "${e.kind.message}: ${e.detail}" else e.kind.message, error = true)
 } catch (e: ArithmeticException) {
-    FormResult(message = ErrorKind.MATH.message)
+    FormResult(message = ErrorKind.MATH.message, error = true)
 } catch (e: IllegalArgumentException) {
-    FormResult(message = ErrorKind.MATH.message)
+    FormResult(message = ErrorKind.MATH.message, error = true)
 }
 
 /** An input row for a number such as 6.62607015E−34, keeping every digit. */

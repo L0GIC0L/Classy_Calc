@@ -1,27 +1,7 @@
 package com.l0gic0l.casiocalc.ui.financial
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.editor.TokenNode
 import com.l0gic0l.casiocalc.math.editor.Tokens
@@ -38,50 +18,50 @@ import com.l0gic0l.casiocalc.ui.form.FormResult
 import com.l0gic0l.casiocalc.ui.form.FormScreen
 import com.l0gic0l.casiocalc.ui.form.FormTab
 import com.l0gic0l.casiocalc.ui.form.Line
+import com.l0gic0l.casiocalc.ui.form.formDate
 import com.l0gic0l.casiocalc.ui.form.item
-import java.time.LocalDate
+import com.l0gic0l.casiocalc.ui.form.tiles
 import java.time.Period
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 // TVM values are shared by Compound Interest and Amortization, as on the calculator.
-private val N = FormField("fin.n", "n", "n — number of payments", solvable = true)
-private val RATE = FormField("fin.rate", "I%", "I% — annual interest rate", solvable = true)
-private val PV = FormField("fin.pv", "PV", "PV — present value", solvable = true)
-private val PMT = FormField("fin.pmt", "PMT", "PMT — payment", solvable = true)
-private val FV = FormField("fin.fv", "FV", "FV — future value", solvable = true)
-private val PY = FormField("fin.py", "P/Y", "P/Y — payments per year", default = Value.of(12))
-private val CY = FormField("fin.cy", "C/Y", "C/Y — compoundings per year", default = Value.of(12))
-private val TIMING = FormChoice("fin.begin", "Payment", listOf("End", "Begin"))
+private val N = FormField("fin.n", "n", "n — number of payments", hint = "number of payments")
+private val RATE = FormField("fin.rate", "I%", "I% — annual interest rate", hint = "annual interest rate")
+private val PV = FormField("fin.pv", "PV", "PV — present value", hint = "present value")
+private val PMT = FormField("fin.pmt", "PMT", "PMT — payment", hint = "payment each period")
+private val FV = FormField("fin.fv", "FV", "FV — future value", hint = "future value")
+private val PY = FormField("fin.py", "P/Y", "P/Y — payments per year", default = Value.of(12), hint = "payments per year")
+private val CY = FormField("fin.cy", "C/Y", "C/Y — compoundings per year", default = Value.of(12), hint = "compoundings per year")
+private val TVM = listOf(N, RATE, PV, PMT, FV)
+private val UNKNOWN = FormChoice("fin.unknown", "Solve for", TVM.map { it.label }, default = 3)
+private val TIMING = FormChoice("fin.begin", "Payments made", listOf("At end", "At start"))
 
-private val SI_DAYS = FormField("fin.si.n", "Days", "Number of days")
-private val SI_RATE = FormField("fin.si.rate", "I%", "I% — annual interest rate")
-private val SI_PV = FormField("fin.si.pv", "PV", "PV — principal")
-private val SI_YEAR = FormChoice("fin.si.year", "Year", listOf("365 days", "360 days"))
+private val SI_DAYS = FormField("fin.si.n", "Days", "Number of days", hint = "length of the loan")
+private val SI_RATE = FormField("fin.si.rate", "I%", "I% — annual interest rate", hint = "annual interest rate")
+private val SI_PV = FormField("fin.si.pv", "PV", "PV — principal", hint = "principal")
+private val SI_YEAR = FormChoice("fin.si.year", "Year counted as", listOf("365 days", "360 days"))
 
-private val CF_RATE = FormField("fin.cf.rate", "I%", "I% — interest rate per period")
+private val CF_RATE = FormField("fin.cf.rate", "I%", "I% — interest rate per period", hint = "discount rate per period")
 private val CF_CASH = FormField(
     "fin.cf.cash", "Csh", "Cash flows CF₀, CF₁ …: a list such as {−1000,300,400} or List 1",
-    kind = FieldKind.LIST, defaultRow = MathRow(listOf(TokenNode(Tokens.list(1)))),
+    kind = FieldKind.LIST, defaultRow = MathRow(listOf(TokenNode(Tokens.list(1)))), hint = "cash flows, from time 0",
 )
 
-private val PM1 = FormField("fin.pm1", "PM1", "PM1 — first payment", default = Value.of(1))
-private val PM2 = FormField("fin.pm2", "PM2", "PM2 — last payment", default = Value.of(12))
-private val AM_RATE = FormField(RATE.key, RATE.label, RATE.description)
-private val AM_PV = FormField(PV.key, PV.label, PV.description)
-private val AM_PMT = FormField(PMT.key, PMT.label, PMT.description)
+private val PM1 = FormField("fin.pm1", "PM1", "PM1 — first payment", default = Value.of(1), hint = "first payment", group = "Payments")
+private val PM2 = FormField("fin.pm2", "PM2", "PM2 — last payment", default = Value.of(12), hint = "last payment", group = "Payments")
+private val LOAN = listOf(RATE, PV, PMT, PY, CY).map { it.inGroup("Loan, as in Compound") }
 
-private val CNV_N = FormField("fin.cnv.n", "n", "n — compoundings per year", default = Value.of(12))
-private val CNV_RATE = FormField("fin.cnv.rate", "I%", "I% — annual interest rate")
+private val CNV_N = FormField("fin.cnv.n", "n", "n — compoundings per year", default = Value.of(12), hint = "compoundings per year")
+private val CNV_RATE = FormField("fin.cnv.rate", "I%", "I% — annual interest rate", hint = "annual interest rate")
 
-private val COST = FormField("fin.cost", "Cost", "Cost", solvable = true)
-private val SELL = FormField("fin.sell", "Sell", "Selling price", solvable = true)
-private val MARGIN = FormField("fin.margin", "Margin%", "Margin %", solvable = true)
+private val COST = FormField("fin.cost", "Cost", "Cost", hint = "what it cost you")
+private val SELL = FormField("fin.sell", "Sell", "Selling price", hint = "selling price")
+private val MARGIN = FormField("fin.margin", "Margin%", "Margin %", hint = "profit as % of the price")
+private val PRICES = listOf(COST, SELL, MARGIN)
+private val FIND = FormChoice("fin.find", "Find", PRICES.map { it.label }, default = 2)
 
-private val ADD_DAYS = FormField("fin.days.add", "Days ±", "Days to add or subtract", default = Value.of(30))
-private const val D1 = "fin.d1"
-private const val D2 = "fin.d2"
+private val D1 = FormField("fin.d1", "Start", "Start date", default = null, kind = FieldKind.DATE, hint = "first date")
+private val D2 = FormField("fin.d2", "End", "End date", default = null, kind = FieldKind.DATE, hint = "second date")
+private val ADD_DAYS = FormField("fin.days.add", "Days ±", "Days to add or subtract", default = Value.of(30), hint = "added to the start")
 
 private fun tvm(input: FormInput) = Finance.Tvm(
     n = input.num(N), rate = input.num(RATE), pv = input.num(PV), pmt = input.num(PMT), fv = input.num(FV),
@@ -92,21 +72,15 @@ private fun money(x: Double) = Value.of(Complex.approx(x))
 
 private val compound: FormTab = FormTab(
     title = "Compound",
-    choices = { listOf(TIMING) },
+    choices = { listOf(UNKNOWN, TIMING) },
     fields = { listOf(N, RATE, PV, PMT, FV, PY, CY) },
-    note = { "Tap Solve beside the value to work out. Money received is positive and money paid out is negative, so a loan has a positive PV and a negative PMT." },
-    action = null,
+    answer = { input -> TVM[input.choice(UNKNOWN)] },
+    note = { "Money you receive is positive and money you pay out negative, so a loan has a positive PV and a negative PMT." },
+    action = "Solve",
     compute = { input ->
-        val unknown = when (input.solveFor) {
-            N -> TvmVar.N
-            RATE -> TvmVar.RATE
-            PV -> TvmVar.PV
-            PMT -> TvmVar.PMT
-            else -> TvmVar.FV
-        }
-        val field = input.solveFor ?: FV
-        val x = Finance.solveTvm(tvm(input), unknown)
-        FormResult(listOf(item(field.label, x)), updates = mapOf(field to money(x)))
+        val field = TVM[input.choice(UNKNOWN)]
+        val x = Finance.solveTvm(tvm(input), TvmVar.entries[input.choice(UNKNOWN)])
+        FormResult(listOf(tiles(item(field.label, x, field.hint))), updates = mapOf(field to money(x)))
     },
 )
 
@@ -114,47 +88,48 @@ private val simple: FormTab = FormTab(
     title = "Simple",
     choices = { listOf(SI_YEAR) },
     fields = { listOf(SI_DAYS, SI_RATE, SI_PV) },
-    note = { "SI is the interest and SFV the principal plus interest, with the sign of money received." },
+    note = { "Both results carry the sign of money you receive." },
     compute = { input ->
         val (si, sfv) = Finance.simpleInterest(input.num(SI_DAYS), input.num(SI_RATE), input.num(SI_PV), input.choice(SI_YEAR) == 1)
-        FormResult(listOf(item("SI", si), item("SFV", sfv)))
+        FormResult(listOf(tiles(item("SI", si, "interest"), item("SFV", sfv, "principal + interest"))))
     },
 )
 
 private val cashFlow: FormTab = FormTab(
     title = "Cash flow",
     fields = { listOf(CF_RATE, CF_CASH) },
-    note = { "Csh is the list of cash flows, starting with the investment at time 0. Type a list with SHIFT ( ) for { }, or use a list from Statistics." },
+    note = { "Start the list with the investment at time 0, for example {−1000, 300, 400}, typed with SHIFT ( ), or use a list from Statistics." },
     compute = { input ->
         val rate = input.num(CF_RATE)
         val cash = input.list(CF_CASH)
         val irr = runCatching { Finance.irr(cash) }.getOrNull()
         val pbp = Finance.paybackPeriod(rate, cash)
-        FormResult(
-            listOf(
-                item("NPV", Finance.npv(rate, cash), "net present value"),
-                item("NFV", Finance.nfv(rate, cash), "net future value"),
-                if (irr != null) item("IRR", irr, "internal rate of return %") else Line.Text("IRR", "none"),
-                if (pbp != null) item("PBP", pbp, "payback period") else Line.Text("PBP", "never"),
-            ),
+        val lines = mutableListOf<Line>(
+            tiles(item("NPV", Finance.npv(rate, cash), "net present value"), item("NFV", Finance.nfv(rate, cash), "net future value")),
         )
+        if (irr != null && pbp != null) {
+            lines += tiles(item("IRR", irr, "internal rate %"), item("PBP", pbp, "payback period"))
+        } else {
+            // A rate or a payback that does not exist is said in words.
+            lines += if (irr != null) item("IRR", irr, "internal rate %") else Line.Text("IRR", "none", "internal rate %")
+            lines += if (pbp != null) item("PBP", pbp, "payback period") else Line.Text("PBP", "never", "payback period")
+        }
+        FormResult(lines)
     },
 )
 
 private val amortization: FormTab = FormTab(
     title = "Amortization",
     choices = { listOf(TIMING) },
-    fields = { listOf(PM1, PM2, AM_RATE, AM_PV, AM_PMT, PY, CY) },
-    note = { "Uses I%, PV and PMT from Compound, so solve the payment there first. INT and PRN are the parts of payment PM1; BAL is what is owed after PM2." },
+    fields = { listOf(PM1, PM2) + LOAN },
+    note = { "Solve the payment in Compound first. INT and PRN split payment PM1; BAL is what is owed after PM2." },
     compute = { input ->
         val a = Finance.amortization(input.whole(PM1), input.whole(PM2), tvm(input))
         FormResult(
             listOf(
-                item("BAL", a.bal, "balance after PM2"),
-                item("INT", a.int, "interest in PM1"),
-                item("PRN", a.prn, "principal in PM1"),
-                item("ΣINT", a.sumInt, "interest, PM1 to PM2"),
-                item("ΣPRN", a.sumPrn, "principal, PM1 to PM2"),
+                tiles(item("BAL", a.bal, "balance after PM2")),
+                tiles(item("INT", a.int, "interest in PM1"), item("PRN", a.prn, "principal in PM1")),
+                tiles(item("ΣINT", a.sumInt, "interest, PM1–PM2"), item("ΣPRN", a.sumPrn, "principal, PM1–PM2")),
             ),
         )
     },
@@ -163,34 +138,31 @@ private val amortization: FormTab = FormTab(
 private val conversion: FormTab = FormTab(
     title = "Conversion",
     fields = { listOf(CNV_N, CNV_RATE) },
-    note = { "EFF reads I% as a nominal rate and gives the effective rate; APR reads I% as an effective rate and gives the nominal one." },
+    note = { "EFF reads I% as a nominal rate (APR) and gives the effective one; APR goes the other way." },
     compute = { input ->
         val n = input.num(CNV_N)
         val rate = input.num(CNV_RATE)
-        FormResult(listOf(item("EFF", Finance.effectiveRate(n, rate), "effective %"), item("APR", Finance.nominalRate(n, rate), "nominal %")))
+        FormResult(listOf(tiles(item("EFF", Finance.effectiveRate(n, rate), "effective rate %"), item("APR", Finance.nominalRate(n, rate), "nominal rate %"))))
     },
 )
 
 private val cost: FormTab = FormTab(
     title = "Cost/Sell/Margin",
-    fields = { listOf(COST, SELL, MARGIN) },
-    note = { "Enter two of the three and tap Solve beside the third." },
-    action = null,
+    choices = { listOf(FIND) },
+    fields = { PRICES },
+    answer = { input -> PRICES[input.choice(FIND)] },
+    note = { "Enter the other two, then Solve." },
+    action = "Solve",
     compute = { input ->
-        val f = input.solveFor ?: MARGIN
+        val f = PRICES[input.choice(FIND)]
         val x = when (f) {
             COST -> Finance.cost(input.num(SELL), input.num(MARGIN))
             SELL -> Finance.sell(input.num(COST), input.num(MARGIN))
             else -> Finance.margin(input.num(COST), input.num(SELL))
         }
-        FormResult(listOf(item(f.label, x)), updates = mapOf(f to money(x)))
+        FormResult(listOf(tiles(item(f.label, x, f.hint))), updates = mapOf(f to money(x)))
     },
 )
-
-private val dateText = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault())
-
-private fun date(vm: CalcViewModel, key: String): LocalDate =
-    (vm.formValues[key] as? Value.Num)?.let { LocalDate.ofEpochDay(it.z.re.toDouble().toLong()) } ?: LocalDate.now()
 
 private fun period(p: Period): String = buildList {
     if (p.years != 0) add("${p.years} y")
@@ -198,62 +170,31 @@ private fun period(p: Period): String = buildList {
     if (p.days != 0 || isEmpty()) add("${p.days} d")
 }.joinToString(" ")
 
-private fun daysTab(vm: CalcViewModel) = FormTab(
+private val days: FormTab = FormTab(
     title = "Days",
-    header = {
-        DateRow("Start", date(vm, D1)) { vm.formValues[D1] = Value.of(it.toEpochDay()); vm.scheduleSave() }
-        DateRow("End", date(vm, D2)) { vm.formValues[D2] = Value.of(it.toEpochDay()); vm.scheduleSave() }
-    },
-    fields = { listOf(ADD_DAYS) },
+    fields = { listOf(D1, D2, ADD_DAYS) },
     live = true,
     compute = { input ->
-        val d1 = date(vm, D1)
-        val d2 = date(vm, D2)
-        val days = Finance.days(d1, d2)
+        val d1 = input.date(D1)
+        val d2 = input.date(D2)
+        val n = Finance.days(d1, d2)
         val add = input.whole(ADD_DAYS).toLong()
-        val p = if (days >= 0) Period.between(d1, d2) else Period.between(d2, d1)
+        val p = if (n >= 0) Period.between(d1, d2) else Period.between(d2, d1)
         FormResult(
             listOf(
-                Line.Item("Days", Value.of(days), "start to end"),
-                Line.Item("Days 360", Value.of(Finance.days360(d1, d2)), "30/360 basis"),
-                Line.Text("Weeks", "${days / 7} w ${days % 7} d"),
-                Line.Text("Period", period(p)),
-                Line.Text("Start + n", d1.plusDays(add).format(dateText)),
-                Line.Text("Start − n", d1.minusDays(add).format(dateText)),
+                tiles(Line.Item("Days", Value.of(n), "start to end"), Line.Item("Days 360", Value.of(Finance.days360(d1, d2)), "30/360 basis")),
+                Line.Text("Weeks", "${n / 7} w ${n % 7} d"),
+                Line.Text("Period", period(p), "years, months, days"),
+                Line.Text("Start + n", d1.plusDays(add).format(formDate)),
+                Line.Text("Start − n", d1.minusDays(add).format(formDate)),
             ),
         )
     },
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DateRow(label: String, date: LocalDate, onPick: (LocalDate) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(96.dp))
-        OutlinedButton(onClick = { open = true }) {
-            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-            Text(date.format(dateText))
-        }
-    }
-    if (open) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L))) }
-                    open = false
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
-        ) { DatePicker(state) }
-    }
-}
-
 /** The CG50's Financial mode: interest, cash flows, amortization, conversion, margins and days. */
 @Composable
 fun FinancialScreen(vm: CalcViewModel, onBack: () -> Unit) {
-    val tabs = remember(vm) { listOf(compound, simple, cashFlow, amortization, conversion, cost, daysTab(vm)) }
+    val tabs = remember { listOf(compound, simple, cashFlow, amortization, conversion, cost, days) }
     FormScreen(vm, "Financial", tabs, onBack)
 }
