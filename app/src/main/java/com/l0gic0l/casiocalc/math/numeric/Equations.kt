@@ -8,11 +8,28 @@ import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.R
 import com.l0gic0l.casiocalc.math.num.Real
 import com.l0gic0l.casiocalc.math.num.Value
+import java.math.BigDecimal
+import java.math.MathContext
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
+
+/** A complex number in doubles, for numeric work. */
+internal data class Z(val re: Double, val im: Double) {
+    operator fun plus(o: Z) = Z(re + o.re, im + o.im)
+    operator fun minus(o: Z) = Z(re - o.re, im - o.im)
+    operator fun unaryMinus() = Z(-re, -im)
+    operator fun times(o: Z) = Z(re * o.re - im * o.im, re * o.im + im * o.re)
+    operator fun div(o: Z): Z {
+        val d = o.re * o.re + o.im * o.im
+        return Z((re * o.re + im * o.im) / d, (im * o.re - re * o.im) / d)
+    }
+    val conjugate get() = Z(re, -im)
+    val abs get() = hypot(re, im)
+}
 
 /** Solvers behind the Equation mode. */
 object Equations {
@@ -39,99 +56,147 @@ object Equations {
     }
 
     // ---- polynomials -----------------------------------------------------------------------
+    // Coefficients are listed from the highest power down.
 
-    /** Lightweight complex double for root finding. */
-    private data class Z(val re: Double, val im: Double) {
-        operator fun plus(o: Z) = Z(re + o.re, im + o.im)
-        operator fun minus(o: Z) = Z(re - o.re, im - o.im)
-        operator fun times(o: Z) = Z(re * o.re - im * o.im, re * o.im + im * o.re)
-        operator fun div(o: Z): Z {
-            val d = o.re * o.re + o.im * o.im
-            return Z((re * o.re + im * o.im) / d, (im * o.re - re * o.im) / d)
-        }
-        val abs get() = hypot(re, im)
-    }
-
-    private fun horner(coeffs: List<Z>, x: Z): Z {
-        var acc = Z(0.0, 0.0)
-        for (c in coeffs) acc = acc * x + c
-        return acc
-    }
-
-    /** All complex roots of a polynomial with highest-degree-first double coefficients (Durand–Kerner). */
-    private fun numericRoots(coeffs: List<Double>): List<Z> {
-        val n = coeffs.size - 1
-        if (n < 1) return emptyList()
-        val lead = coeffs[0]
-        val monic = coeffs.map { Z(it / lead, 0.0) }
-        // Cauchy bound for the starting circle.
-        val radius = 1 + coeffs.drop(1).maxOf { abs(it / lead) }
+    /**
+     * All complex roots of a polynomial in doubles. The Durand–Kerner method finds them roughly, and then the same steps
+     * with the polynomial worked out to 50 digits make them right to the last digit or two.
+     */
+    private fun numericRoots(p: List<BigRational>): List<Z> {
+        val zeros = List(p.takeLastWhile { it.isZero }.size) { Z(0.0, 0.0) }
+        val monic = p.dropLast(zeros.size).map { it / p[0] }
+        val n = monic.size - 1
+        if (n < 1) return zeros
+        // Measured in units of about the largest root, 2 to the power [unit], nothing overflows.
+        val unit = ceil((1..n).filter { !monic[it].isZero }.maxOf { j -> (monic[j].num.bitLength() - monic[j].den.bitLength()).toDouble() / j }).toInt()
+        val digits = MathContext(50)
+        val exact = monic.mapIndexed { j, c -> BigDecimal(c.num).divide(BigDecimal(c.den), digits).multiply(BigDecimal(2).pow(-unit * j, digits), digits) }
+        val rough = exact.map { Z(it.toDouble(), 0.0) }
+        val radius = 1 + rough.drop(1).maxOf { it.abs }
         var roots = List(n) { k ->
             val angle = 2 * Math.PI * k / n + 0.4
             Z(radius * cos(angle), radius * sin(angle))
         }
-        repeat(1000) {
-            var maxStep = 0.0
-            val next = roots.mapIndexed { i, zi ->
-                var den = Z(1.0, 0.0)
-                roots.forEachIndexed { j, zj -> if (i != j) den *= (zi - zj) }
-                val step = horner(monic, zi) / den
-                maxStep = max(maxStep, step.abs)
-                zi - step
+
+        /** Moves every root by one step, and gives the largest of the steps compared with its root. */
+        fun step(value: (Z) -> Z): Double {
+            var largest = 0.0
+            roots = roots.mapIndexed { i, z ->
+                var others = Z(1.0, 0.0)
+                roots.forEachIndexed { j, o -> if (i != j) others *= z - o }
+                val move = value(z) / others
+                if (!move.abs.isFinite()) return@mapIndexed z
+                largest = max(largest, move.abs / max(z.abs, 1e-300))
+                z - move
             }
-            roots = next
-            if (maxStep < 1e-15 * radius) return polish(roots, coeffs)
+            return largest
         }
-        return polish(roots, coeffs)
-    }
 
-    private fun polish(roots: List<Z>, coeffs: List<Double>): List<Z> {
-        val p = coeffs.map { Z(it, 0.0) }
-        val dp = coeffs.dropLast(1).mapIndexed { i, c -> Z(c * (coeffs.size - 1 - i), 0.0) }
-        return roots.map { r0 ->
-            var r = r0
-            repeat(4) {
-                val d = horner(dp, r)
-                if (d.abs == 0.0) return@repeat
-                val step = horner(p, r) / d
-                if (step.abs.isNaN()) return@repeat
-                r -= step
+        /** The polynomial at [z] by Horner's rule, to 50 digits. */
+        fun precise(z: Z): Z {
+            val x = BigDecimal(z.re)
+            val y = BigDecimal(z.im)
+            var re = BigDecimal.ZERO
+            var im = BigDecimal.ZERO
+            for (c in exact) {
+                val next = (re * x - im * y + c).round(digits)
+                im = (re * y + im * x).round(digits)
+                re = next
             }
-            // Snap tiny imaginary parts from round-off.
-            if (abs(r.im) < 1e-12 * max(1.0, r.abs)) Z(r.re, 0.0) else r
+            return Z(re.toDouble(), im.toDouble())
+        }
+
+        var left = 500
+        while (step { z -> rough.fold(Z(0.0, 0.0)) { sum, c -> sum * z + c } } > 1e-12 && left > 0) left--
+        left = 20
+        while (step(::precise) > 1e-16 && left > 0) left--
+        // The imaginary part of a real root is nothing but round-off.
+        return zeros + roots.map { Z(Math.scalb(it.re, unit), if (abs(it.im) < 1e-14 * it.abs) 0.0 else Math.scalb(it.im, unit)) }
+    }
+
+    private fun evaluate(p: List<BigRational>, x: BigRational): BigRational = p.fold(BigRational.ZERO) { sum, c -> sum * x + c }
+
+    /** Long division: the quotient, and the remainder without leading zeros. */
+    private fun divide(p: List<BigRational>, by: List<BigRational>): Pair<List<BigRational>, List<BigRational>> {
+        val rest = p.toMutableList()
+        val quotient = (0..p.size - by.size).map { i ->
+            val q = rest[i] / by[0]
+            for (j in by.indices) rest[i + j] -= q * by[j]
+            q
+        }
+        return quotient to rest.drop(quotient.size).dropWhile { it.isZero }
+    }
+
+    /** The greatest common divisor of two polynomials. */
+    private fun commonDivisor(p: List<BigRational>, q: List<BigRational>): List<BigRational> {
+        var a = p
+        var b = q
+        while (b.isNotEmpty()) {
+            val rest = divide(a, b).second
+            a = b
+            // A leading 1 keeps the numbers small.
+            b = rest.map { it / rest[0] }
+        }
+        return a
+    }
+
+    /**
+     * The roots of a polynomial with rational coefficients: exact where they are rational or belong to a rational
+     * quadratic factor, and otherwise numeric. Numeric methods are poor at repeated roots, so those are taken apart first.
+     */
+    internal fun rationalRoots(p: List<BigRational>): List<Complex> {
+        val n = p.size - 1
+        if (n < 1) return emptyList()
+        // A root that comes up m times is one of the derivative m − 1 times.
+        val repeated = commonDivisor(p, p.dropLast(1).mapIndexed { i, c -> c * BigRational.of((n - i).toLong()) })
+        if (repeated.size > 1) return rationalRoots(divide(p, repeated).first) + rationalRoots(repeated)
+        val roots = ArrayList<Complex>()
+        val numeric = numericRoots(p).toMutableList()
+        var rest = p
+        // Rational roots are guessed from the numeric ones and confirmed exactly.
+        for (z in numeric.toList()) {
+            val guess = if (z.im == 0.0) BigRational.approximate(z.re, 100_000, 1e-9) else null
+            if (guess == null || !evaluate(rest, guess).isZero) continue
+            roots += Complex(Real.of(guess))
+            numeric -= z
+            rest = divide(rest, listOf(BigRational.ONE, -guess)).first
+        }
+        // So are quadratic factors, from two roots that have a rational sum and product.
+        search@ while (rest.size > 3) {
+            for (i in numeric.indices) for (j in i + 1 until numeric.size) {
+                val s = numeric[i] + numeric[j]
+                val m = numeric[i] * numeric[j]
+                if (abs(s.im) > 1e-9 * numeric[i].abs || abs(m.im) > 1e-9 * m.abs) continue
+                val sum = if (s.abs < 1e-12 * numeric[i].abs) BigRational.ZERO else BigRational.approximate(s.re, 10_000, 1e-9) ?: continue
+                val product = BigRational.approximate(m.re, 10_000, 1e-9) ?: continue
+                val (quotient, remainder) = divide(rest, listOf(BigRational.ONE, -sum, product))
+                if (remainder.isNotEmpty()) continue
+                roots += quadraticExact(BigRational.ONE, -sum, product)
+                numeric.removeAt(j)
+                numeric.removeAt(i)
+                rest = quotient
+                continue@search
+            }
+            break
+        }
+        return roots + when (rest.size) {
+            1 -> emptyList()
+            2 -> listOf(Complex(Real.of(-rest[1] / rest[0])))
+            3 -> quadraticExact(rest[0], rest[1], rest[2])
+            else -> numeric.map { Complex.approx(it.re, it.im) }
         }
     }
 
-    private fun evalExact(coeffs: List<BigRational>, x: BigRational): BigRational {
-        var acc = BigRational.ZERO
-        for (c in coeffs) acc = acc * x + c
-        return acc
-    }
-
-    /** Synthetic division by (x − root); returns the quotient. */
-    private fun deflate(coeffs: List<BigRational>, root: BigRational): List<BigRational> {
-        val out = ArrayList<BigRational>()
-        var acc = BigRational.ZERO
-        for (i in 0 until coeffs.size - 1) {
-            acc = acc * root + coeffs[i]
-            out += acc
+    /** Values that lie as close together as [near] allows are one value that round-off has split: their mean, and how many they are. */
+    internal fun joined(values: List<Z>, near: (Z) -> Double): List<Pair<Z, Int>> {
+        val left = values.toMutableList()
+        val out = ArrayList<Pair<Z, Int>>()
+        while (left.isNotEmpty()) {
+            val group = left.filter { (it - left[0]).abs <= near(left[0]) }
+            left -= group.toSet()
+            out += Z(group.sumOf { it.re } / group.size, group.sumOf { it.im } / group.size) to group.size
         }
         return out
-    }
-
-    /** Divides by x² − s·x + p when that leaves no remainder. */
-    private fun divideQuadratic(coeffs: List<BigRational>, s: BigRational, p: BigRational): List<BigRational>? {
-        val rem = coeffs.toMutableList()
-        val out = ArrayList<BigRational>()
-        for (i in 0..coeffs.size - 3) {
-            val q = rem[i]
-            out += q
-            rem[i + 1] = rem[i + 1] + q * s
-            rem[i + 2] = rem[i + 2] - q * p
-        }
-        val r1 = rem[rem.size - 2]
-        val r0 = rem[rem.size - 1]
-        return if (r1.isZero && r0.isZero) out else null
     }
 
     /** Exact roots of a·x² + b·x + c. */
@@ -153,61 +218,16 @@ object Equations {
      * wherever they exist (rational roots and quadratic factors); the rest are numeric.
      */
     fun polynomialRoots(coefficients: List<Real>): List<Complex> {
-        var coeffs = coefficients.dropWhile { it.isZero }
-        if (coeffs.size < 2) argError("polynomial degree")
-        val exact = coeffs.all { it is Real.Exact && it.isRational }
-        if (!exact) {
-            return sortRoots(numericRoots(coeffs.map { it.toDouble() }).map { Complex.approx(it.re, it.im) })
-        }
-        var q = coeffs.map { (it as Real.Exact).a }
-        val roots = ArrayList<Complex>()
-        // Zero roots.
-        while (q.size > 1 && q.last().isZero) {
-            roots += Complex.ZERO
-            q = q.dropLast(1)
-        }
-        // Rational roots found numerically and confirmed exactly.
-        var changed = true
-        while (q.size > 3 && changed) {
-            changed = false
-            val numeric = numericRoots(q.map { it.toDouble() })
-            for (z in numeric.sortedBy { abs(it.im) }) {
-                if (abs(z.im) > 1e-7 * max(1.0, z.abs)) continue
-                val cand = BigRational.approximate(z.re, 100_000, 1e-9) ?: continue
-                if (evalExact(q, cand).isZero) {
-                    roots += Complex(Real.of(cand))
-                    q = deflate(q, cand)
-                    changed = true
-                    break
-                }
-            }
-        }
-        if (q.size == 4 || q.size == 5) {
-            // Try a quadratic factor with rational coefficients from pairs of numeric roots.
-            val numeric = numericRoots(q.map { it.toDouble() })
-            search@ for (i in numeric.indices) for (j in i + 1 until numeric.size) {
-                val s = numeric[i] + numeric[j]
-                val p = numeric[i] * numeric[j]
-                if (abs(s.im) > 1e-7 || abs(p.im) > 1e-7) continue
-                val sq = BigRational.approximate(s.re, 10_000, 1e-9) ?: continue
-                val pq = BigRational.approximate(p.re, 10_000, 1e-9) ?: continue
-                val rest = divideQuadratic(q, sq, pq) ?: continue
-                roots += quadraticExact(BigRational.ONE, -sq, pq)
-                q = rest
-                break@search
-            }
-        }
-        when (q.size) {
-            1 -> {}
-            2 -> roots += Complex(Real.of(-q[1] / q[0]))
-            3 -> roots += quadraticExact(q[0], q[1], q[2])
-            else -> roots += numericRoots(q.map { it.toDouble() }).map { Complex.approx(it.re, it.im) }
-        }
-        return sortRoots(roots)
+        val p = coefficients.dropWhile { it.isZero }
+        if (p.size < 2) argError("polynomial degree")
+        val exact = p.map { (it as? Real.Exact)?.takeIf { x -> x.isRational }?.a }
+        if (null !in exact) return sortRoots(exact.filterNotNull().let(::rationalRoots))
+        val rounded = numericRoots(p.mapIndexed { i, c -> exact[i] ?: BigRational.of(BigDecimal(c.toDouble())) })
+        return sortRoots(joined(rounded) { 1e-7 * it.abs }.flatMap { (z, times) -> List(times) { Complex.approx(z.re, z.im) } })
     }
 
     /** Real roots ascending, then complex roots by real part with the positive imaginary part first. */
-    private fun sortRoots(roots: List<Complex>): List<Complex> {
+    internal fun sortRoots(roots: List<Complex>): List<Complex> {
         val (real, complex) = roots.partition { it.isReal }
         return real.sortedBy { it.re.toDouble() } +
             complex.sortedWith(compareBy<Complex>({ it.re.toDouble() }, { -it.im.toDouble() }))

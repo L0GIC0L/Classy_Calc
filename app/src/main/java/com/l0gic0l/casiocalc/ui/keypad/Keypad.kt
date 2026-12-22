@@ -1,11 +1,9 @@
 package com.l0gic0l.casiocalc.ui.keypad
 
-import com.l0gic0l.casiocalc.data.KeyShape
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -13,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.SoundEffectOnInteraction
@@ -45,7 +45,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import com.l0gic0l.casiocalc.data.HapticStrength
+import com.l0gic0l.casiocalc.data.KeyColours
+import com.l0gic0l.casiocalc.data.KeyPress
+import com.l0gic0l.casiocalc.data.KeyShape
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.ui.adaptive.KeypadShape
 import com.l0gic0l.casiocalc.ui.math.MathView
@@ -67,10 +72,13 @@ fun Keypad(
     showHints: Boolean = true,
     /** Click on key presses; it follows the system Touch sounds setting. */
     sound: Boolean = true,
+    hapticStrength: HapticStrength = HapticStrength.MEDIUM,
+    functionRows: List<List<KeySpec>> = Keys.functionRows,
+    numberRows: List<List<KeySpec>> = Keys.numberRows,
 ) {
     val view = LocalView.current
     fun press(spec: KeySpec) {
-        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (haptics) view.performHapticFeedback(hapticStrength.constant)
         val cmd = (spec.action as? KeyAction.Command)?.cmd
         if (cmd == Cmd.SHIFT) {
             state.shift = !state.shift
@@ -102,8 +110,8 @@ fun Keypad(
     SoundEffectOnInteraction(enabled = sound) {
         BoxWithConstraints(modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
             val rows = when (shape) {
-                KeypadShape.STACKED -> Keys.functionRows.size + Keys.numberRows.size
-                KeypadShape.WIDE -> maxOf(Keys.functionRows.size, Keys.numberRows.size)
+                KeypadShape.STACKED -> functionRows.size + numberRows.size
+                KeypadShape.WIDE -> maxOf(functionRows.size, numberRows.size)
             }
             // SHIFT labels go above the keys, as on the calculator, unless that would leave the keys
             // too short; then they sit inside the top of each key.
@@ -127,15 +135,15 @@ fun Keypad(
 
             when (shape) {
                 KeypadShape.STACKED -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    for (row in Keys.functionRows) KeyRow(row, Modifier.weight(0.85f))
-                    for (row in Keys.numberRows) KeyRow(row, Modifier.weight(1f))
+                    for (row in functionRows) KeyRow(row, Modifier.weight(0.85f))
+                    for (row in numberRows) KeyRow(row, Modifier.weight(1f))
                 }
                 KeypadShape.WIDE -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Column(Modifier.weight(6f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        for (row in Keys.functionRows) KeyRow(row, Modifier.weight(1f))
+                        for (row in functionRows) KeyRow(row, Modifier.weight(1f))
                     }
                     Column(Modifier.weight(5f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        for (row in Keys.numberRows) KeyRow(row, Modifier.weight(1f))
+                        for (row in numberRows) KeyRow(row, Modifier.weight(1f))
                     }
                 }
             }
@@ -143,8 +151,118 @@ fun Keypad(
     }
 }
 
+/** The system effect for each strength; these exist on every phone the app runs on. */
+val HapticStrength.constant: Int
+    get() = when (this) {
+        HapticStrength.LIGHT -> HapticFeedbackConstants.CLOCK_TICK
+        HapticStrength.MEDIUM -> HapticFeedbackConstants.KEYBOARD_TAP
+        HapticStrength.STRONG -> HapticFeedbackConstants.LONG_PRESS
+    }
+
 /** Where a key's SHIFT function is printed. */
 private enum class Hints { NONE, ABOVE, INSIDE }
+
+/** A key's colours; the orange and red function labels do not read on a [solid] one, so it uses [content] for those too. */
+private class KeyPaint(val container: Color, val content: Color, val solid: Boolean = false)
+
+@Composable
+private fun paint(style: KeyStyle, active: Boolean): KeyPaint {
+    val s = MaterialTheme.colorScheme
+    val labels = LocalKeyLabelColors.current
+    if (style == KeyStyle.SHIFT || style == KeyStyle.ALPHA) {
+        val label = if (style == KeyStyle.SHIFT) labels.shift else labels.alpha
+        if (active) return KeyPaint(label, s.surface)
+        return KeyPaint(if (LocalKeypadLook.current.colours == KeyColours.QUIET) Color.Transparent else s.surfaceContainerHigh, label)
+    }
+    if (style == KeyStyle.EXE) return KeyPaint(s.primary, s.onPrimary, solid = true)
+    return when (LocalKeypadLook.current.colours) {
+        KeyColours.TONAL -> when (style) {
+            KeyStyle.NUMBER -> KeyPaint(s.surfaceContainerHighest, s.onSurface)
+            KeyStyle.NAV -> KeyPaint(s.primaryContainer, s.onPrimaryContainer)
+            KeyStyle.OPERATOR -> KeyPaint(s.secondaryContainer, s.onSecondaryContainer)
+            KeyStyle.DELETE -> KeyPaint(s.tertiaryContainer, s.onTertiaryContainer)
+            KeyStyle.CLEAR -> KeyPaint(s.errorContainer, s.onErrorContainer)
+            else -> KeyPaint(s.surfaceContainerHigh, s.onSurface)
+        }
+        KeyColours.BOLD -> when (style) {
+            KeyStyle.NUMBER -> KeyPaint(s.primaryContainer, s.onPrimaryContainer, solid = true)
+            KeyStyle.NAV -> KeyPaint(s.primary, s.onPrimary, solid = true)
+            KeyStyle.OPERATOR -> KeyPaint(s.secondary, s.onSecondary, solid = true)
+            KeyStyle.DELETE -> KeyPaint(s.tertiary, s.onTertiary, solid = true)
+            KeyStyle.CLEAR -> KeyPaint(s.error, s.onError, solid = true)
+            else -> KeyPaint(s.surfaceContainerHigh, s.onSurface)
+        }
+        // Only the labels, as on some phones' own calculators.
+        KeyColours.QUIET -> when (style) {
+            KeyStyle.NAV -> KeyPaint(Color.Transparent, s.primary)
+            KeyStyle.OPERATOR -> KeyPaint(Color.Transparent, s.primary)
+            KeyStyle.DELETE -> KeyPaint(Color.Transparent, s.tertiary)
+            KeyStyle.CLEAR -> KeyPaint(Color.Transparent, s.error)
+            KeyStyle.NUMBER -> KeyPaint(Color.Transparent, s.onSurface)
+            else -> KeyPaint(Color.Transparent, s.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * The body of a key: its colours and outline and how it gives under a finger, all as Settings have them.
+ * [content] is told whether the key is so solid that the coloured function labels do not read on it. A key
+ * that is not [enabled] shrinks and fades.
+ */
+@Composable
+internal fun KeyCap(
+    style: KeyStyle,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    content: @Composable BoxScope.(solid: Boolean) -> Unit,
+) {
+    val paint = paint(style, active)
+    val container by animateColorAsState(paint.container, tween(180), label = "keyContainer")
+    val label by animateColorAsState(paint.content, tween(180), label = "keyContent")
+    // How far down the key is: quickly down, and back up with a spring.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val look = LocalKeypadLook.current
+    val depth by animateFloatAsState(
+        if (pressed && look.press != KeyPress.NONE) 1f else 0f,
+        if (pressed) spring(stiffness = Spring.StiffnessHigh) else MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "keyDepth",
+    )
+    val there by animateFloatAsState(if (enabled) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "keyThere")
+    // Pressing rounds a key off, or squares off a pill-shaped one.
+    val (restCorner, pressedCorner) = when (look.shape) {
+        KeyShape.ROUNDED -> 16.dp to 28.dp
+        KeyShape.PILL -> 100.dp to 16.dp
+        KeyShape.SQUARE -> 6.dp to 14.dp
+    }
+    val corner = (if (look.press == KeyPress.MORPH) lerp(restCorner, pressedCorner, depth) else restCorner).coerceAtLeast(0.dp)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.graphicsLayer {
+            val scale = (0.9f + 0.1f * there) - depth * when (look.press) {
+                KeyPress.MORPH -> 0.08f
+                KeyPress.BOUNCE -> 0.2f
+                KeyPress.SINK -> 0.03f
+                KeyPress.NONE -> 0f
+            }
+            scaleX = scale
+            scaleY = scale
+            alpha = (0.3f + 0.7f * there).coerceIn(0f, 1f)
+            if (look.press == KeyPress.SINK) translationY = depth * 4.dp.toPx()
+        },
+        shape = RoundedCornerShape(corner),
+        // A key that sinks also falls into shadow.
+        color = if (look.press == KeyPress.SINK) lerp(container, Color.Black, 0.14f * depth.coerceIn(0f, 1f)) else container,
+        contentColor = label,
+        interactionSource = interaction,
+    ) {
+        // Surface stretches its children to fill it, so they get their own box.
+        Box(Modifier.fillMaxSize()) { content(paint.solid) }
+    }
+}
 
 /** What a key currently shows: its own label, its SHIFT function or its ALPHA letter. */
 private enum class Face { MAIN, SHIFT, ALPHA }
@@ -154,7 +272,6 @@ private class HintSizes(val above: Dp, val inside: Dp)
 
 @Composable
 private fun Key(spec: KeySpec, state: InputState, hints: Hints, hintSizes: HintSizes, modifier: Modifier, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
     val labels = LocalKeyLabelColors.current
     val shiftOn = state.shift
     val alphaOn = state.alpha || state.alphaLock
@@ -163,19 +280,6 @@ private fun Key(spec: KeySpec, state: InputState, hints: Hints, hintSizes: HintS
         KeyStyle.ALPHA -> alphaOn
         else -> false
     }
-    val (containerTarget, contentTarget) = when (spec.style) {
-        KeyStyle.NUMBER -> scheme.surfaceContainerHighest to scheme.onSurface
-        KeyStyle.FUNCTION -> scheme.surfaceContainerHigh to scheme.onSurface
-        KeyStyle.NAV -> scheme.primaryContainer to scheme.onPrimaryContainer
-        KeyStyle.OPERATOR -> scheme.secondaryContainer to scheme.onSecondaryContainer
-        KeyStyle.DELETE -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        KeyStyle.CLEAR -> scheme.errorContainer to scheme.onErrorContainer
-        KeyStyle.EXE -> scheme.primary to scheme.onPrimary
-        KeyStyle.SHIFT -> if (active) labels.shift to scheme.surface else scheme.surfaceContainerHigh to labels.shift
-        KeyStyle.ALPHA -> if (active) labels.alpha to scheme.surface else scheme.surfaceContainerHigh to labels.alpha
-    }
-    val container by animateColorAsState(containerTarget, tween(180), label = "keyContainer")
-    val content by animateColorAsState(contentTarget, tween(180), label = "keyContent")
     // While a modifier is on, the key shows what it will do.
     val face = when {
         shiftOn && spec.shift != null && spec.style != KeyStyle.ALPHA -> Face.SHIFT
@@ -185,21 +289,6 @@ private fun Key(spec: KeySpec, state: InputState, hints: Hints, hintSizes: HintS
     val dimmed = (shiftOn && spec.shift == null || alphaOn && !shiftOn && spec.alpha == null) &&
         spec.style !in setOf(KeyStyle.SHIFT, KeyStyle.ALPHA, KeyStyle.NAV, KeyStyle.DELETE, KeyStyle.CLEAR)
 
-    // Pressed keys shrink slightly and round off, then spring back.
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        if (pressed) 0.92f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
-        label = "keyScale",
-    )
-    // Pressing rounds a key off, or squares off a pill-shaped one.
-    val (restCorner, pressedCorner) = when (LocalKeypadLook.current.shape) {
-        KeyShape.ROUNDED -> 16.dp to 28.dp
-        KeyShape.PILL -> 100.dp to 16.dp
-        KeyShape.SQUARE -> 6.dp to 14.dp
-    }
-    val corner by animateDpAsState(if (pressed) pressedCorner else restCorner, tween(120), label = "keyCorner")
     val contentAlpha by animateFloatAsState(if (dimmed) 0.4f else 1f, label = "keyDim")
 
     // The hint fades while SHIFT is on, because the key face then shows the same function.
@@ -217,44 +306,34 @@ private fun Key(spec: KeySpec, state: InputState, hints: Hints, hintSizes: HintS
     }
 
     Column(modifier) {
+        // Above the key the label is on the background, whatever the key's own colour.
         if (hints == Hints.ABOVE) Hint(labels.shift, 10, Modifier.fillMaxWidth().height(hintSizes.above))
-        Surface(
-            onClick = onClick,
-            modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-            shape = RoundedCornerShape(corner),
-            color = container,
-            contentColor = content,
-            interactionSource = interaction,
-        ) {
-            // Surface stretches its children to fill it, so the hint and face get their own box.
-            Box(Modifier.fillMaxSize()) {
-                if (hints == Hints.INSIDE) {
-                    Hint(
-                        if (spec.style == KeyStyle.EXE) content.copy(alpha = 0.8f) else labels.shift,
-                        9,
-                        Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 3.dp).height(hintSizes.inside),
-                    )
-                }
-                // Every face fills the same area and is centred in it, so swapping faces never moves the label.
-                Crossfade(
-                    face,
-                    Modifier.fillMaxSize().padding(top = if (hints == Hints.INSIDE) hintSizes.inside + 1.dp else 0.dp).graphicsLayer { alpha = contentAlpha },
-                    animationSpec = tween(160),
-                    label = "keyFace",
-                ) { f ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        when (f) {
-                            Face.SHIFT -> if (spec.shiftMath != null) KeyMath(spec.shiftMath, labels.shift)
-                            else KeyText(spec.shiftLabel ?: "", if (spec.style == KeyStyle.EXE) content else labels.shift, spec.style)
-                            Face.ALPHA -> KeyText(spec.alphaLabel ?: "", labels.alpha, spec.style)
-                            Face.MAIN -> when (val l = spec.label) {
-                                is KeyLabel.Math -> KeyMath(l.row, LocalContentColor.current)
-                                is KeyLabel.Text -> KeyText(l.text, LocalContentColor.current, spec.style)
-                                is KeyLabel.Icon -> KeyIcon(l)
-                            }
+        KeyCap(spec.style, onClick, Modifier.weight(1f).fillMaxWidth(), active) { solid ->
+            val content = LocalContentColor.current
+            val shiftColour = if (solid) content else labels.shift
+            val alphaColour = if (solid) content else labels.alpha
+            if (hints == Hints.INSIDE) {
+                Hint(
+                    if (solid) content.copy(alpha = 0.8f) else labels.shift,
+                    9,
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 3.dp).height(hintSizes.inside),
+                )
+            }
+            // Every face fills the same area and is centred in it, so swapping faces never moves the label.
+            Crossfade(
+                face,
+                Modifier.fillMaxSize().padding(top = if (hints == Hints.INSIDE) hintSizes.inside + 1.dp else 0.dp).graphicsLayer { alpha = contentAlpha },
+                animationSpec = tween(160),
+                label = "keyFace",
+            ) { f ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    when (f) {
+                        Face.SHIFT -> if (spec.shiftMath != null) KeyMath(spec.shiftMath, shiftColour) else KeyText(spec.shiftLabel ?: "", shiftColour, spec.style)
+                        Face.ALPHA -> KeyText(spec.alphaLabel ?: "", alphaColour, spec.style)
+                        Face.MAIN -> when (val l = spec.label) {
+                            is KeyLabel.Math -> KeyMath(l.row, LocalContentColor.current)
+                            is KeyLabel.Text -> KeyText(l.text, LocalContentColor.current, spec.style)
+                            is KeyLabel.Icon -> KeyIcon(l)
                         }
                     }
                 }
@@ -264,7 +343,7 @@ private fun Key(spec: KeySpec, state: InputState, hints: Hints, hintSizes: HintS
 }
 
 @Composable
-private fun KeyText(text: String, color: Color, style: KeyStyle) {
+internal fun KeyText(text: String, color: Color, style: KeyStyle) {
     val size = when {
         style == KeyStyle.NUMBER && text.length == 1 -> 24.sp
         style == KeyStyle.OPERATOR && text.length == 1 -> 24.sp

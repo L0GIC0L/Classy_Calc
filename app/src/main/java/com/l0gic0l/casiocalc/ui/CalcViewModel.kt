@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -16,9 +17,15 @@ import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
 import com.l0gic0l.casiocalc.data.HistoryDto
 import com.l0gic0l.casiocalc.data.HistoryEntry
+import com.l0gic0l.casiocalc.data.Backup
 import com.l0gic0l.casiocalc.data.SavedState
+import com.l0gic0l.casiocalc.data.StateJson
 import com.l0gic0l.casiocalc.data.StatSettings
+import com.l0gic0l.casiocalc.data.SunLocation
 import com.l0gic0l.casiocalc.data.TableRange
+import com.l0gic0l.casiocalc.data.FloatState
+import com.l0gic0l.casiocalc.data.ResistorState
+import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.CalcException
@@ -27,6 +34,8 @@ import com.l0gic0l.casiocalc.math.ErrorKind
 import com.l0gic0l.casiocalc.math.Preview
 import com.l0gic0l.casiocalc.math.parse.Parser
 import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.editor.Template
+import com.l0gic0l.casiocalc.math.editor.TemplateKind
 import com.l0gic0l.casiocalc.math.editor.TokenNode
 import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.math.eval.Settings
@@ -48,15 +57,11 @@ import com.l0gic0l.casiocalc.math.cas.DerivativeSolution
 import com.l0gic0l.casiocalc.math.cas.IntegralSolution
 import com.l0gic0l.casiocalc.math.cas.UnsupportedInput
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import java.io.File
 
 /** App-wide state shared by every mode, like the calculator's memory, plus saving it to disk. */
 class CalcViewModel(app: Application) : AndroidViewModel(app) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = false
-    }
+    private val json = StateJson
     private val file = File(app.filesDir, "state.json")
     private var saveJob: Job? = null
     private var loaded = false
@@ -98,6 +103,48 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
     val polyCoefficients = mutableStateListOf<Value>().apply { repeat(7) { add(Value.of(0)) } }
     var solverEquation by mutableStateOf(MathRow())
 
+    // ---- Toolbox formula screens -------------------------------------------------------------
+    /** Per formula set id, the text and unit typed into each variable's field. */
+    val toolInputs = mutableStateMapOf<String, Map<String, ToolField>>()
+
+    fun setToolField(setId: String, key: String, field: ToolField) {
+        val current = toolInputs[setId].orEmpty()
+        toolInputs[setId] = if (field == ToolField()) current - key else current + (key to field)
+        scheduleSave()
+    }
+
+    fun clearTool(setId: String) {
+        toolInputs.remove(setId)
+        scheduleSave()
+    }
+
+    // ---- Resistor codes ------------------------------------------------------------------------
+    var resistor by mutableStateOf(ResistorState())
+        private set
+
+    fun updateResistor(state: ResistorState) {
+        resistor = state
+        scheduleSave()
+    }
+
+    // ---- IEEE 754 --------------------------------------------------------------------------------
+    var ieee754 by mutableStateOf(FloatState())
+        private set
+
+    fun updateIeee754(state: FloatState) {
+        ieee754 = state
+        scheduleSave()
+    }
+
+    // ---- Sun & moon -------------------------------------------------------------------------------
+    var sunLocation by mutableStateOf(SunLocation())
+        private set
+
+    fun updateSunLocation(location: SunLocation) {
+        sunLocation = location
+        scheduleSave()
+    }
+
     // ---- Integral / Derivative ----------------------------------------------------------------
     var integrand by mutableStateOf(MathRow())
     var integralLower by mutableStateOf(MathRow())
@@ -122,6 +169,14 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var integralJob: Job? = null
     private var derivativeJob: Job? = null
+
+    // ---- Form modes (Financial, Distribution, Stat Tests, Inequality, Vector, Triangle, Convert) ----
+    /** Numbers typed into form fields, by field key. */
+    val formValues = mutableStateMapOf<String, Value>()
+    /** List and matrix fields keep the row typed (List 1, Mat A), so they follow later edits. */
+    val formRows = mutableStateMapOf<String, MathRow>()
+    /** The option picked in each form choice. */
+    val formChoices = mutableStateMapOf<String, Int>()
 
     init {
         load()
@@ -329,7 +384,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             computing = false
             result.onSuccess {
                 history += HistoryEntry(row, it.value, it.style, decimal = decimal).apply { fresh = true }
-                while (history.size > MAX_HISTORY) history.removeAt(0)
+                while (history.size > prefs.historyLimit) history.removeAt(0)
                 runInput.clear()
                 runError = null
                 justEvaluated = true
@@ -416,7 +471,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         matrices = memory.matrices.entries.associate { "${it.key}" to Codec.encode(it.value) },
         lists = memory.lists.entries.associate { "${it.key}" to Codec.encode(it.value) },
         ans = Codec.encode(memory.ans),
-        history = history.takeLast(MAX_HISTORY).map {
+        history = history.takeLast(prefs.historyLimit).map {
             HistoryDto(Codec.encode(it.input), Codec.encode(it.value), it.style.name, it.decimal)
         },
         graphs = graphFunctions.map {
@@ -438,65 +493,126 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         derivOrder = derivOrder,
         derivAt = Codec.encode(derivAt),
         derivAtEnabled = derivAtEnabled,
+        tools = toolInputs.toMap(),
+        resistor = resistor,
+        ieee754 = ieee754,
+        sunLocation = sunLocation,
+        formValues = formValues.mapValues { Codec.encode(it.value) },
+        formRows = formRows.mapValues { Codec.encode(it.value) },
+        formChoices = formChoices.toMap(),
     )
 
     private fun load() {
-        val state = runCatching {
+        runCatching {
             if (file.exists()) json.decodeFromString(SavedState.serializer(), file.readText()) else null
-        }.getOrNull()
-        if (state != null) {
-            settings = state.settings
-            prefs = state.prefs
-            state.variables.forEach { (k, v) -> Codec.decode(v)?.let { memory.variables[k] = it } }
-            state.matrices.forEach { (k, v) -> (Codec.decode(v) as? Value.Mat)?.let { memory.matrices[k.first()] = it } }
-            state.lists.forEach { (k, v) -> (Codec.decode(v) as? Value.Lst)?.let { memory.lists[k.toInt()] = it } }
-            state.ans?.let { Codec.decode(it) }?.let { memory.ans = it }
-            state.history.forEach { h ->
-                val v = Codec.decode(h.value) ?: return@forEach
-                val style = runCatching { Formatter.Style.valueOf(h.style) }.getOrDefault(Formatter.Style.AUTO)
-                history += HistoryEntry(Codec.decode(h.input), v, style, h.decimal)
-            }
-            state.graphs.take(GRAPH_SLOTS).forEachIndexed { i, g ->
-                val type = runCatching { GraphType.valueOf(g.type) }.getOrDefault(GraphType.Y)
-                graphFunctions[i] = GraphFunction(type, Codec.decode(g.expr), Codec.decode(g.expr2), g.color, g.enabled)
-            }
-            viewWindow = state.viewWindow
-            tableRange = state.table
-            statSettings = state.stat
-            simUnknowns = state.simUnknowns.coerceIn(2, 6)
-            state.simCoefficients.take(simCoefficients.size).forEachIndexed { i, v -> Codec.decode(v)?.let { simCoefficients[i] = it } }
-            polyDegree = state.polyDegree.coerceIn(2, 6)
-            state.polyCoefficients.take(polyCoefficients.size).forEachIndexed { i, v -> Codec.decode(v)?.let { polyCoefficients[i] = it } }
-            solverEquation = Codec.decode(state.solverEquation)
-            integrand = Codec.decode(state.integrand)
-            integralLower = Codec.decode(state.integralLower)
-            integralUpper = Codec.decode(state.integralUpper)
-            integralDefinite = state.integralDefinite
-            derivFunction = Codec.decode(state.derivFunction)
-            derivOrder = state.derivOrder.coerceIn(1, 3)
-            derivAt = Codec.decode(state.derivAt)
-            derivAtEnabled = state.derivAtEnabled
-        }
-        if (solverEquation.isEmpty) {
-            // A friendly starting equation for the Solver: X² − 2 = 0.
-            solverEquation = MathRow(
-                listOf(
-                    TokenNode(Tokens.letter('X')),
-                    com.l0gic0l.casiocalc.math.editor.Template.create(
-                        com.l0gic0l.casiocalc.math.editor.TemplateKind.POWER,
-                        listOf(TokenNode(Tokens.digit(2))),
-                    ),
-                    TokenNode(Tokens.SUB), TokenNode(Tokens.digit(2)), TokenNode(Tokens.EQ), TokenNode(Tokens.digit(0)),
-                ),
-            )
-        }
+        }.getOrNull()?.let { replaceWith(it) }
+        if (solverEquation.isEmpty) solverEquation = startingEquation()
         loaded = true
+    }
+
+    /** Replaces everything the app keeps with what is in [state]. */
+    private fun replaceWith(state: SavedState) {
+        settings = state.settings
+        prefs = state.prefs
+        memory.variables.clear()
+        state.variables.forEach { (k, v) -> Codec.decode(v)?.let { memory.variables[k] = it } }
+        memory.matrices.clear()
+        state.matrices.forEach { (k, v) -> (Codec.decode(v) as? Value.Mat)?.let { memory.matrices[k.first()] = it } }
+        memory.lists.clear()
+        state.lists.forEach { (k, v) -> (Codec.decode(v) as? Value.Lst)?.let { memory.lists[k.toInt()] = it } }
+        memory.ans = state.ans?.let { Codec.decode(it) } ?: Value.of(0)
+        history.clear()
+        state.history.forEach { h ->
+            val v = Codec.decode(h.value) ?: return@forEach
+            val style = runCatching { Formatter.Style.valueOf(h.style) }.getOrDefault(Formatter.Style.AUTO)
+            history += HistoryEntry(Codec.decode(h.input), v, style, h.decimal)
+        }
+        for (i in graphFunctions.indices) {
+            graphFunctions[i] = state.graphs.getOrNull(i)?.let { g ->
+                val type = runCatching { GraphType.valueOf(g.type) }.getOrDefault(GraphType.Y)
+                GraphFunction(type, Codec.decode(g.expr), Codec.decode(g.expr2), g.color, g.enabled)
+            } ?: GraphFunction(colorIndex = i % GRAPH_COLORS)
+        }
+        viewWindow = state.viewWindow
+        tableRange = state.table
+        statSettings = state.stat
+        simUnknowns = state.simUnknowns.coerceIn(2, 6)
+        for (i in simCoefficients.indices) simCoefficients[i] = state.simCoefficients.getOrNull(i)?.let { Codec.decode(it) } ?: Value.of(0)
+        polyDegree = state.polyDegree.coerceIn(2, 6)
+        for (i in polyCoefficients.indices) polyCoefficients[i] = state.polyCoefficients.getOrNull(i)?.let { Codec.decode(it) } ?: Value.of(0)
+        solverEquation = Codec.decode(state.solverEquation)
+        integrand = Codec.decode(state.integrand)
+        integralLower = Codec.decode(state.integralLower)
+        integralUpper = Codec.decode(state.integralUpper)
+        integralDefinite = state.integralDefinite
+        derivFunction = Codec.decode(state.derivFunction)
+        derivOrder = state.derivOrder.coerceIn(1, 3)
+        derivAt = Codec.decode(state.derivAt)
+        derivAtEnabled = state.derivAtEnabled
+        toolInputs.clear()
+        toolInputs.putAll(state.tools)
+        resistor = state.resistor
+        ieee754 = state.ieee754
+        sunLocation = state.sunLocation
+        formValues.clear()
+        state.formValues.forEach { (k, v) -> Codec.decode(v)?.let { formValues[k] = it } }
+        formRows.clear()
+        state.formRows.forEach { (k, v) -> formRows[k] = Codec.decode(v) }
+        formChoices.clear()
+        formChoices.putAll(state.formChoices)
+    }
+
+    /** Something for the Solver to start with: X² − 2 = 0. */
+    private fun startingEquation() = MathRow(
+        listOf(
+            TokenNode(Tokens.letter('X')),
+            Template.create(TemplateKind.POWER, listOf(TokenNode(Tokens.digit(2)))),
+            TokenNode(Tokens.SUB), TokenNode(Tokens.digit(2)), TokenNode(Tokens.EQ), TokenNode(Tokens.digit(0)),
+        ),
+    )
+
+    // ---- backup and reset ---------------------------------------------------------------------
+
+    /** Everything the app keeps, as the text of a backup file. */
+    fun backup(): String = Backup.write(snapshot())
+
+    /** Puts back everything from the backup file [text]. False, with nothing changed, when it is not one. */
+    fun restore(text: String): Boolean {
+        val state = Backup.read(text) ?: return false
+        val before = snapshot()
+        // A damaged file may fail half way through, so then what was there goes back.
+        val done = runCatching { replaceWith(state) }.isSuccess
+        if (!done) replaceWith(before)
+        lastRegression = null
+        clearIntegral()
+        clearDerivative()
+        runInput.clear()
+        runError = null
+        recallIndex = -1
+        memory.changed()
+        return done
+    }
+
+    /** Empties the fields of every calculator. */
+    fun clearInputs() {
+        val fresh = SavedState()
+        replaceWith(
+            snapshot().copy(
+                simCoefficients = fresh.simCoefficients, polyCoefficients = fresh.polyCoefficients, solverEquation = Codec.encode(startingEquation()),
+                integrand = fresh.integrand, integralLower = fresh.integralLower, integralUpper = fresh.integralUpper,
+                derivFunction = fresh.derivFunction, derivAt = fresh.derivAt,
+                tools = fresh.tools, resistor = fresh.resistor, ieee754 = fresh.ieee754,
+                formValues = fresh.formValues, formRows = fresh.formRows, formChoices = fresh.formChoices,
+            ),
+        )
+        clearIntegral()
+        clearDerivative()
+        scheduleSave()
     }
 
     companion object {
         const val GRAPH_SLOTS = 10
         const val GRAPH_COLORS = 6
-        const val MAX_HISTORY = 60
         const val SOLVE_SECONDS = 8L
         private const val PREVIEW_LIMIT_MS = 250L
 

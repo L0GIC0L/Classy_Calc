@@ -1,22 +1,30 @@
-Classy Calc is a graphing calculator built around natural display: you type fractions, roots, powers and integrals the way they are written in a textbook, and answers come back the same way, as exact fractions, surds and multiples of π, with a key to switch to decimals.
+Classy Calc is a graphing calculator built around natural display: you type fractions, roots, powers and integrals the way they are written in a textbook, and answers come back the same way, as exact fractions, surds and multiples of π, with a key to switch to decimals. Around it stands a toolbox of over 250 calculators, each easy to find with the search on the main menu.
 
-<b>Modes</b>
+<b>Calculator</b>
 <ul>
-<li><b>Run-Matrix</b>: natural-display input with templates for fractions, mixed fractions, √, ˣ√, powers, logₐb, |x|, ∫, d/dx, Σ, Π and matrices. Exact results (sin 60° = √3/2, √8 = 2√2), tap-to-edit history, Ans, variables A–Z, matrices, lists, complex numbers and a live preview of simple calculations as you type.</li>
-<li><b>Graph</b> and <b>Table</b>: ten functions of type Y=, r=, parametric and X=, pinch to zoom each axis separately, trace, zoom presets, roots, maxima, minima, intersections and shaded integrals.</li>
-<li><b>Statistics</b>: list editor, 1- and 2-variable statistics, seven regressions, scatter, line, histogram and box plots.</li>
-<li><b>Equation</b>: simultaneous equations with up to 6 unknowns, polynomials up to degree 6 with exact and complex roots, and a solver for any equation.</li>
-<li><b>Matrix</b>, <b>Recursion</b> and <b>Base-N</b>.</li>
-<li><b>Integral</b>: step-by-step antiderivatives (substitution, partial fractions, integration by parts, trigonometric identities and more), each checked by differentiating it. Definite integrals give the exact value when it applies and say so when an integral does not converge.</li>
-<li><b>Derivative</b>: first to third derivatives with the rule used at each step, and the exact value at a point.</li>
+<li><b>Run-Matrix</b>: templates for fractions, √, powers, logₐb, |x|, ∫, d/dx, Σ, Π and matrices. Exact results (sin 60° = √3/2, √8 = 2√2), history, variables, matrices, lists, complex numbers and a live preview.</li>
+<li><b>Graph</b> and <b>Table</b>: functions of type Y=, r=, parametric and X=, pinch to zoom, trace, roots, extrema, intersections and shaded integrals.</li>
+<li><b>Integral</b> and <b>Derivative</b>: every step shown, and every antiderivative checked by differentiating it.</li>
+<li><b>Equation</b>: simultaneous equations, polynomials up to degree 6 with exact and complex roots, and a solver.</li>
+<li><b>Statistics</b>, <b>Distribution</b> and <b>Stat Tests</b>: regressions, graphs, eight distributions, Z, t, χ², F and ANOVA tests, confidence intervals.</li>
+<li><b>Matrix</b> with eigenvalues, <b>Vector</b>, <b>Triangle</b>, <b>Inequality</b>, <b>Recursion</b> and <b>Base-N</b>.</li>
 </ul>
+
+<b>Toolbox</b>
+<ul>
+<li><b>Electronics</b>: resistor and capacitor codes, Ohm's law, circuits, filters, op-amps and the 555, transistors and regulators, wire and coils, dB and RF.</li>
+<li><b>Power &amp; I&amp;C</b>: C37.2 device numbers, AC power, motors, process flow, thermocouples and Pt100, 4–20 mA scaling, PID tuning.</li>
+<li><b>Computing</b>: IEEE 754, checksums, subnets, Modbus registers, logic with Karnaugh maps, text codes, colours.</li>
+<li><b>Science</b>: physics, heat and fluids, light, fields, chemistry, shapes, the periodic table, molar mass, planets.</li>
+<li><b>Everyday</b>: sun and moon times, loans, savings and bonds, unit conversion, percentages, home and travel, fitness, photography, tips, dice, music, dates.</li>
+</ul>
+Most tools fill themselves in: type what you know, in any unit, and see the rest with the formula used.
 
 <b>Made for phones</b>
 <ul>
-<li>Material 3 with dynamic colour, a themed launcher icon, light and dark themes and six accent colours.</li>
-<li>Layouts for phones, landscape, foldables and tablets.</li>
-<li>Adjustable keypad height, key shape, spacing and label size, haptics and key clicks.</li>
-<li>Answers are read out by TalkBack.</li>
+<li>Material 3 Expressive with dynamic colour or an accent of your own, ready-made looks, light, dark and black themes, springy motion and charts that draw themselves.</li>
+<li>Settings for the keypad, menu, motion, fonts and graphs, each with a live preview, and a backup file. Hide any tool you don't need.</li>
+<li>Layouts for phones, landscape, foldables and tablets. Answers are read out by TalkBack, and decoration can be turned off.</li>
 </ul>
 
-No ads, no tracking and no internet permission. Everything is worked out on the device.
+No ads, no tracking and no internet permission. Everything is worked out on the device; coarse location is asked for only if you tap "Use my location" in Sun &amp; moon.

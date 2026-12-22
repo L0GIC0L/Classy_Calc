@@ -149,6 +149,10 @@ object BaseN {
         return check(v).toInt()
     }
 
+    /** [v] as it would be typed in [radix], without the zeros in front. */
+    fun literal(v: Int, radix: Radix): String =
+        if (radix == Radix.DEC) v.toString().replace('-', '−') else format(v, radix).replace(" ", "").trimStart('0').ifEmpty { "0" }
+
     /** Text of [v] in [radix]; non-decimal radixes show the 32-bit pattern. */
     fun format(v: Int, radix: Radix): String = when (radix) {
         Radix.DEC -> v.toString()

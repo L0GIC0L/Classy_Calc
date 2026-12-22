@@ -1,48 +1,35 @@
 package com.l0gic0l.casiocalc.ui.calculus
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.math.cas.Calculus
 import com.l0gic0l.casiocalc.math.cas.Definite
+import com.l0gic0l.casiocalc.math.cas.DerivativeSolution
 import com.l0gic0l.casiocalc.math.cas.E
+import com.l0gic0l.casiocalc.math.cas.IntegralSolution
 import com.l0gic0l.casiocalc.math.cas.ONE
 import com.l0gic0l.casiocalc.math.cas.PI
-import com.l0gic0l.casiocalc.math.cas.ZERO
-import com.l0gic0l.casiocalc.math.cas.DerivativeSolution
-import com.l0gic0l.casiocalc.math.cas.IntegralSolution
 import com.l0gic0l.casiocalc.math.cas.Render
 import com.l0gic0l.casiocalc.math.cas.Sym
+import com.l0gic0l.casiocalc.math.cas.ZERO
 import com.l0gic0l.casiocalc.math.cas.add
 import com.l0gic0l.casiocalc.math.cas.div
 import com.l0gic0l.casiocalc.math.cas.exp
@@ -64,8 +51,16 @@ import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
 import com.l0gic0l.casiocalc.ui.adaptive.rememberEditSession
 import com.l0gic0l.casiocalc.ui.components.EditorPanel
-import com.l0gic0l.casiocalc.ui.components.appBarInsets
+import com.l0gic0l.casiocalc.ui.expressive.ConnectedChoice
+import com.l0gic0l.casiocalc.ui.expressive.sideShape
+import com.l0gic0l.casiocalc.ui.expressive.stackShape
 import com.l0gic0l.casiocalc.ui.keypad.InputState
+import com.l0gic0l.casiocalc.ui.tools.Cascade
+import com.l0gic0l.casiocalc.ui.tools.InView
+import com.l0gic0l.casiocalc.ui.tools.SwitchRow
+import com.l0gic0l.casiocalc.ui.tools.ToolNote
+import com.l0gic0l.casiocalc.ui.tools.ToolPage
+import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
 
 private enum class Field { FUNCTION, LOWER, UPPER, AT }
 
@@ -113,32 +108,6 @@ private val derivativeExamples: List<MathRow> by lazy {
         fn("atan", mul(num(2), X)),
         sqrt(add(pow(X, num(2)), num(1))),
     ).map(r::row)
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CalculusScaffold(title: String, onBack: () -> Unit, content: @Composable (Modifier) -> Unit) {
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                windowInsets = appBarInsets,
-                title = { Text(title) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-            )
-        },
-    ) { padding -> content(Modifier.padding(padding)) }
-}
-
-/** The scrolling column the problem, result and steps sit in; centred and width-limited on big screens. */
-@Composable
-private fun Page(modifier: Modifier, content: @Composable () -> Unit) {
-    Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(
-            Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) { content() }
-    }
 }
 
 @Composable
@@ -191,25 +160,26 @@ fun IntegralScreen(vm: CalcViewModel, onBack: () -> Unit) {
     val definite = vm.integralDefinite
     val ready = !live(Field.FUNCTION, vm.integrand).isEmpty &&
         (!definite || (!live(Field.LOWER, vm.integralLower).isEmpty && !live(Field.UPPER, vm.integralUpper).isEmpty))
-    CalculusScaffold("Integral", onBack) { m ->
+    val examples = @Composable {
+        ExamplesButton(integralExamples.map { it.row }) { row ->
+            val e = integralExamples.first { it.row === row }
+            vm.integrand = e.row.copy()
+            vm.integralLower = e.lower.copy()
+            vm.integralUpper = e.upper.copy()
+            solve()
+        }
+    }
+    ToolScaffold("Integral", onBack, actions = { examples() }, typing = session.current != null) { m ->
         EditorLayout(
             editing = session.current != null,
             modifier = m,
             content = { cm ->
-                Page(cm) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        listOf("Indefinite", "Definite").forEachIndexed { i, label ->
-                            SegmentedButton(
-                                selected = definite == (i == 1),
-                                onClick = {
-                                    if (definite != (i == 1)) {
-                                        vm.integralDefinite = i == 1
-                                        vm.clearIntegral()
-                                        vm.scheduleSave()
-                                    }
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(i, 2),
-                            ) { Text(label) }
+                ToolPage(cm) { Cascade {
+                    ConnectedChoice(listOf("Indefinite", "Definite"), if (definite) 1 else 0) { i ->
+                        if (definite != (i == 1)) {
+                            vm.integralDefinite = i == 1
+                            vm.clearIntegral()
+                            vm.scheduleSave()
                         }
                     }
                     val typed = live(Field.FUNCTION, vm.integrand)
@@ -228,16 +198,15 @@ fun IntegralScreen(vm: CalcViewModel, onBack: () -> Unit) {
                         description = if (typed.isEmpty) "empty" else RowText.linear(typed),
                         onClick = { session.open(Field.FUNCTION) },
                     )
-                    AnimatedVisibility(definite) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SmallInput("Lower limit a", lower, session.current == Field.LOWER, Modifier.weight(1f)) { session.open(Field.LOWER) }
-                            SmallInput("Upper limit b", upper, session.current == Field.UPPER, Modifier.weight(1f)) { session.open(Field.UPPER) }
+                    AnimatedVisibility(definite, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            SmallInput("Lower limit a", lower, session.current == Field.LOWER, Modifier.weight(1f), sideShape(0, 2)) { session.open(Field.LOWER) }
+                            SmallInput("Upper limit b", upper, session.current == Field.UPPER, Modifier.weight(1f), sideShape(1, 2)) { session.open(Field.UPPER) }
                         }
                     }
                     Actions(
                         canSolve = ready,
                         solving = vm.integralSolving,
-                        examples = integralExamples.map { it.row },
                         onSolve = { storeOpen(); solve() },
                         onClear = {
                             session.close()
@@ -247,25 +216,19 @@ fun IntegralScreen(vm: CalcViewModel, onBack: () -> Unit) {
                             vm.clearIntegral()
                             vm.scheduleSave()
                         },
-                        onExample = { row ->
-                            val e = integralExamples.first { it.row === row }
-                            vm.integrand = e.row.copy()
-                            vm.integralLower = e.lower.copy()
-                            vm.integralUpper = e.upper.copy()
-                            solve()
-                        },
                     )
                     vm.integralError?.let { ErrorCard(it) }
                     vm.integralSolution?.let { s ->
-                        Appearing(s) {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                IntegralResult(s, vm)
+                        key(s) {
+                            Cascade {
+                                InView(s) { IntegralResult(s, vm) }
+                                IntegralPicture(s)
                                 StepsCard(s.steps)
                             }
                         }
                     }
-                    Footnote(NOTE)
-                }
+                    ToolNote(NOTE)
+                } }
             },
             editor = { shape, em ->
                 session.shown?.let { f ->
@@ -288,7 +251,7 @@ private fun IntegralResult(s: IntegralSolution, vm: CalcViewModel) {
     ResultCard {
         val anti = s.antiderivative
         if (anti != null) {
-            SpokenMath(remember(s) { r.equation(r.integral(s.integrand), r.plusC(r.row(anti))) }, fontSize = 24.sp)
+            Equation(remember(s) { r.integral(s.integrand) }, remember(s) { r.plusC(r.row(anti)) })
             if (s.verified) {
                 CheckNote(true, "Checked: differentiating the answer gives back the integrand.")
             } else {
@@ -297,31 +260,29 @@ private fun IntegralResult(s: IntegralSolution, vm: CalcViewModel) {
         } else {
             Text(
                 "No antiderivative was found in terms of elementary functions.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                style = MaterialTheme.typography.titleMedium,
             )
         }
         val d = s.definite ?: return@ResultCard
-        HorizontalDivider()
+        HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.25f))
         val left = remember(s) { r.definite(s.integrand, r.row(d.lower), r.row(d.upper)) }
-        val eq = MathRow(left.nodes.map { it.copy() } + TokenNode(Tokens.EQ))
         when (d.status) {
             Definite.Status.EXACT -> d.value?.let { v ->
-                ExactValue(eq, d.symbolic, v, formatter)
+                ExactValue(left, d.symbolic, v, formatter)
                 CheckNote(true, if (d.checked) "F(b) − F(a), and numerical integration agrees." else "F(b) − F(a): the antiderivative is continuous on this interval.")
             }
             Definite.Status.NUMERIC -> d.numeric?.let { v ->
-                ValueLine(eq, Value.of(Real.Approx(v)), formatter)
+                ValueLine(left, Value.of(Real.Approx(v)), formatter)
                 CheckNote(
                     false,
                     if (anti != null) "F(b) − F(a) can't be used here, so the value was found numerically."
                     else "Found by numerical integration.",
                 )
             }
-            Definite.Status.PARAMETERS -> d.symbolic?.let { sym -> SpokenMath(remember(s) { r.equation(left, r.row(sym)) }, fontSize = 24.sp) }
+            Definite.Status.PARAMETERS -> d.symbolic?.let { sym -> Equation(left, remember(s) { r.row(sym) }) }
                 ?: CheckNote(false, "No antiderivative was found, and the letters leave no number to give.")
             Definite.Status.TOO_LARGE -> {
-                d.symbolic?.let { sym -> SpokenMath(remember(s) { r.equation(left, r.row(sym)) }, fontSize = 24.sp) }
+                d.symbolic?.let { sym -> Equation(left, remember(s) { r.row(sym) }) }
                 CheckNote(false, "The value is 10¹⁰⁰ or more, too large for the calculator.")
             }
             Definite.Status.DIVERGES -> CheckNote(false, "The integral does not converge: the antiderivative grows without bound inside or at the end of the interval.")
@@ -363,27 +324,26 @@ fun DerivativeScreen(vm: CalcViewModel, onBack: () -> Unit) {
     fun live(field: Field, saved: MathRow) = if (session.current == field) input.row.copy() else saved
 
     val ready = !live(Field.FUNCTION, vm.derivFunction).isEmpty && (!vm.derivAtEnabled || !live(Field.AT, vm.derivAt).isEmpty)
-    CalculusScaffold("Derivative", onBack) { m ->
+    val examples = @Composable {
+        ExamplesButton(derivativeExamples) { e ->
+            vm.derivFunction = e.copy()
+            if (vm.derivAtEnabled && vm.derivAt.isEmpty) vm.derivAt = MathRow(listOf(TokenNode(Tokens.digit(1))))
+            solve()
+        }
+    }
+    ToolScaffold("Derivative", onBack, actions = { examples() }, typing = session.current != null) { m ->
         EditorLayout(
             editing = session.current != null,
             modifier = m,
             content = { cm ->
-                Page(cm) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        listOf("d/dx", "d²/dx²", "d³/dx³").forEachIndexed { i, label ->
-                            SegmentedButton(
-                                selected = vm.derivOrder == i + 1,
-                                onClick = {
-                                    vm.derivOrder = i + 1
-                                    vm.scheduleSave()
-                                    // A new order re-solves what is shown, even mid-solve. While a box is open
-                                    // the old answer goes, and EXE solves with the new order.
-                                    val shown = vm.derivativeSolution != null || vm.derivativeSolving || vm.derivativeError != null
-                                    if (shown) if (session.current == null) vm.solveDerivative() else vm.clearDerivative()
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(i, 3),
-                            ) { Text(label) }
-                        }
+                ToolPage(cm) { Cascade {
+                    ConnectedChoice(listOf("d/dx", "d²/dx²", "d³/dx³"), vm.derivOrder - 1) { i ->
+                        vm.derivOrder = i + 1
+                        vm.scheduleSave()
+                        // A new order re-solves what is shown, even mid-solve. While a box is open
+                        // the old answer goes, and EXE solves with the new order.
+                        val shown = vm.derivativeSolution != null || vm.derivativeSolving || vm.derivativeError != null
+                        if (shown) if (session.current == null) vm.solveDerivative() else vm.clearDerivative()
                     }
                     val order = vm.derivOrder
                     val typed = live(Field.FUNCTION, vm.derivFunction)
@@ -402,26 +362,19 @@ fun DerivativeScreen(vm: CalcViewModel, onBack: () -> Unit) {
                         description = if (typed.isEmpty) "empty" else RowText.linear(typed),
                         onClick = { session.open(Field.FUNCTION) },
                     )
-                    // The whole row toggles, so the label is a target too.
-                    Row(
-                        Modifier.fillMaxWidth().toggleable(vm.derivAtEnabled, role = Role.Switch) {
+                    Column {
+                        SwitchRow("Value at a point", vm.derivAtEnabled, shape = stackShape(0, if (vm.derivAtEnabled) 2 else 1)) {
                             vm.derivAtEnabled = it
                             vm.clearDerivative()
                             vm.scheduleSave()
-                        }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text("Value at a point", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Switch(checked = vm.derivAtEnabled, onCheckedChange = null)
-                    }
-                    AnimatedVisibility(vm.derivAtEnabled) {
-                        SmallInput("X =", live(Field.AT, vm.derivAt), session.current == Field.AT, Modifier.fillMaxWidth()) { session.open(Field.AT) }
+                        }
+                        AnimatedVisibility(vm.derivAtEnabled, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                            SmallInput("X =", live(Field.AT, vm.derivAt), session.current == Field.AT, Modifier.fillMaxWidth().padding(top = 2.dp), stackShape(1, 2)) { session.open(Field.AT) }
+                        }
                     }
                     Actions(
                         canSolve = ready,
                         solving = vm.derivativeSolving,
-                        examples = derivativeExamples,
                         onSolve = { storeOpen(); solve() },
                         onClear = {
                             session.close()
@@ -430,23 +383,19 @@ fun DerivativeScreen(vm: CalcViewModel, onBack: () -> Unit) {
                             vm.clearDerivative()
                             vm.scheduleSave()
                         },
-                        onExample = { e ->
-                            vm.derivFunction = e.copy()
-                            if (vm.derivAtEnabled && vm.derivAt.isEmpty) vm.derivAt = MathRow(listOf(TokenNode(Tokens.digit(1))))
-                            solve()
-                        },
                     )
                     vm.derivativeError?.let { ErrorCard(it) }
                     vm.derivativeSolution?.let { s ->
-                        Appearing(s) {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                DerivativeResult(s, vm)
+                        key(s) {
+                            Cascade {
+                                InView(s) { DerivativeResult(s, vm) }
+                                DerivativePicture(s)
                                 StepsCard(s.steps)
                             }
                         }
                     }
-                    Footnote(NOTE)
-                }
+                    ToolNote(NOTE)
+                } }
             },
             editor = { shape, em ->
                 session.shown?.let { f ->
@@ -463,12 +412,12 @@ private fun DerivativeResult(s: DerivativeSolution, vm: CalcViewModel) {
     val r = remember { Render(Calculus.X) }
     val formatter = vm.formatter()
     ResultCard {
-        SpokenMath(remember(s) { r.equation(r.derivative(s.function, Calculus.X, s.order), r.row(s.derivative)) }, fontSize = 24.sp)
+        Equation(remember(s) { r.derivative(s.function, Calculus.X, s.order) }, remember(s) { r.row(s.derivative) })
         val at = s.at ?: return@ResultCard
-        HorizontalDivider()
-        // f′(a) =, with as many primes as the order.
+        HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.25f))
+        // f′(a), with as many primes as the order.
         val prefix = remember(s) {
-            MathRow(listOf(TokenNode(Render.label("f" + "′".repeat(s.order))), TokenNode(Tokens.LPAREN)) + r.row(at).nodes + TokenNode(Tokens.RPAREN) + TokenNode(Tokens.EQ))
+            MathRow(listOf(TokenNode(Render.label("f" + "′".repeat(s.order))), TokenNode(Tokens.LPAREN)) + r.row(at).nodes + TokenNode(Tokens.RPAREN))
         }
         val symbolic = s.symbolicAt
         val value = s.valueAt
@@ -480,7 +429,7 @@ private fun DerivativeResult(s: DerivativeSolution, vm: CalcViewModel) {
             value != null -> ExactValue(prefix, symbolic, value, formatter)
             else -> {
                 // Letters, or X in the point, leave a formula; or the value is out of range.
-                SpokenMath(remember(s) { MathRow(prefix.copy().nodes.map { it.copy() } + r.row(symbolic).nodes) }, fontSize = 24.sp)
+                Equation(prefix, remember(s) { r.row(symbolic) })
                 if (s.tooLarge) CheckNote(false, "The value is 10¹⁰⁰ or more, too large for the calculator.")
             }
         }

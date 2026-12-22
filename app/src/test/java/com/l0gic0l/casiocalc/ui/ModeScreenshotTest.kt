@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.l0gic0l.casiocalc.data.AccentColor
@@ -37,6 +38,8 @@ import com.l0gic0l.casiocalc.ui.matrix.MatrixScreen
 import com.l0gic0l.casiocalc.ui.menu.MainMenuScreen
 import com.l0gic0l.casiocalc.ui.recursion.RecursionScreen
 import com.l0gic0l.casiocalc.ui.run.RunScreen
+import com.l0gic0l.casiocalc.ui.settings.MenuAppsContent
+import com.l0gic0l.casiocalc.ui.settings.SettingsPageScreen
 import com.l0gic0l.casiocalc.ui.settings.SettingsScreen
 import com.l0gic0l.casiocalc.ui.stat.StatGraphScreen
 import com.l0gic0l.casiocalc.ui.stat.StatScreen
@@ -84,8 +87,20 @@ class ModeScreenshotTest {
     @Test fun matrix() = shot("matrix") { MatrixScreen(vm, {}) }
     @Test fun recursion() = shot("recursion") { RecursionScreen(vm, {}) }
     @Test fun baseN() = shot("basen") { BaseNScreen(vm, {}) }
-    @Config(qualifiers = "w411dp-h2600dp-xxhdpi")
     @Test fun settings() = shot("settings") { SettingsScreen(vm, {}) }
+    @Test fun settingsLook() = shot("settings_look") { SettingsPageScreen(vm, "look", {}) }
+    @Test fun settingsMotion() = shot("settings_motion") { SettingsPageScreen(vm, "motion", {}) }
+    @Test fun settingsKeypad() = shot("settings_keypad") { SettingsPageScreen(vm, "keypad", {}) }
+
+    @Test fun menuAppsOpenFromSettings() {
+        compose.setContent { CasioCalcTheme(mode = ThemeMode.LIGHT, dynamicColor = false) { SettingsPageScreen(vm, "menu", {}) } }
+        compose.onNodeWithText("Sub-apps on the menu").performScrollTo().performClick()
+        compose.onNodeWithText("Run-Matrix").assertExists()
+    }
+
+    // The dialog is a window of its own and Roborazzi captures only the main one, so show its page directly.
+    @Config(qualifiers = "w411dp-h1400dp-xxhdpi")
+    @Test fun menuAppsDialog() = shot("settings_menu_apps") { MenuAppsContent(vm, {}) }
 
     /** Pill keys, roomy spacing, a tall keypad and the teal accent. */
     @Test fun keypadLook() {

@@ -9,6 +9,8 @@ import com.l0gic0l.casiocalc.math.eval.Memory
 import com.l0gic0l.casiocalc.math.eval.Settings
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.format.RowText
+import com.l0gic0l.casiocalc.math.num.Complex
+import com.l0gic0l.casiocalc.math.num.Real
 import com.l0gic0l.casiocalc.math.num.Value
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,6 +41,20 @@ class CalculatorTest {
     }
 
     private val rad = Settings(angle = AngleUnit.RAD)
+
+    /** Numbers from numeric work that only happen to lie near a fraction must not turn into one. */
+    @Test fun largeDecimalsStayDecimals() {
+        assertEquals("162754.7914", calc("e{pow:12}"))
+        for (n in 2..22) assertEquals("e^$n", dec("e{pow:$n}"), calc("e{pow:$n}"))
+        val random = kotlin.random.Random(7)
+        val wrong = (1..20_000).map { Math.pow(10.0, random.nextDouble(-4.0, 9.9)) }.filter { Formatter.recognize(it) != null }
+        assertTrue("$wrong", wrong.size <= 2)
+        // Simple ones are still found, also with a little error in the last digits.
+        assertEquals("1/3", Formatter.recognize(0.3333333333335)!!.a.let { "${it.num}/${it.den}" })
+        assertEquals("2401/8", Formatter.recognize(300.125)!!.a.let { "${it.num}/${it.den}" })
+        assertEquals(1, Formatter.recognize(2 * Math.PI / 3)!!.pi)
+        assertEquals(2L, Formatter.recognize(Math.sqrt(2.0) / 2)!!.r)
+    }
 
     @Test fun fractions() {
         assertEquals("{frac:2|3}", calc("{frac:2|3}"))
@@ -202,5 +218,18 @@ class CalculatorTest {
         assertEquals("2", calc("MOD(17,5)"))
         assertEquals("12", calc("LCM(4,6)"))
         assertEquals("2∠{frac:π|3}", calc("1+{sqrt:3}i", Settings(angle = AngleUnit.RAD, complex = ComplexMode.POLAR)))
+    }
+
+    /** A value that has overflowed is said to be one, in every notation; it must not stop the app. */
+    @Test fun whatIsNoNumberCanBeShown() {
+        for (display in listOf(DisplayFormat(), DisplayFormat(DisplayFormat.Kind.FIX, 2), DisplayFormat(DisplayFormat.Kind.SCI, 3))) for (eng in listOf(false, true)) {
+            val formatter = Formatter(Settings(display = display, eng = eng))
+            for (x in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+                assertEquals("Math ERROR", formatter.decimalString(x))
+                val z = Complex(Real.Approx(x), Real.ZERO)
+                assertTrue("Math ERROR" in RowText.structural(formatter.format(Value.Num(z))))
+                assertTrue("Math ERROR" in RowText.structural(formatter.format(Value.Mat(1, 2, listOf(Complex.ONE, z)))))
+            }
+        }
     }
 }

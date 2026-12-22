@@ -217,7 +217,12 @@ object Stats {
             coef[k] = s / a[k][k]
         }
         // Undo scaling and return highest power first.
-        return (cols - 1 downTo 0).map { j -> coef[j] / Math.pow(scale, j.toDouble()) }
+        return (cols - 1 downTo 0).map { j ->
+            val c = coef[j] / Math.pow(scale, j.toDouble())
+            // A coefficient too small or too large for a number would leave a different curve.
+            if (!c.isFinite() || c == 0.0 && coef[j] != 0.0) mathError("overflow")
+            c
+        }
     }
 
     fun regression(type: RegType, xs: List<Double>, ys: List<Double>, freq: List<Double>? = null): Regression {

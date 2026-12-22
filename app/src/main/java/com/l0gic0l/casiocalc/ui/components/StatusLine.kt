@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.Architecture
@@ -33,6 +32,7 @@ import com.l0gic0l.casiocalc.math.eval.AngleUnit
 import com.l0gic0l.casiocalc.math.eval.ComplexMode
 import com.l0gic0l.casiocalc.math.eval.DisplayFormat
 import com.l0gic0l.casiocalc.ui.CalcViewModel
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /**
  * The calculator's status bar: the current modes (SHIFT and ALPHA show on their keys). Tap a
@@ -79,7 +79,7 @@ fun StatusLine(
 private fun Chip(icon: ImageVector, text: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = corner(10.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {

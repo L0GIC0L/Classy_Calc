@@ -100,6 +100,18 @@ object MatrixOps {
 
     private fun isOne(z: Complex) = z.im.isZero && kotlin.math.abs(z.re.toDouble() - 1) < 1e-12 && !isZero(z)
 
+    /** The sum of the main diagonal. */
+    fun trace(m: Value.Mat): Complex {
+        if (m.rows != m.cols) dimError("square matrix required")
+        return (0 until m.rows).fold(Complex.ZERO) { sum, i -> C.add(sum, m[i, i]) }
+    }
+
+    /** How many rows do not follow from the others. */
+    fun rank(m: Value.Mat): Int {
+        val r = ref(m)
+        return (0 until r.rows).count { i -> (0 until r.cols).any { !isZero(r[i, it]) } }
+    }
+
     /** Row echelon form with leading ones (the CG50's Ref). */
     fun ref(m: Value.Mat): Value.Mat = reduce(m, full = false)
 

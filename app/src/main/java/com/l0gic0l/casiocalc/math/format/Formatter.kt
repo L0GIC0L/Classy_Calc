@@ -1,10 +1,12 @@
 package com.l0gic0l.casiocalc.math.format
 
+import com.l0gic0l.casiocalc.math.ErrorKind
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.editor.Node
 import com.l0gic0l.casiocalc.math.editor.Template
 import com.l0gic0l.casiocalc.math.editor.TemplateKind
 import com.l0gic0l.casiocalc.math.editor.Tok
+import com.l0gic0l.casiocalc.math.editor.TokenKind
 import com.l0gic0l.casiocalc.math.editor.TokenNode
 import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.math.eval.ComplexMode
@@ -157,10 +159,7 @@ class Formatter(private val settings: Settings) {
 
     // ---- decimals -------------------------------------------------------------------------
 
-    fun decimalNodes(v: Double): List<Node> {
-        val s = decimalString(v)
-        return textToNodes(s)
-    }
+    fun decimalNodes(v: Double): List<Node> = if (v.isFinite()) textToNodes(decimalString(v)) else listOf(tok(NO_NUMBER))
 
     /** Converts "−1.25E−12" style text to tokens, rendering the exponent as ×10 with a superscript. */
     private fun textToNodes(s: String): List<Node> {
@@ -186,7 +185,7 @@ class Formatter(private val settings: Settings) {
 
     /** Decimal text of [v] under the current Norm/Fix/Sci/Eng setting, exponent marked by 'E'. */
     fun decimalString(v: Double): String {
-        if (v.isNaN()) return "NaN"
+        if (!v.isFinite()) return NO_NUMBER.display
         if (v == 0.0) {
             return when (settings.display.kind) {
                 DisplayFormat.Kind.FIX -> if (settings.display.digits == 0) "0" else "0." + "0".repeat(settings.display.digits)
@@ -264,6 +263,9 @@ class Formatter(private val settings: Settings) {
     }
 
     companion object {
+        /** Stands where a value has overflowed or was none to begin with. */
+        private val NO_NUMBER = Tok("no_number", ErrorKind.MATH.message, TokenKind.VARIABLE)
+
         /**
          * Recognizes doubles from numeric work (integrals, derivatives, logs) that are really simple
          * fractions, multiples of π or surds, the way the calculator shows ∫₀¹x²dx as 1/3.
@@ -271,16 +273,22 @@ class Formatter(private val settings: Settings) {
         fun recognize(v: Double): Real.Exact? {
             if (v.isNaN() || v.isInfinite() || v == 0.0) return null
             if (abs(v) >= 1e10 || abs(v) < 1e-6) return null
-            BigRational.approximate(v, 1000, 1e-11)?.let { return Real.of(it) as Real.Exact }
-            BigRational.approximate(v / Math.PI, 100, 1e-11)?.let {
-                return Real.exact(it, pi = 1) as? Real.Exact
-            }
-            val sq = BigRational.approximate(v * v, 100, 1e-11)
-            if (sq != null && sq.signum > 0 && sq.num.bitLength() < 40) {
+            simple(v, 1000)?.let { return Real.of(it) as Real.Exact }
+            simple(v / Math.PI, 100)?.let { return Real.exact(it, pi = 1) as? Real.Exact }
+            val sq = simple(v * v, 100)
+            if (sq != null && sq.signum > 0) {
                 val s = R.sqrt(Real.of(sq))
                 if (s is Real.Exact && s.r <= 10_000) return (if (v < 0) R.neg(s) else s) as Real.Exact
             }
             return null
         }
+
+        /**
+         * The fraction [v] stands for, if it is a simple one. Some fraction is close to any number, and
+         * the larger the number the closer they lie, so e¹² passed for 110022239/676. Keeping numerator
+         * times denominator small makes such a match by chance about one in 100 000 at every size.
+         */
+        private fun simple(v: Double, maxDen: Long): BigRational? =
+            BigRational.approximate(v, maxDen, 1e-11)?.takeIf { (it.num.abs() * it.den).bitLength() <= 20 }
     }
 }

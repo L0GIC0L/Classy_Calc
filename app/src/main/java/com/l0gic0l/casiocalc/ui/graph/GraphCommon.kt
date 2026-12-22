@@ -1,31 +1,52 @@
 package com.l0gic0l.casiocalc.ui.graph
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
-import com.l0gic0l.casiocalc.math.Calculator
+import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.CalcException
+import com.l0gic0l.casiocalc.math.Calculator
+import com.l0gic0l.casiocalc.math.eval.AngleUnit
 import com.l0gic0l.casiocalc.math.eval.Memory
 import com.l0gic0l.casiocalc.math.eval.Settings
+import com.l0gic0l.casiocalc.math.eval.Trig
 import com.l0gic0l.casiocalc.math.graph.FastCompiler
 import com.l0gic0l.casiocalc.math.graph.RealFn
 import com.l0gic0l.casiocalc.math.parse.Parser
+import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
-import java.util.Locale
+import kotlin.math.sin
 
 private val lightPalette = listOf(
     Color(0xFF1E63D6), Color(0xFFD32F2F), Color(0xFF2E7D32), Color(0xFF8E24AA), Color(0xFFEF6C00), Color(0xFF00838F),
@@ -81,6 +102,17 @@ fun preparePlots(functions: List<GraphFunction>, memory: Memory, settings: Setti
     return plots to errors
 }
 
+/** Where a plot is for its parameter: x for Y=, y for X=, and θ (in radians) or T for the others. */
+fun pointOf(p: Plot, t: Double, unit: AngleUnit): Pair<Double, Double> = when (p.fn.type) {
+    GraphType.Y -> t to p.f.eval(t)
+    GraphType.X -> p.f.eval(t) to t
+    GraphType.R -> {
+        val r = p.f.eval(Trig.fromRadians(t, unit))
+        r * cos(t) to r * sin(t)
+    }
+    GraphType.PARAM -> p.f.eval(t) to (p.g?.eval(t) ?: Double.NaN)
+}
+
 /** Maps between world coordinates and pixels for a canvas of [width]×[height]. */
 class Viewport(val xmin: Double, val xmax: Double, val ymin: Double, val ymax: Double, val width: Float, val height: Float) {
     fun sx(x: Double) = ((x - xmin) / (xmax - xmin) * width).toFloat()
@@ -112,6 +144,18 @@ fun tickLabel(v: Double, step: Double): String {
 
 data class GridColors(val grid: Color, val axis: Color, val label: Color)
 
+/** Every how many of the marks [step] apart a y axis has a number. */
+private fun Density.numbersEvery(step: Double, span: Double, height: Float) = (40.dp.toPx() / (step / span * height)).toInt().coerceAtLeast(1)
+
+/** How much room the numbers of a y axis from [low] to [high] take on its left, with its marks. */
+fun Density.numbersWidth(low: Double, high: Double, height: Float, measurer: TextMeasurer): Float {
+    val step = niceStep(high - low, height, 22.dp.toPx(), 0.0)
+    val every = numbersEvery(step, high - low, height)
+    val numbers = (ceil(low / step).toLong()..floor(high / step).toLong()).filter { it != 0L && it % every == 0L }
+    val widest = numbers.maxOfOrNull { measurer.measure(tickLabel(it * step, step), TextStyle(fontSize = 10.sp)).size.width } ?: return 0f
+    return widest + 4.dp.toPx() + 3
+}
+
 fun DrawScope.drawGridAndAxes(
     vp: Viewport,
     xscl: Double,
@@ -121,6 +165,10 @@ fun DrawScope.drawGridAndAxes(
     labels: Boolean,
     colors: GridColors,
     measurer: TextMeasurer,
+    /** The numbers of the y axis on its left, where there is room, clear of bars that start at it. */
+    numbersLeft: Boolean = false,
+    /** Room for them beside the plot, as [numbersWidth] gives it. */
+    gutter: Float = 0f,
 ) {
     val minPx = 22.dp.toPx()
     val xs = niceStep(vp.xmax - vp.xmin, vp.width, minPx, xscl)
@@ -159,16 +207,103 @@ fun DrawScope.drawGridAndAxes(
         }
         i++
     }
-    val yLabelEvery = ((40.dp.toPx() / (ys / (vp.ymax - vp.ymin) * vp.height)).toInt()).coerceAtLeast(1)
+    val yLabelEvery = numbersEvery(ys, vp.ymax - vp.ymin, vp.height)
     var j = ceil(vp.ymin / ys).toLong()
     while (j * ys <= vp.ymax) {
         val py = vp.sy(j * ys)
         drawLine(colors.axis, Offset(ax - tick, py), Offset(ax + tick, py), stroke)
         if (labels && j != 0L && j % yLabelEvery == 0L) {
             val t = measurer.measure(tickLabel(j * ys, ys), style)
-            val tx = if (ax + tick + 2 + t.size.width > vp.width) ax - tick - 2 - t.size.width else ax + tick + 2
+            val left = ax - tick - 2 - t.size.width
+            val tx = if (ax + tick + 2 + t.size.width > vp.width || (numbersLeft && left >= -gutter)) left else ax + tick + 2
             drawText(t, topLeft = Offset(tx, py - t.size.height / 2f))
         }
         j++
     }
+}
+
+/**
+ * Goes from 0 to 1 once, when a graph opens, for curves that draw themselves. It is 1 from the start
+ * when [enabled] is false, when decoration may not move, and after turning the phone.
+ */
+@Composable
+fun rememberDrawIn(enabled: Boolean, replay: Any? = Unit): State<Float> {
+    var played by rememberSaveable(replay) { mutableStateOf(false) }
+    val moving = enabled && decorativeMotion()
+    val progress = remember(replay) { Animatable(if (played || !moving) 1f else 0f) }
+    LaunchedEffect(progress) {
+        progress.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+        played = true
+    }
+    return progress.asState()
+}
+
+/**
+ * Draws the first [progress] of a plot, with a dot where the pen is until it is whole. [pointOf]
+ * gives the point for a value of the parameter in polar and parametric graphs.
+ */
+fun DrawScope.drawPlot(vp: Viewport, p: Plot, w: ViewWindow, lineWidth: Float, progress: Float = 1f, pointOf: (Plot, Double) -> Pair<Double, Double>) {
+    if (progress <= 0f) return
+    val path = Path()
+    var penDown = false
+    var lastX = 0f
+    var lastY = 0f
+    val limit = size.height * 4
+    fun add(px: Float, py: Float) {
+        if (!px.isFinite() || !py.isFinite()) {
+            penDown = false
+            return
+        }
+        val jump = penDown && (abs(py - lastY) > size.height * 1.5f && (abs(px - lastX) < 4f))
+        val cx = px.coerceIn(-limit, size.width + limit)
+        val cy = py.coerceIn(-limit, size.height + limit)
+        if (!penDown || jump) path.moveTo(cx, cy) else path.lineTo(cx, cy)
+        penDown = true
+        lastX = px
+        lastY = py
+    }
+    when (p.fn.type) {
+        GraphType.Y -> {
+            var px = 0f
+            while (px <= size.width * progress) {
+                val y = p.f.eval(vp.wx(px))
+                if (y.isFinite()) add(px, vp.sy(y)) else penDown = false
+                px += 1.5f
+            }
+        }
+        GraphType.X -> {
+            var py = 0f
+            while (py <= size.height * progress) {
+                val x = p.f.eval(vp.wy(py))
+                if (x.isFinite()) {
+                    val sx = vp.sx(x)
+                    if (penDown && abs(sx - lastX) > size.width * 1.5f) penDown = false
+                    if (!penDown) path.moveTo(sx.coerceIn(-limit, size.width + limit), py) else path.lineTo(sx.coerceIn(-limit, size.width + limit), py)
+                    penDown = true
+                    lastX = sx
+                    lastY = py
+                } else penDown = false
+                py += 1.5f
+            }
+        }
+        GraphType.R, GraphType.PARAM -> {
+            val steps = ((w.tmax - w.tmin) / w.tstep).toInt().coerceIn(1, 20_000)
+            for (i in 0..(steps * progress).toInt()) {
+                val t = w.tmin + (w.tmax - w.tmin) * i / steps
+                val (x, y) = pointOf(p, t)
+                if (x.isFinite() && y.isFinite()) {
+                    val sx = vp.sx(x)
+                    val sy = vp.sy(y)
+                    val cx = sx.coerceIn(-limit, size.width + limit)
+                    val cy = sy.coerceIn(-limit, size.height + limit)
+                    if (!penDown) path.moveTo(cx, cy) else path.lineTo(cx, cy)
+                    penDown = true
+                    lastX = sx
+                    lastY = sy
+                } else penDown = false
+            }
+        }
+    }
+    drawPath(path, p.color, style = Stroke(lineWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    if (progress < 1f && penDown) drawCircle(p.color, lineWidth * 2.2f, Offset(lastX, lastY))
 }

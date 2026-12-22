@@ -1,188 +1,197 @@
 package com.l0gic0l.casiocalc.ui.recursion
 
-import com.l0gic0l.casiocalc.ui.components.appBarInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.TableRows
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.math.CalcException
-import com.l0gic0l.casiocalc.math.Calculator
 import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.editor.TokenNode
 import com.l0gic0l.casiocalc.math.editor.Tokens
+import com.l0gic0l.casiocalc.math.format.Formatter
+import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Value
-import com.l0gic0l.casiocalc.math.parse.Expr
+import com.l0gic0l.casiocalc.math.numeric.Sequence
+import com.l0gic0l.casiocalc.math.numeric.Sequences
+import com.l0gic0l.casiocalc.math.numeric.Terms
 import com.l0gic0l.casiocalc.math.parse.Parser
 import com.l0gic0l.casiocalc.ui.CalcViewModel
-import com.l0gic0l.casiocalc.ui.components.EditorPanel
-import com.l0gic0l.casiocalc.ui.components.NumberFieldsDialog
 import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
 import com.l0gic0l.casiocalc.ui.adaptive.rememberEditSession
+import com.l0gic0l.casiocalc.ui.calculus.ErrorCard
+import com.l0gic0l.casiocalc.ui.components.EditorPanel
+import com.l0gic0l.casiocalc.ui.components.NumberFieldsDialog
+import com.l0gic0l.casiocalc.ui.expressive.RollingText
+import com.l0gic0l.casiocalc.ui.expressive.SectionTitle
+import com.l0gic0l.casiocalc.ui.expressive.arriving
+import com.l0gic0l.casiocalc.ui.expressive.stackShape
+import com.l0gic0l.casiocalc.ui.form.FitMath
+import com.l0gic0l.casiocalc.ui.form.FormAnswer
+import com.l0gic0l.casiocalc.ui.form.FormResult
+import com.l0gic0l.casiocalc.ui.form.Line
+import com.l0gic0l.casiocalc.ui.form.ValueRow
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.math.spokenAs
+import com.l0gic0l.casiocalc.ui.tools.Cascade
+import com.l0gic0l.casiocalc.ui.tools.ChoiceCard
+import com.l0gic0l.casiocalc.ui.tools.Curve
+import com.l0gic0l.casiocalc.ui.tools.InView
+import com.l0gic0l.casiocalc.ui.tools.MainButton
+import com.l0gic0l.casiocalc.ui.tools.SideButton
+import com.l0gic0l.casiocalc.ui.tools.ToolChart
+import com.l0gic0l.casiocalc.ui.tools.ToolPage
+import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
+import com.l0gic0l.casiocalc.ui.tools.rememberTap
+import kotlin.math.abs
 
-/** One sequence: explicit aₙ = f(n) or recursive aₙ₊₁ = f(n, aₙ, bₙ) with a start value. */
-private data class Sequence(val recursive: Boolean, val expr: MathRow, val first: MathRow)
+/** What can be typed in for a sequence: its rule and its first term. The keys are where they are saved. */
+private enum class Field(val key: String) { A_RULE("rec.a"), A_FIRST("rec.a0"), B_RULE("rec.b"), B_FIRST("rec.b0") }
 
-private enum class Field { A_EXPR, A_FIRST, B_EXPR, B_FIRST }
+private const val PAGE = 25
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Tables and a chart of one or two sequences, which may be given by a rule for n or for the next term. */
 @Composable
 fun RecursionScreen(vm: CalcViewModel, onBack: () -> Unit) {
-    var a by remember { mutableStateOf(Sequence(true, MathRow(), MathRow())) }
-    var b by remember { mutableStateOf(Sequence(true, MathRow(), MathRow())) }
-    var start by remember { mutableIntStateOf(1) }
-    var end by remember { mutableIntStateOf(10) }
     val session = rememberEditSession<Field>()
     val editing = session.current
     var rangeDialog by remember { mutableStateOf(false) }
-    var table by remember { mutableStateOf<List<Triple<Int, Value?, Value?>>?>(null) }
+    var table by remember { mutableStateOf<List<Terms>?>(null) }
+    // What is wrong with the line being typed, and with the table that was asked for.
     var error by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf<String?>(null) }
     val formatter = vm.formatter()
+    val tap = rememberTap()
 
-    val input = remember(session.opened) {
-        InputState(
-            when (session.shown) {
-                Field.A_EXPR -> a.expr
-                Field.A_FIRST -> a.first
-                Field.B_EXPR -> b.expr
-                Field.B_FIRST -> b.first
-                null -> MathRow()
-            },
-        )
+    fun row(f: Field) = vm.formRows[f.key] ?: MathRow()
+    fun recursive(name: String) = vm.formChoices["rec.$name.kind"] != 0
+    fun sequence(name: String, rule: Field, first: Field) = Sequence(recursive(name), row(rule), row(first))
+    val a = sequence("a", Field.A_RULE, Field.A_FIRST)
+    val b = sequence("b", Field.B_RULE, Field.B_FIRST)
+    val start = vm.formChoices["rec.from"] ?: 1
+    val end = (vm.formChoices["rec.to"] ?: 10).coerceIn(start, start + 199)
+
+    val input = remember(session.opened) { InputState(session.shown?.let(::row) ?: MathRow()) }
+
+    fun changed() {
+        table = null
+        failed = null
+        vm.scheduleSave()
     }
 
     fun commit() {
-        val row = input.row.copy()
-        if (!row.isEmpty) {
+        val field = session.current ?: return
+        val typed = input.row.copy()
+        if (!typed.isEmpty) {
             try {
-                Parser.parse(row)
+                Parser.parse(typed)
             } catch (e: CalcException) {
                 error = e.kind.message
                 return
             }
         }
-        when (session.current) {
-            Field.A_EXPR -> a = a.copy(expr = row)
-            Field.A_FIRST -> a = a.copy(first = row)
-            Field.B_EXPR -> b = b.copy(expr = row)
-            Field.B_FIRST -> b = b.copy(first = row)
-            null -> {}
-        }
+        vm.formRows[field.key] = typed
         error = null
-        session.close()
-        table = null
+        changed()
+        // A rule for the next term needs one to start from.
+        when {
+            field == Field.A_RULE && a.recursive && !typed.isEmpty -> session.open(Field.A_FIRST)
+            field == Field.B_RULE && b.recursive && !typed.isEmpty -> session.open(Field.B_FIRST)
+            else -> session.close()
+        }
     }
 
     fun compute() {
+        tap()
+        session.close()
+        table = null
+        failed = null
+        if (a.rule.isEmpty && b.rule.isEmpty) {
+            failed = "Enter aₙ or bₙ first"
+            return
+        }
         try {
-            val exprA = if (a.expr.isEmpty) null else Parser.parse(a.expr)
-            val exprB = if (b.expr.isEmpty) null else Parser.parse(b.expr)
-            if (exprA == null && exprB == null) {
-                error = "Enter aₙ or bₙ first"
-                return
-            }
-            val all = listOfNotNull(exprA, exprB).fold<Expr, Expr>(Expr.Num(com.l0gic0l.casiocalc.math.num.Real.ZERO)) { acc, e -> Expr.Binary("+", acc, e) }
-            val ev = Calculator.evaluator(all, vm.memory, vm.settings)
-            fun firstValue(row: MathRow): Value? = if (row.isEmpty) null else ev.eval(Parser.parse(row))
-            var an: Value? = if (a.recursive) firstValue(a.first) ?: Value.of(0) else null
-            var bn: Value? = if (b.recursive) firstValue(b.first) ?: Value.of(0) else null
-            val rows = ArrayList<Triple<Int, Value?, Value?>>()
-            for (n in start..end) {
-                val nv = Value.of(n.toLong())
-                fun explicit(e: Expr?, an: Value?, bn: Value?) = e?.let {
-                    ev.withLocal("seqN", nv) { ev.withLocal("seqA", an ?: Value.of(0)) { ev.withLocal("seqB", bn ?: Value.of(0)) { ev.eval(it) } } }
-                }
-                val curA = if (exprA == null) null else if (a.recursive) an else explicit(exprA, null, null)
-                val curB = if (exprB == null) null else if (b.recursive) bn else explicit(exprB, curA, null)
-                rows += Triple(n, curA, curB)
-                // Advance the recursive sequences to n + 1.
-                val nextA = if (exprA != null && a.recursive) explicit(exprA, curA, curB) else null
-                val nextB = if (exprB != null && b.recursive) explicit(exprB, curA, curB) else null
-                an = nextA
-                bn = nextB
-            }
-            table = rows
-            error = null
+            table = Sequences.table(a, b, start..end, vm.memory, vm.settings)
         } catch (e: Exception) {
-            error = CalcViewModel.errorMessage(e)
-            table = null
+            failed = CalcViewModel.errorMessage(e)
         }
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                windowInsets = appBarInsets,
-                title = { Text("Recursion") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-            )
-        },
-    ) { padding ->
+    ToolScaffold("Recursion", onBack, typing = editing != null) { m ->
         EditorLayout(
             editing = editing != null,
-            modifier = Modifier.padding(padding),
-            content = { m ->
-                Column(m.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SequenceCard("a", a, editing, onType = { a = a.copy(recursive = it); table = null }, onEdit = { session.open(it) }, exprField = Field.A_EXPR, firstField = Field.A_FIRST, start = start)
-                    SequenceCard("b", b, editing, onType = { b = b.copy(recursive = it); table = null }, onEdit = { session.open(it) }, exprField = Field.B_EXPR, firstField = Field.B_FIRST, start = start)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(onClick = { rangeDialog = true }, label = { Text("n = $start … $end") })
-                        Button(onClick = ::compute) { Text("Table") }
+            modifier = m,
+            content = { cm ->
+                ToolPage(cm) {
+                    Cascade {
+                        SequenceCards("a", a, editing, Field.A_RULE, Field.A_FIRST, start, onKind = { vm.formChoices["rec.a.kind"] = it; session.close(); changed() }) { session.open(it); error = null }
+                        SequenceCards("b", b, editing, Field.B_RULE, Field.B_FIRST, start, onKind = { vm.formChoices["rec.b.kind"] = it; session.close(); changed() }) { session.open(it); error = null }
+                        ValueRow(
+                            "n", null, 0, 1, selected = false, spoken = "Range of n: $start to $end", hint = "first and last term",
+                            other = { RollingText("$start … $end", style = MaterialTheme.typography.titleLarge) },
+                        ) { session.close(); rangeDialog = true }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MainButton("Table", Icons.Default.TableRows, Modifier.weight(1f), onClick = ::compute)
+                            SideButton("Clear") {
+                                session.close()
+                                Field.entries.forEach { vm.formRows.remove(it.key) }
+                                changed()
+                            }
+                        }
+                        failed?.let { ErrorCard(it) }
+                        table?.let { terms ->
+                            key(terms) {
+                                Cascade {
+                                    InView(terms) { SequenceChart(terms) }
+                                    Sums(terms, formatter)
+                                    TermRows(terms, formatter)
+                                }
+                            }
+                        }
                     }
-                    if (editing == null && error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
-                    table?.let { rows -> RecursionTable(rows, formatter, a.expr.isEmpty.not(), b.expr.isEmpty.not()) }
                 }
             },
-            editor = { shape, m ->
+            editor = { shape, em ->
                 session.shown?.let { field ->
-                    Column(m) {
-                        Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(Tokens.SEQ_N, Tokens.SEQ_A, Tokens.SEQ_B).forEach { tok ->
-                                AssistChip(onClick = { input.edit { insert(tok) } }, label = { MathView(MathRow(listOf(com.l0gic0l.casiocalc.math.editor.TokenNode(tok))), fontSize = 16.sp) })
+                    Column(em) {
+                        // The keys of the mode: n and the current terms.
+                        Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (tok in listOf(Tokens.SEQ_N, Tokens.SEQ_A, Tokens.SEQ_B)) {
+                                val symbol = MathRow(listOf(TokenNode(tok)))
+                                FilledTonalButton(onClick = { tap(); input.edit { insert(tok) } }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).semantics { contentDescription = RowText.linear(symbol) }) {
+                                    MathView(symbol, fontSize = 18.sp)
+                                }
                             }
                         }
                         val title = when (field) {
-                            Field.A_EXPR -> if (a.recursive) "aₙ₊₁ =" else "aₙ ="
-                            Field.B_EXPR -> if (b.recursive) "bₙ₊₁ =" else "bₙ ="
+                            Field.A_RULE -> if (a.recursive) "aₙ₊₁ =" else "aₙ ="
+                            Field.B_RULE -> if (b.recursive) "bₙ₊₁ =" else "bₙ ="
                             Field.A_FIRST -> "a at n = $start"
                             Field.B_FIRST -> "b at n = $start"
                         }
@@ -196,67 +205,108 @@ fun RecursionScreen(vm: CalcViewModel, onBack: () -> Unit) {
         )
     }
     if (rangeDialog) {
-        NumberFieldsDialog("Range of n", listOf("Start", "End"), listOf(start.toDouble(), end.toDouble()), onDismiss = { rangeDialog = false }) { v ->
-            val s = v[0].toInt()
-            val e = v[1].toInt()
-            if (e >= s && e - s <= 199) {
-                start = s; end = e; table = null
+        NumberFieldsDialog(
+            "Range of n", listOf("Start", "End"), listOf(start.toDouble(), end.toDouble()), onDismiss = { rangeDialog = false }, perRow = 2,
+            problem = { (from, to) ->
+                when {
+                    from % 1.0 != 0.0 || to % 1.0 != 0.0 || abs(from) > 1e6 -> "Both must be whole numbers, up to a million."
+                    to < from -> "The end must not come before the start."
+                    to - from > 199 -> "That is more than 200 terms."
+                    else -> null
+                }
+            },
+        ) { (from, to) ->
+            vm.formChoices["rec.from"] = from.toInt()
+            vm.formChoices["rec.to"] = to.toInt()
+            changed()
+        }
+    }
+}
+
+/** How a sequence is given, its rule and, where that is for the next term, the first one. */
+@Composable
+private fun SequenceCards(name: String, s: Sequence, editing: Field?, rule: Field, first: Field, start: Int, onKind: (Int) -> Unit, onEdit: (Field) -> Unit) {
+    val count = if (s.recursive) 3 else 2
+    fun spoken(row: MathRow) = if (row.isEmpty) "empty" else RowText.linear(row)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Sequence $name")
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            ChoiceCard(null, listOf("${name}ₙ = f(n)", "${name}ₙ₊₁ = f(${name}ₙ)"), if (s.recursive) 1 else 0, shape = stackShape(0, count), onSelect = onKind)
+            val label = if (s.recursive) "${name}ₙ₊₁" else "${name}ₙ"
+            ValueRow(label, s.rule, 1, count, editing == rule, "$label: ${spoken(s.rule)}", if (s.recursive) "the next term" else "every term") { onEdit(rule) }
+            if (s.recursive) {
+                val at = "${name} at n = $start"
+                ValueRow(at, s.first, 2, count, editing == first, "$at: ${spoken(s.first)}", "0 when left empty") { onEdit(first) }
             }
         }
     }
 }
 
+private fun Value?.number(): Float = (this as? Value.Num)?.z?.takeIf { it.isReal }?.re?.toDouble()?.toFloat() ?: Float.NaN
+
+/** The terms as points over n. */
 @Composable
-private fun SequenceCard(
-    name: String,
-    seq: Sequence,
-    editing: Field?,
-    onType: (Boolean) -> Unit,
-    onEdit: (Field) -> Unit,
-    exprField: Field,
-    firstField: Field,
-    start: Int,
-) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(selected = !seq.recursive, onClick = { onType(false) }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("${name}ₙ = f(n)") }
-                SegmentedButton(selected = seq.recursive, onClick = { onType(true) }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("${name}ₙ₊₁ = f(${name}ₙ)") }
-            }
-            EditableLine(if (seq.recursive) "${name}ₙ₊₁ =" else "${name}ₙ =", seq.expr, editing == exprField) { onEdit(exprField) }
-            if (seq.recursive) EditableLine("${name} at n=$start:", seq.first, editing == firstField) { onEdit(firstField) }
-        }
-    }
+private fun SequenceChart(terms: List<Terms>) {
+    if (terms.size < 2) return
+    val scheme = MaterialTheme.colorScheme
+    val curves = remember(terms) {
+        // A step of room at either end, so the first and the last point are seen whole.
+        fun line(term: (Terms) -> Value?) = (listOf(Float.NaN) + terms.map { term(it).number() } + Float.NaN).toFloatArray()
+        listOf(line { it.a }, line { it.b })
+    }.mapIndexedNotNull { i, v -> if (v.any { it.isFinite() }) Curve(if (i == 0) "aₙ" else "bₙ", v, if (i == 0) scheme.primary else scheme.tertiary, 2.dp, points = true) else null }
+    val seen = curves.flatMap { c -> c.values.filter { it.isFinite() } }
+    if (seen.isEmpty()) return
+    // Zero is in sight unless all terms are far from it.
+    var low = seen.min().toDouble()
+    var high = seen.max().toDouble()
+    if (low > 0 && low < high * 0.6) low = 0.0
+    if (high < 0 && high > low * 0.6) high = 0.0
+    val margin = (high - low).takeIf { it > 0 }?.times(0.09) ?: 1.0
+    ToolChart(
+        curves, terms.first().n - 1.0, terms.last().n + 1.0, low - margin, high + margin,
+        "Chart of the terms from n = ${terms.first().n} to ${terms.last().n}", xStep = 1.0, caption = if (curves.size == 1) "${curves[0].name} over n" else "over n",
+    )
 }
 
+/** What the terms add up to. */
 @Composable
-private fun EditableLine(label: String, row: MathRow, active: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(96.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            if (row.isEmpty) Text("tap to enter", color = MaterialTheme.colorScheme.outline) else MathView(row, fontSize = 20.sp)
-        }
-    }
+private fun Sums(terms: List<Terms>, formatter: Formatter) {
+    val from = terms.first().n
+    val to = terms.last().n
+    fun tile(name: String, values: List<Value?>) = if (values.all { it == null }) null else Sequences.sum(values)?.let { Line.Item("Σ$name", it, "sum for n = $from … $to") }
+    val items = remember(terms) { listOfNotNull(tile("aₙ", terms.map { it.a }), tile("bₙ", terms.map { it.b })) }
+    if (items.isNotEmpty()) FormAnswer(FormResult(listOf(Line.Tiles(items))), formatter, decimal = false)
 }
 
+/** n and its terms, a page at a time as there can be 200. */
 @Composable
-private fun RecursionTable(rows: List<Triple<Int, Value?, Value?>>, formatter: com.l0gic0l.casiocalc.math.format.Formatter, showA: Boolean, showB: Boolean) {
-    Column {
-        Row(Modifier.padding(vertical = 4.dp)) {
-            Text("n", style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(56.dp))
-            if (showA) MathView(MathRow(listOf(com.l0gic0l.casiocalc.math.editor.TokenNode(Tokens.SEQ_A))), fontSize = 16.sp, modifier = Modifier.width(150.dp))
-            if (showB) MathView(MathRow(listOf(com.l0gic0l.casiocalc.math.editor.TokenNode(Tokens.SEQ_B))), fontSize = 16.sp)
+private fun TermRows(terms: List<Terms>, formatter: Formatter) {
+    val scheme = MaterialTheme.colorScheme
+    var shown by remember(terms) { mutableIntStateOf(PAGE) }
+    val rows = terms.take(shown)
+    val showA = terms.any { it.a != null }
+    val showB = terms.any { it.b != null }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+            val heading = MaterialTheme.typography.titleSmall.copy(color = scheme.primary, fontWeight = FontWeight.Bold)
+            Text("n", style = heading, modifier = Modifier.width(56.dp))
+            if (showA) Text("aₙ", style = heading, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            if (showB) Text("bₙ", style = heading, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         }
-        HorizontalDivider()
-        for ((n, av, bv) in rows) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
-                Text("$n", modifier = Modifier.width(56.dp), color = MaterialTheme.colorScheme.primary)
-                if (showA) Row(Modifier.width(150.dp).horizontalScroll(rememberScrollState())) { av?.let { MathView(formatter.format(it), fontSize = 18.sp) } }
-                if (showB) Row(Modifier.horizontalScroll(rememberScrollState())) { bv?.let { MathView(formatter.format(it), fontSize = 18.sp) } }
+        rows.forEachIndexed { i, t ->
+            val a = t.a?.let { formatter.format(it) }
+            val b = t.b?.let { formatter.format(it) }
+            Surface(shape = stackShape(i, rows.size), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth().arriving(i).semantics(mergeDescendants = true) {}) {
+                Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${t.n}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onSurfaceVariant, modifier = Modifier.width(56.dp))
+                    for (value in listOf(a.takeIf { showA }, b.takeIf { showB })) {
+                        if (value != null) FitMath(value, 20.sp, Modifier.weight(1f).padding(start = 8.dp).spokenAs(value))
+                    }
+                }
             }
+        }
+        if (shown < terms.size) {
+            SideButton("Show more", Modifier.fillMaxWidth().padding(top = 6.dp), Icons.Default.ExpandMore) { shown += PAGE }
         }
     }
 }

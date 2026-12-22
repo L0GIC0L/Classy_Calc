@@ -9,27 +9,24 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -39,12 +36,13 @@ import androidx.compose.material.icons.filled.Input
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -52,22 +50,31 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.l0gic0l.casiocalc.data.AnswerMotion
 import com.l0gic0l.casiocalc.data.HistoryEntry
+import com.l0gic0l.casiocalc.data.HistoryTap
+import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.editor.Node
+import com.l0gic0l.casiocalc.math.editor.TokenNode
+import com.l0gic0l.casiocalc.math.editor.Tokens
+import com.l0gic0l.casiocalc.math.format.Celebration
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.ui.CalcViewModel
@@ -76,19 +83,15 @@ import com.l0gic0l.casiocalc.ui.adaptive.Fold
 import com.l0gic0l.casiocalc.ui.adaptive.currentFold
 import com.l0gic0l.casiocalc.ui.components.CalcKeypad
 import com.l0gic0l.casiocalc.ui.components.StatusLine
+import com.l0gic0l.casiocalc.ui.effects.Confetti
 import com.l0gic0l.casiocalc.ui.effects.ParticleField
 import com.l0gic0l.casiocalc.ui.effects.rememberParticleState
-import com.l0gic0l.casiocalc.math.editor.MathRow
-import com.l0gic0l.casiocalc.math.editor.Node
-import com.l0gic0l.casiocalc.math.editor.TokenNode
-import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.ui.math.MathInputField
 import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.math.ScrollingMath
 import com.l0gic0l.casiocalc.ui.math.defaultMathColors
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.TextUnit
+import com.l0gic0l.casiocalc.ui.motion.reveal
+import com.l0gic0l.casiocalc.ui.theme.corner
 import kotlinx.coroutines.launch
 
 @Composable
@@ -118,7 +121,7 @@ fun RunScreen(vm: CalcViewModel, onBack: () -> Unit, onSettings: () -> Unit, fol
 private fun Display(vm: CalcViewModel, onBack: () -> Unit, onSettings: () -> Unit, modifier: Modifier) {
     Surface(
         modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = corner(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column {
@@ -157,6 +160,7 @@ private fun Display(vm: CalcViewModel, onBack: () -> Unit, onSettings: () -> Uni
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
     val listState = rememberLazyListState()
@@ -180,7 +184,12 @@ private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
         // count, which stops growing once the history is full.
         val newest = history.lastOrNull()?.id
         var seen by remember { mutableStateOf(newest) }
+        var confetti by remember { mutableStateOf<Long?>(null) }
+        // How far the line had been typed when that answer came: it is news until something more is typed.
+        var answeredAt by remember { mutableIntStateOf(-1) }
         LaunchedEffect(newest) {
+            if (newest != null && newest != seen) answeredAt = vm.runInput.revision
+            if (newest != null && newest != seen && vm.prefs.celebrate) confetti = newest.takeIf { Celebration.of(history.last().value) != null }
             if (newest != null && newest != seen && vm.prefs.showResultParticles) {
                 // Roughly where the newest answer lands: just above the input line, at the right.
                 particles.burst(width * 0.8f, (height - (if (compact) 66f else 110f) * density).coerceAtLeast(height * 0.3f), 28, density)
@@ -190,17 +199,23 @@ private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, reverseLayout = true) {
             item(key = "input") {
                 Column(Modifier.fillMaxWidth().heightIn(min = if (compact) 48.dp else 72.dp).padding(horizontal = 16.dp, vertical = if (compact) 2.dp else 8.dp)) {
-                    MathInputField(vm.runInput, Modifier.fillMaxWidth(), fontSize = (if (compact) 24f else 30f * scale).sp)
+                    val news = when {
+                        vm.computing -> null
+                        vm.runError != null -> vm.runError
+                        vm.runInput.revision == answeredAt -> history.lastOrNull()?.let { it.spoken(formatter.answer(it)) }
+                        else -> null
+                    }
+                    MathInputField(vm.runInput, Modifier.fillMaxWidth(), fontSize = (if (compact) 24f else 30f * scale).sp, news = news)
                     LivePreview(vm, formatter, (if (compact) 16f else 20f * scale).sp, Modifier.align(Alignment.End))
                     AnimatedVisibility(vm.computing, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            LoadingIndicator(Modifier.size(32.dp))
                             Text("  Calculating…  AC to stop", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     val error = vm.runError
                     AnimatedVisibility(error != null && !vm.computing, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically(), modifier = Modifier.align(Alignment.End)) {
-                        Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.errorContainer) {
+                        Surface(shape = corner(10.dp), color = MaterialTheme.colorScheme.errorContainer) {
                             Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.ErrorOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Text(error ?: "", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 6.dp))
@@ -210,7 +225,7 @@ private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
                 }
             }
             items(history.asReversed(), key = { it.id }) { entry ->
-                HistoryItem(entry, formatter, vm, compact, scale, maxWidth * 0.6f, Modifier.animateItem())
+                HistoryItem(entry, formatter, vm, compact, scale, maxWidth * 0.6f, newest = entry.id == newest, Modifier.animateItem(placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()))
             }
         }
         ParticleField(
@@ -220,6 +235,7 @@ private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
             count = 0,
             running = vm.prefs.showResultParticles,
         )
+        Confetti(confetti, Modifier.fillMaxSize())
     }
 }
 
@@ -247,6 +263,12 @@ private fun LivePreview(vm: CalcViewModel, formatter: Formatter, fontSize: TextU
     }
 }
 
+/** The answer in the form [entry] is switched to. */
+private fun Formatter.answer(entry: HistoryEntry) = format(entry.value, if (entry.decimal) Formatter.Style.DECIMAL else entry.style)
+
+/** The calculation as TalkBack reads it, as 1+2 = 3. */
+private fun HistoryEntry.spoken(answer: MathRow) = RowText.linear(input) + " = " + RowText.linear(answer)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryItem(
@@ -257,6 +279,7 @@ private fun HistoryItem(
     scale: Float,
     /** In a one-line row the answer gets at most this much, so the input always shows too. */
     answerMaxWidth: Dp,
+    newest: Boolean,
     modifier: Modifier,
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -265,29 +288,28 @@ private fun HistoryItem(
     fun copy(text: String) {
         scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Classy Calc", text))) }
     }
-    val result = remember(entry, entry.decimal, formatter) {
-        val style = if (entry.decimal) Formatter.Style.DECIMAL else entry.style
-        formatter.format(entry.value, style)
-    }
+    val result = remember(entry, entry.decimal, formatter) { formatter.answer(entry) }
     val scheme = MaterialTheme.colorScheme
     val muted = defaultMathColors().copy(normal = scheme.onSurfaceVariant, operator = scheme.onSurfaceVariant)
-    // A new answer grows into place.
-    val appear = remember { Animatable(if (entry.fresh && !vm.prefs.reduceMotion) 0f else 1f) }
-    LaunchedEffect(entry) {
-        entry.fresh = false
-        appear.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
-    }
+    // A new answer arrives the way Settings says; one that was already here stays put.
+    val fresh = remember { entry.fresh }
+    LaunchedEffect(entry) { entry.fresh = false }
+    val why = remember(entry, newest, vm.prefs.celebrate) { if (newest && vm.prefs.celebrate) Celebration.of(entry.value) else null }
     Box(modifier) {
         val click = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = { vm.loadIntoInput(entry.input) }, onLongClick = { menu = true })
-        val answer = Modifier.graphicsLayer {
-            val p = appear.value
-            alpha = p.coerceIn(0f, 1f)
-            scaleX = 0.85f + 0.15f * p
-            scaleY = 0.85f + 0.15f * p
-            transformOrigin = TransformOrigin(1f, 0.5f)
-        }
+            .combinedClickable(
+                onClick = {
+                    when (vm.prefs.historyTap) {
+                        HistoryTap.EDIT -> vm.loadIntoInput(entry.input)
+                        HistoryTap.INSERT -> vm.insertIntoInput(result)
+                        HistoryTap.COPY -> copy(RowText.linear(result))
+                    }
+                },
+                onLongClick = { menu = true },
+            )
+            .semantics { contentDescription = listOfNotNull(entry.spoken(result), why).joinToString(". ") }
+        val answer = Modifier.reveal(vm.prefs.answerMotion, fresh)
         if (compact) {
             Row(click.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { ScrollingMath(entry.input, fontSize = 16.sp, colors = muted) }
@@ -296,8 +318,9 @@ private fun HistoryItem(
         } else {
             Column(click.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ScrollingMath(entry.input, fontSize = (19f * scale).sp, colors = muted)
-                Box(Modifier.fillMaxWidth().then(answer), contentAlignment = Alignment.CenterEnd) {
-                    ScrollingMath(result, fontSize = (28f * scale).sp, reverse = true)
+                Box(answer.align(Alignment.End)) { ScrollingMath(result, fontSize = (28f * scale).sp, reverse = true) }
+                if (why != null) {
+                    Text(why, style = MaterialTheme.typography.labelMedium, color = scheme.tertiary, modifier = Modifier.reveal(AnswerMotion.RISE, fresh).align(Alignment.End))
                 }
             }
         }
@@ -314,7 +337,7 @@ private fun HistoryItem(
                 })
             }
             MenuItem("Edit", Icons.Default.Edit) { vm.loadIntoInput(entry.input) }
-            MenuItem("Insert result", Icons.Default.Input) { vm.insertIntoInput(result) }
+            MenuItem("Insert result", Icons.AutoMirrored.Filled.Input) { vm.insertIntoInput(result) }
             MenuItem("Copy input", Icons.Default.ContentCopy) { copy(RowText.linear(entry.input)) }
             MenuItem("Copy result", Icons.Default.ContentCopy) { copy(RowText.linear(result)) }
             MenuItem(if (entry.decimal) "Show exact" else "Show decimal", Icons.Default.SwapHoriz) { entry.decimal = !entry.decimal }

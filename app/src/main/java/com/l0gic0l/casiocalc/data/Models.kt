@@ -11,6 +11,17 @@ import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * How everything is stored. Fields still at their default are left out, and a value this version does
+ * not know, such as a choice added by a newer one, falls back to the default instead of failing.
+ */
+val StateJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = false
+    coerceInputValues = true
+}
 
 enum class GraphType(val label: String, val variable: String) {
     Y("Y=", "X"), R("r=", "θ"), PARAM("Parm", "T"), X("X=", "Y"),
@@ -64,9 +75,13 @@ enum class KeySpacing(val label: String, val dp: Float) { TIGHT("Tight", 3f), NO
 /** Height of the keypad relative to the default. */
 enum class KeypadSize(val label: String, val factor: Float) { COMPACT("Compact", 0.86f), NORMAL("Normal", 1f), TALL("Tall", 1.12f) }
 
-/** Theme colour when wallpaper colours are off: the default blue palette turned round the colour wheel. */
+/**
+ * Theme colour when wallpaper colours are off: the default blue palette turned round the colour
+ * wheel. [CUSTOM] turns it by [UiPrefs.customHue] instead.
+ */
 enum class AccentColor(val label: String, val hueShift: Float) {
     BLUE("Blue", 0f), TEAL("Teal", -48f), GREEN("Green", -92f), ORANGE("Orange", 168f), ROSE("Rose", 118f), PURPLE("Purple", 50f),
+    CYAN("Cyan", -28f), LIME("Lime", -130f), AMBER("Amber", -176f), RED("Red", 138f), PINK("Pink", 92f), CUSTOM("Custom", 0f),
 }
 
 /** The screen the app opens on. */
@@ -109,10 +124,65 @@ data class UiPrefs(
     val startScreen: StartScreen = StartScreen.MENU,
     /** Show the value of a simple calculation under the Run-Matrix input while typing. */
     val livePreview: Boolean = true,
+    /** Ids of the sub-apps taken off the main menu; see the registry in ui/menu/SubApps.kt. */
+    val hiddenApps: Set<String> = emptySet(),
+
+    // Look
+    /** Degrees the default palette is turned by when [accent] is CUSTOM. */
+    val customHue: Float = 0f,
+    val palette: PaletteStyle = PaletteStyle.VIBRANT,
+    val contrast: Contrast = Contrast.NORMAL,
+    val corners: Corners = Corners.ROUND,
+    val iconShape: IconShape = IconShape.MIXED,
+    val mathFont: MathFont = MathFont.SANS,
+    val digitGroups: DigitGroups = DigitGroups.OFF,
+
+    // Motion
+    val motion: MotionStyle = MotionStyle.BOUNCY,
+    val motionSpeed: MotionSpeed = MotionSpeed.NORMAL,
+    val transition: ScreenTransition = ScreenTransition.GROW,
+    val answerMotion: AnswerMotion = AnswerMotion.POP,
+    /** Null in settings saved before there was a choice; [particles] then decides. See [menuBackground]. */
+    val background: MenuBackground? = null,
+    /** Confetti for a few well-known answers, such as 42. */
+    val celebrate: Boolean = true,
+    /** Curves draw themselves from left to right when a graph opens. */
+    val graphDrawIn: Boolean = true,
+
+    // Main menu
+    val menuLayout: MenuLayout = MenuLayout.TILES,
+    /** The small 1-9, A-Z on each tile, as on the calculator. */
+    val menuNumbers: Boolean = true,
+    /** Each section of the menu in a colour of its own. */
+    val sectionColours: Boolean = true,
+    /** Sub-apps pinned to the top of the menu, in the order they were pinned. */
+    val favourites: List<String> = emptyList(),
+    /** Id of the sub-app to open on; read it through [startId]. */
+    val startApp: String = "",
+
+    // Keypad
+    val keyPress: KeyPress = KeyPress.MORPH,
+    val keyColours: KeyColours = KeyColours.TONAL,
+    val hapticStrength: HapticStrength = HapticStrength.MEDIUM,
+
+    // Run-Matrix, tools and screen
+    val historyTap: HistoryTap = HistoryTap.EDIT,
+    val historyLimit: Int = 60,
+    /** Significant figures in the toolbox's results. */
+    val toolDigits: Int = 6,
+    val toolUnits: UnitSystem = UnitSystem.METRIC,
+    val screenLock: ScreenLock = ScreenLock.AUTO,
 ) {
     val answerSparkles get() = resultParticles ?: particles
-    val showHomeParticles get() = particles && !reduceMotion
+    val menuBackground get() = background ?: if (particles) MenuBackground.SPARKS else MenuBackground.NONE
+    val showHomeParticles get() = menuBackground == MenuBackground.SPARKS && !reduceMotion
     val showResultParticles get() = answerSparkles && !reduceMotion
+    val accentHue get() = if (accent == AccentColor.CUSTOM) customHue else accent.hueShift
+
+    /** Id of the sub-app to open on, or empty for the main menu. [startScreen] is what 1.0.0 stored. */
+    val startId get() = startApp.ifEmpty { if (startScreen == StartScreen.RUN) "run" else "" }
+
+    fun startingOn(id: String) = copy(startApp = id, startScreen = StartScreen.MENU)
 }
 
 /** A finished Run-Matrix calculation. S⇔D flips [decimal]. */
@@ -151,6 +221,29 @@ data class HistoryDto(val input: List<NodeDto>, val value: ValueDto, val style: 
 @Serializable
 data class GraphDto(val type: String, val expr: List<NodeDto>, val expr2: List<NodeDto> = emptyList(), val color: Int, val enabled: Boolean)
 
+/** What was typed into one formula-screen field, and the unit chosen for it ("" means the default). */
+@Serializable
+data class ToolField(val text: String = "", val unit: String = "")
+
+/** The Resistor codes screen: band count and colours (by [com.l0gic0l.casiocalc.math.tools.BandColour] name), SMD code and standard-value inputs. */
+@Serializable
+data class ResistorState(
+    val bands: Int = 4,
+    val colours: List<String> = listOf("YELLOW", "VIOLET", "RED", "GOLD"),
+    val tolerance: String = "GOLD",
+    val smd: String = "472",
+    val target: String = "5k",
+    val series: Int = 24,
+)
+
+/** The IEEE 754 screen: the format (by [com.l0gic0l.casiocalc.math.tools.FloatFormat] name) and what was typed, a decimal or 0x hex. */
+@Serializable
+data class FloatState(val format: String = "SINGLE", val input: String = "0.1")
+
+/** Where the Sun & moon screen computes for; a place typed in or read from the device, Greenwich by default. */
+@Serializable
+data class SunLocation(val lat: Double = 51.4779, val lon: Double = -0.0015, val name: String = "Greenwich")
+
 @Serializable
 data class SavedState(
     val settings: Settings = Settings(),
@@ -177,4 +270,11 @@ data class SavedState(
     val derivOrder: Int = 1,
     val derivAt: List<NodeDto> = emptyList(),
     val derivAtEnabled: Boolean = false,
+    val tools: Map<String, Map<String, ToolField>> = emptyMap(),
+    val resistor: ResistorState = ResistorState(),
+    val ieee754: FloatState = FloatState(),
+    val sunLocation: SunLocation = SunLocation(),
+    val formValues: Map<String, ValueDto> = emptyMap(),
+    val formRows: Map<String, List<NodeDto>> = emptyMap(),
+    val formChoices: Map<String, Int> = emptyMap(),
 )

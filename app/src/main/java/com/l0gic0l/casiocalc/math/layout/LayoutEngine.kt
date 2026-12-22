@@ -14,16 +14,22 @@ import kotlin.math.min
  * Lays out a [MathRow] as natural display: fractions stacked over a bar, radicals drawn around
  * their contents, superscripts raised, brackets stretched to fit. Sizes are fractions of the font
  * size so the result scales with it.
+ *
+ * [groupMark] separates groups of three digits: a space is drawn as a small gap on both sides of the
+ * decimal point, a comma only in the whole part. It is only drawn. The row, the cursor positions and
+ * anything copied stay plain digits.
  */
-class LayoutEngine(private val measure: TextWidth) {
+class LayoutEngine(private val measure: TextWidth, private val groupMark: Char? = null) {
 
-    private companion object {
-        const val ASC = 0.74f        // ink ascent of digits and capitals
-        const val DESC = 0.06f
-        const val DEEP_DESC = 0.22f  // brackets, commas, descenders
-        const val AXIS = 0.28f       // height of the fraction bar / minus sign above the baseline
-        const val SCRIPT = 0.7f
-        val deepGlyphs = "()[]{},;gjpqy|"
+    companion object {
+        /** The empty border around a whole layout. */
+        const val MARGIN = 0.12f
+        private const val ASC = 0.74f        // ink ascent of digits and capitals
+        private const val DESC = 0.06f
+        private const val DEEP_DESC = 0.22f  // brackets, commas, descenders
+        private const val AXIS = 0.28f       // height of the fraction bar / minus sign above the baseline
+        private const val SCRIPT = 0.7f
+        private val deepGlyphs = "()[]{},;gjpqy|"
     }
 
     /** A laid-out box; coordinates are relative to its left edge and baseline (negative y is up). */
@@ -44,7 +50,7 @@ class LayoutEngine(private val measure: TextWidth) {
     fun layout(row: MathRow, size: Float): MathLayout {
         baseSize = size
         val box = layoutRow(row, size)
-        val pad = size * 0.12f
+        val pad = size * MARGIN
         val dx = pad
         val dy = box.ascent + pad
         return MathLayout(
@@ -155,7 +161,11 @@ class LayoutEngine(private val measure: TextWidth) {
             }
         }
 
+        val marks = groupMark?.let { groupStarts(row.nodes, wholePartOnly = it != ' ') }.orEmpty()
         for ((i, node) in row.nodes.withIndex()) {
+            if (i in marks) {
+                if (groupMark == ' ') x += s * 0.16f else addBox(textBox(",", s, Role.NORMAL))
+            }
             stopX[i] = x
             when (node) {
                 is TokenNode -> {
@@ -242,6 +252,27 @@ class LayoutEngine(private val measure: TextWidth) {
             }
         }
         for (i in 0..row.size) out.stops += CursorStop(row, i, stopX[i], 0f, s)
+        return out
+    }
+
+    /** Indices of the digits that start a new group of three, counted from the decimal point both ways. */
+    private fun groupStarts(nodes: List<Node>, wholePartOnly: Boolean): Set<Int> {
+        fun kind(i: Int) = (nodes.getOrNull(i) as? TokenNode)?.tok?.kind
+        val out = HashSet<Int>()
+        var i = 0
+        while (i < nodes.size) {
+            if (kind(i) != TokenKind.DIGIT) {
+                i++
+                continue
+            }
+            val start = i
+            while (kind(i) == TokenKind.DIGIT) i++
+            if (kind(start - 1) == TokenKind.POINT) {
+                if (!wholePartOnly) for (k in start + 3 until i step 3) out += k
+            } else {
+                for (k in i - 3 downTo start + 1 step 3) out += k
+            }
+        }
         return out
     }
 

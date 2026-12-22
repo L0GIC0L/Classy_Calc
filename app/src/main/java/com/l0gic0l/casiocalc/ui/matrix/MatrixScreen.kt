@@ -1,13 +1,19 @@
 package com.l0gic0l.casiocalc.ui.matrix
 
-import com.l0gic0l.casiocalc.ui.components.appBarInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,23 +22,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,86 +44,134 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.eval.MatrixOps
+import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
+import com.l0gic0l.casiocalc.math.numeric.Eigen
 import com.l0gic0l.casiocalc.ui.CalcViewModel
-import com.l0gic0l.casiocalc.ui.components.EditorPanel
-import com.l0gic0l.casiocalc.ui.components.HeaderCell
-import com.l0gic0l.casiocalc.ui.components.Stepper
-import com.l0gic0l.casiocalc.ui.components.ValueCell
 import com.l0gic0l.casiocalc.ui.adaptive.EditSession
 import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
+import com.l0gic0l.casiocalc.ui.components.CellPlace
+import com.l0gic0l.casiocalc.ui.components.EditorPanel
+import com.l0gic0l.casiocalc.ui.components.HeaderCell
+import com.l0gic0l.casiocalc.ui.components.ValueCell
+import com.l0gic0l.casiocalc.ui.components.barRoom
+import com.l0gic0l.casiocalc.ui.expressive.arriving
+import com.l0gic0l.casiocalc.ui.expressive.stackShape
+import com.l0gic0l.casiocalc.ui.form.FormAnswer
+import com.l0gic0l.casiocalc.ui.form.FormResult
+import com.l0gic0l.casiocalc.ui.form.Line
+import com.l0gic0l.casiocalc.ui.form.tiles
 import com.l0gic0l.casiocalc.ui.keypad.InputState
+import com.l0gic0l.casiocalc.ui.theme.corner
+import com.l0gic0l.casiocalc.ui.tools.Cascade
+import com.l0gic0l.casiocalc.ui.tools.StepperCard
+import com.l0gic0l.casiocalc.ui.tools.ToolNote
+import com.l0gic0l.casiocalc.ui.tools.ToolPage
+import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Rows and columns that are shown and worked on; Run-Matrix can make larger matrices. */
+private const val MOST = 10
+
+/** Mat A to Mat Z, and an editor for the one that is tapped. */
 @Composable
 fun MatrixScreen(vm: CalcViewModel, onBack: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf<Char?>(null) }
+    val session = remember(selected) { EditSession<Int>() }
     BackHandler(enabled = selected != null) { selected = null }
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                windowInsets = appBarInsets,
-                title = { Text(selected?.let { "Mat $it" } ?: "Matrix") },
-                navigationIcon = {
-                    IconButton(onClick = { if (selected != null) selected = null else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    val c = selected
-                    if (c != null && vm.memory.getMatrix(c) != null) {
-                        IconButton(onClick = { vm.memory.setMatrix(c, null) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete Mat $c")
-                        }
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        val c = selected
-        if (c == null) {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(96.dp),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(padding),
-            ) {
-                items(('A'..'Z').toList()) { letter ->
-                    val m = vm.memory.getMatrix(letter)
-                    Surface(
-                        onClick = { selected = letter },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (m != null) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.height(72.dp),
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Text("Mat $letter", style = MaterialTheme.typography.titleMedium)
-                            Text(m?.let { "${it.rows}×${it.cols}" } ?: "None", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
+    ToolScaffold(
+        title = selected?.let { "Mat $it" } ?: "Matrix",
+        onBack = { if (selected != null) selected = null else onBack() },
+        typing = session.current != null,
+        actions = {
+            val c = selected
+            if (c != null && vm.memory.getMatrix(c) != null) {
+                IconButton(onClick = { vm.memory.setMatrix(c, null) }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Default.Delete, contentDescription = "Delete Mat $c") }
             }
-        } else {
-            MatrixEditor(vm, c, Modifier.padding(padding))
+        },
+    ) { m ->
+        val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        AnimatedContent(
+            selected, m.fillMaxSize(),
+            transitionSpec = {
+                // The editor comes in from the right and leaves to it.
+                val side = if (targetState != null) 1 else -1
+                (slideInHorizontally(slide) { side * it / 4 } + fadeIn(fade)) togetherWith (slideOutHorizontally(slide) { -side * it / 4 } + fadeOut(fade))
+            },
+            label = "matrix",
+        ) { letter -> if (letter == null) Letters(vm) { selected = it } else MatrixEditor(vm, letter, session) }
+    }
+}
+
+@Composable
+private fun Letters(vm: CalcViewModel, onPick: (Char) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(148.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + barRoom),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        itemsIndexed(('A'..'Z').toList()) { i, letter -> MatrixTile(letter, vm.memory.getMatrix(letter), if (i < 16) Modifier.arriving(i / 2) else Modifier) { onPick(letter) } }
+    }
+}
+
+/** One matrix: its name, its size and a picture of where its numbers are. */
+@Composable
+private fun MatrixTile(letter: Char, m: Value.Mat?, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val round by animateDpAsState(if (pressed) 12.dp else 24.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tile")
+    val container by animateColorAsState(if (m != null) scheme.secondaryContainer else scheme.surfaceContainer, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "tileColour")
+    Surface(
+        onClick = onClick, shape = corner(round.coerceAtLeast(0.dp)), color = container, contentColor = if (m != null) scheme.onSecondaryContainer else scheme.onSurface,
+        interactionSource = interaction, modifier = modifier.height(88.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Mat $letter", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(m?.let { "${it.rows}×${it.cols}" } ?: "None", style = MaterialTheme.typography.bodyMedium, color = if (m != null) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+            }
+            if (m != null) EntriesPicture(m)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** A dot for every entry, large where it is not zero. */
 @Composable
-private fun MatrixEditor(vm: CalcViewModel, letter: Char, modifier: Modifier) {
+private fun EntriesPicture(m: Value.Mat) {
+    val colour = MaterialTheme.colorScheme.onSecondaryContainer
+    Canvas(Modifier.size(44.dp)) {
+        val rows = m.rows.coerceAtMost(MOST)
+        val cols = m.cols.coerceAtMost(MOST)
+        val pitch = size.width / maxOf(rows, cols, 3)
+        val left = (size.width - pitch * cols) / 2
+        val top = (size.height - pitch * rows) / 2
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val zero = m[r, c] == Complex.ZERO
+            drawCircle(colour.copy(alpha = if (zero) 0.4f else 1f), pitch * (if (zero) 0.14f else 0.36f), Offset(left + pitch * (c + 0.5f), top + pitch * (r + 0.5f)))
+        }
+    }
+}
+
+@Composable
+private fun MatrixEditor(vm: CalcViewModel, letter: Char, session: EditSession<Int>) {
     val formatter = vm.formatter()
     val m = vm.memory.getMatrix(letter)
     val rows = m?.rows ?: 2
     val cols = m?.cols ?: 2
-    val session = remember(letter) { EditSession<Int>() }
     var error by remember { mutableStateOf<String?>(null) }
-    val input = remember(letter, session.opened) {
+    val input = remember(session.opened) {
         InputState(session.shown?.let { i -> m?.cells?.getOrNull(i)?.let { formatter.format(Value.Num(it)) } } ?: MathRow())
     }
 
@@ -158,41 +208,20 @@ private fun MatrixEditor(vm: CalcViewModel, letter: Char, modifier: Modifier) {
 
     EditorLayout(
         editing = session.current != null,
-        modifier = modifier,
         content = { contentModifier ->
-            Column(contentModifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Stepper("Rows", rows, 1..10) { resize(it, cols) }
-                    Stepper("Columns", cols, 1..10) { resize(rows, it) }
-                }
-                if (m == null) {
-                    Text("Empty. Set a size or tap a cell to create it.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
-                }
-                Column(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp)) {
-                    Row {
-                        HeaderCell("", 32.dp)
-                        for (j in 0 until cols) HeaderCell("${j + 1}", 96.dp)
+            ToolPage(contentModifier) {
+                Cascade {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        StepperCard("Rows", rows, 1..MOST, { resize(it, cols) }, stackShape(0, 2))
+                        StepperCard("Columns", cols, 1..MOST, { resize(rows, it) }, stackShape(1, 2))
                     }
-                    for (i in 0 until rows) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            HeaderCell("${i + 1}", 32.dp)
-                            for (j in 0 until cols) {
-                                val index = i * cols + j
-                                ValueCell(
-                                    value = Value.Num(m?.cells?.getOrNull(index) ?: Complex.ZERO),
-                                    formatter = formatter,
-                                    selected = session.current == index,
-                                    width = 96.dp,
-                                    description = "Mat $letter row ${i + 1} column ${j + 1}",
-                                    onClick = {
-                                        if (m == null) resize(rows, cols)
-                                        session.open(index)
-                                        error = null
-                                    },
-                                )
-                            }
-                        }
+                    if (m == null) ToolNote("Empty. Set a size or tap a cell to create it.")
+                    Cells(m, letter, rows, cols, formatter, session.current) { index ->
+                        if (m == null) resize(rows, cols)
+                        session.open(index)
+                        error = null
                     }
+                    if (m != null) if (maxOf(m.rows, m.cols) > MOST) ToolNote("Only the first $MOST rows and columns are shown.") else Facts(m, formatter)
                 }
             }
         },
@@ -212,4 +241,74 @@ private fun MatrixEditor(vm: CalcViewModel, letter: Char, modifier: Modifier) {
             }
         },
     )
+}
+
+/** The entries, sharing the width where there are few of them and scrolling sideways where there are many. */
+@Composable
+private fun Cells(m: Value.Mat?, letter: Char, rows: Int, cols: Int, formatter: Formatter, editing: Int?, onEdit: (Int) -> Unit) {
+    val shownRows = rows.coerceAtMost(MOST)
+    val shownCols = cols.coerceAtMost(MOST)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val header = 28.dp
+        val cell = ((maxWidth - header) / shownCols).coerceIn(88.dp, 160.dp)
+        Row {
+            Column {
+                HeaderCell("", header)
+                for (i in 0 until shownRows) HeaderCell("${i + 1}", header, 54.dp)
+            }
+            Column(Modifier.horizontalScroll(rememberScrollState())) {
+                Row { for (j in 0 until shownCols) HeaderCell("${j + 1}", cell) }
+                for (i in 0 until shownRows) {
+                    Row(Modifier.height(54.dp), verticalAlignment = Alignment.CenterVertically) {
+                        for (j in 0 until shownCols) {
+                            val index = i * cols + j
+                            ValueCell(
+                                value = Value.Num(m?.cells?.getOrNull(index) ?: Complex.ZERO),
+                                formatter = formatter,
+                                selected = editing == index,
+                                width = cell,
+                                description = "Mat $letter row ${i + 1} column ${j + 1}",
+                                place = CellPlace(i, j, shownRows, shownCols),
+                                onClick = { onEdit(index) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What follows from the entries: determinant, trace, rank, inverse, eigenvalues and eigenvectors. */
+@Composable
+private fun Facts(m: Value.Mat, formatter: Formatter) {
+    val result = remember(m) { runCatching { FormResult(factsOf(m)) }.getOrElse { FormResult() } }
+    FormAnswer(result, formatter, decimal = false)
+}
+
+private fun subscript(n: Int) = n.toString().map { '₀' + (it - '0') }.joinToString("")
+
+internal fun factsOf(m: Value.Mat): List<Line> = buildList {
+    val rank = Line.Item("Rank", Value.of(MatrixOps.rank(m).toLong()), "independent rows")
+    if (m.rows != m.cols) {
+        add(tiles(rank))
+        return@buildList
+    }
+    val det = MatrixOps.det(m)
+    add(tiles(Line.Item("Determinant", Value.of(det)), Line.Item("Trace", Value.of(MatrixOps.trace(m)), "sum of the diagonal")))
+    add(rank)
+    if (det == Complex.ZERO) add(Line.Text("Inverse", "None", "the determinant is 0")) else add(Line.Item("Inverse", MatrixOps.inverse(m)))
+    if (m.rows == 1) return@buildList
+    val roots = runCatching { Eigen.of(m) }.getOrNull() ?: return@buildList
+    add(Line.Heading(if (roots.size == 1) "Eigenvalue" else "Eigenvalues"))
+    roots.forEachIndexed { i, r ->
+        val sub = if (roots.size == 1) "" else subscript(i + 1)
+        add(Line.Item("λ$sub", Value.Num(r.value), if (r.times == 1) null else "counts ${r.times} times"))
+    }
+    add(Line.Heading("Eigenvectors"))
+    var count = 0
+    val all = roots.sumOf { it.vectors.size }
+    roots.forEachIndexed { i, r ->
+        for (v in r.vectors) add(Line.Item("v" + if (all == 1) "" else subscript(++count), Value.Mat(v.size, 1, v), if (roots.size == 1) null else "of λ${subscript(i + 1)}"))
+    }
 }
