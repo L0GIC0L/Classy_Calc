@@ -8,6 +8,7 @@ import com.l0gic0l.casiocalc.math.tools.product
 import com.l0gic0l.casiocalc.math.tools.relation
 import com.l0gic0l.casiocalc.math.tools.v
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
@@ -235,7 +236,64 @@ private val drag = FormulaSet(
     3,
 )
 
+/** The index the United States and Canada brought in in 2001, for °C and km/h; it has no meaning in mild or still air. */
+private val windChill = FormulaSet(
+    "windchill", "Wind chill",
+    listOf(v("T", "Air temperature", TEMPERATURE, "°C"), v("v", "Wind", VELOCITY, "km/h"), v("W", "Feels like", TEMPERATURE, "°C")),
+    run {
+        fun defined(kelvin: Double, speed: Double) = kelvin <= 283.15 && speed * 3.6 >= 4.8
+        listOf(
+            relation(
+                "W = 13.12 + 0.6215·T − 11.37·v^0.16 + 0.3965·T·v^0.16",
+                "W" to { x ->
+                    val t = x("T") - 273.15
+                    val k = (x("v") * 3.6).pow(0.16)
+                    if (defined(x("T"), x("v"))) 273.15 + 13.12 + 0.6215 * t - 11.37 * k + 0.3965 * t * k else Double.NaN
+                },
+                "T" to { x ->
+                    val k = (x("v") * 3.6).pow(0.16)
+                    (273.15 + (x("W") - 273.15 - 13.12 + 11.37 * k) / (0.6215 + 0.3965 * k)).takeIf { defined(it, x("v")) } ?: Double.NaN
+                },
+                "v" to { x ->
+                    val t = x("T") - 273.15
+                    (((x("W") - 273.15 - 13.12 - 0.6215 * t) / (0.3965 * t - 11.37)).pow(1 / 0.16) / 3.6).takeIf { defined(x("T"), it) } ?: Double.NaN
+                },
+            ),
+        )
+    },
+    2, "For 10 °C (50 °F) and below, and wind from 5 km/h (3 mph).",
+)
+
+/**
+ * The heat index as the US weather service works it out, in °F and per cent: a simple sum in mild weather, and
+ * Rothfusz's fit to Steadman's table, with its two corrections, once that comes to 79 °F.
+ */
+private fun heatIndex(f: Double, rh: Double): Double {
+    if (f <= 40) return f
+    val simple = 0.5 * (f + 61 + (f - 68) * 1.2 + rh * 0.094)
+    if (simple < 79) return simple
+    val full = -42.379 + 2.04901523 * f + 10.14333127 * rh - 0.22475541 * f * rh - 0.00683783 * f * f - 0.05481717 * rh * rh +
+        0.00122874 * f * f * rh + 0.00085282 * f * rh * rh - 0.00000199 * f * f * rh * rh
+    return when {
+        rh <= 13 && f in 80.0..112.0 -> full - (13 - rh) / 4 * sqrt((17 - abs(f - 95)) / 17)
+        rh > 85 && f in 80.0..87.0 -> full + (rh - 85) / 10 * (87 - f) / 5
+        else -> full
+    }
+}
+
+private val heatFeel = FormulaSet(
+    "heatindex", "Heat index",
+    listOf(v("T", "Air temperature", TEMPERATURE, "°C"), v("RH", "Relative humidity", RATIO, "%"), v("H", "Feels like", TEMPERATURE, "°C")),
+    listOf(
+        relation(
+            "H: the US weather service's formula in T and RH", setOf("T", "RH"),
+            "H" to { x -> if (x("RH") in 0.0..1.0) (heatIndex(x("T") * 1.8 - 459.67, x("RH") * 100) + 459.67) / 1.8 else Double.NaN },
+        ),
+    ),
+    2, "In the shade and with a light wind; full sun can add up to 8 °C (15 °F).",
+)
+
 val heat = FormulaGroup(
     "heat", "Heat & fluids",
-    listOf(heating, latent, conduction, expansion, cooling, radiation, heatEngine, dewPoint, pressure, buoyancy, outflow, venturi, drag),
+    listOf(heating, latent, conduction, expansion, cooling, radiation, heatEngine, dewPoint, heatFeel, windChill, pressure, buoyancy, outflow, venturi, drag),
 )

@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.round
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,11 +46,13 @@ class FormulaRoundTripTest {
                 1.5
             }
             if (faults.isNotEmpty()) continue
+            // Half a guest has no birthday, and half a number is not on a ticket.
+            val whole = if (set.id in setOf("birthdays", "lottery")) setOf("n", "k") else emptySet()
             val (first, forward) = r.solvers.entries.first()
             var checked = 0
             repeat(4000) {
                 if (checked >= 8) return@repeat
-                val x = variables.associate { it.key to sample(it, random) }.toMutableMap()
+                val x = variables.associate { v -> v.key to sample(v, random).let { if (v.key in whole) round(it) else it } }.toMutableMap()
                 x[first] = forward { k -> x.getValue(k) }.takeIf { it.isFinite() } ?: return@repeat
                 val back = r.solvers.entries.drop(1).associate { (key, solver) -> key to solver { k -> x.getValue(k) } }
                 // Outside its range (a diode drop above the supply, say) a formula has no answer.

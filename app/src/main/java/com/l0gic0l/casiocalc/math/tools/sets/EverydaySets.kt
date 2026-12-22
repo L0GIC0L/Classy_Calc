@@ -9,6 +9,7 @@ import com.l0gic0l.casiocalc.math.tools.relation
 import com.l0gic0l.casiocalc.math.tools.sum
 import com.l0gic0l.casiocalc.math.tools.v
 import kotlin.math.atan
+import kotlin.math.ln
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -90,7 +91,34 @@ private val unitPrice = FormulaSet(
     4, "Below 100 % the second is the better buy.",
 )
 
-val percent = FormulaGroup("percent", "Percentages", listOf(percentOf, percentChange, discount, margin, vat, proportion, unitPrice))
+private val growth = FormulaSet(
+    "growth", "Growth and doubling",
+    listOf(v("A", "Start"), v("r", "Growth each time", RATIO, "%"), v("n", "How many times"), v("B", "End"), v("D", "Times until it has doubled")),
+    listOf(
+        relation(
+            "B = A·(1 + r)ⁿ",
+            "B" to { x -> x("A") * (1 + x("r")).pow(x("n")) }, "A" to { x -> x("B") / (1 + x("r")).pow(x("n")) },
+            "r" to { x -> (x("B") / x("A")).pow(1 / x("n")) - 1 }, "n" to { x -> ln(x("B") / x("A")) / ln(1 + x("r")) },
+        ),
+        relation("D = ln 2/ln(1 + r)", "D" to { x -> if (x("r") > 0) ln(2.0) / ln(1 + x("r")) else Double.NaN }, "r" to { x -> 2.0.pow(1 / x("D")) - 1 }),
+    ),
+    3, "In your head: 72 divided by the percentage is close to the times until doubled.",
+)
+
+private val grade = FormulaSet(
+    "grade", "Grade needed on the final",
+    listOf(v("c", "Grade so far", RATIO, "%"), v("w", "The final counts for", RATIO, "%"), v("g", "Grade for the course", RATIO, "%"), v("f", "Grade on the final", RATIO, "%")),
+    listOf(
+        relation(
+            "g = c·(1 − w) + f·w",
+            "f" to { x -> (x("g") - x("c") * (1 - x("w"))) / x("w") }, "g" to { x -> x("c") * (1 - x("w")) + x("f") * x("w") },
+            "c" to { x -> (x("g") - x("f") * x("w")) / (1 - x("w")) }, "w" to { x -> (x("g") - x("c")) / (x("f") - x("c")) },
+        ),
+    ),
+    3, "Works with points out of any total, too, as long as all three are on the same scale.",
+)
+
+val percent = FormulaGroup("percent", "Percentages", listOf(percentOf, percentChange, discount, margin, vat, proportion, unitPrice, growth, grade))
 
 // ---- home and car ----------------------------------------------------------------------------
 
@@ -202,7 +230,55 @@ private val rain = FormulaSet(
     2, "One millimetre on one square metre is one litre.",
 )
 
-val household = FormulaGroup("household", "Home & travel", listOf(trip, travel, electricity, waterHeating, charging, paint, tiles, concrete, rain))
+/** What a cup of it weighs in grams, from the US Department of Agriculture's food tables. */
+private fun cup(name: String, grams: Double) = Preset(name, grams * 1e-3 / 2.365882365e-4)
+
+private val cooking = FormulaSet(
+    "cooking", "Cups to grams",
+    listOf(
+        v("V", "Volume", VOLUME, "cup"),
+        v(
+            "ρ", "What it is", DENSITY, "g/cm³", metricOnly = true,
+            presets = listOf(
+                cup("Flour", 125.0), cup("Sugar", 200.0), cup("Icing sugar", 120.0), cup("Brown sugar", 220.0), cup("Butter", 227.0), cup("Oats", 81.0), cup("Rice", 185.0),
+                cup("Cocoa", 86.0), cup("Honey", 339.0), cup("Milk", 244.0), cup("Olive oil", 216.0), cup("Salt", 292.0), Preset("Water", 998.0),
+            ),
+        ),
+        v("m", "Weight", MASS, "g"),
+    ),
+    listOf(product("m = ρ·V", "m", "ρ" to 1, "V" to 1)),
+    2, "US cups of 237 mL and spoons of 14.8 and 4.9 mL. Flour and cocoa vary with how firmly they are packed.",
+)
+
+private val faster = FormulaSet(
+    "faster", "Time saved by going faster",
+    listOf(v("d", "Distance", LENGTH, "km"), v("v₁", "Slower", VELOCITY, "km/h"), v("v₂", "Faster", VELOCITY, "km/h"), v("Δt", "Time saved", TIME, "min")),
+    listOf(
+        relation(
+            "Δt = d/v₁ − d/v₂",
+            "Δt" to { x -> x("d") / x("v₁") - x("d") / x("v₂") }, "d" to { x -> x("Δt") / (1 / x("v₁") - 1 / x("v₂")) },
+            "v₁" to { x -> 1 / (x("Δt") / x("d") + 1 / x("v₂")) }, "v₂" to { x -> 1 / (1 / x("v₁") - x("Δt") / x("d")) },
+        ),
+    ),
+    3,
+)
+
+private val stairs = FormulaSet(
+    "stairs", "Stairs",
+    listOf(
+        v("H", "Floor to floor", LENGTH), v("n", "Steps up"), v("R", "Height of a step", LENGTH, "cm"), v("s", "Stride: twice the height and once the depth", LENGTH, "cm", default = 0.63),
+        v("T", "Depth of a step", LENGTH, "cm"), v("L", "Length on the plan", LENGTH), v("α", "Slope", ANGLE, "°"),
+    ),
+    listOf(
+        product("R = H/n", "R", "H" to 1, "n" to -1),
+        sum("T = s − 2·R", "T", "s" to 1, "R" to -2),
+        relation("L = (n − 1)·T", "L" to { x -> (x("n") - 1) * x("T") }, "T" to { x -> x("L") / (x("n") - 1) }, "n" to { x -> x("L") / x("T") + 1 }),
+        relation("tan α = R/T", "α" to { x -> atan(x("R") / x("T")) }, "R" to { x -> x("T") * tan(x("α")) }, "T" to { x -> x("R") / tan(x("α")) }),
+    ),
+    2, "A stride of 60 to 65 cm (24 to 25 in) is comfortable. Building codes set limits of their own.",
+)
+
+val household = FormulaGroup("household", "Home & travel", listOf(trip, travel, faster, electricity, waterHeating, charging, cooking, paint, tiles, stairs, concrete, rain))
 
 // ---- fitness ---------------------------------------------------------------------------------
 
@@ -263,7 +339,7 @@ private val energyUse = FormulaSet(
 )
 
 private val bmi = FormulaSet(
-    "bmi", "Body mass index",
+    "bmi", "Body mass index (BMI)",
     listOf(v("m", "Body mass", MASS), v("h", "Height", LENGTH, "cm"), v("B", "Body mass index")),
     listOf(product("B = m/h²", "B", "m" to 1, "h" to -2)),
     2, "A rough measure for groups of adults; it cannot tell muscle from fat.",

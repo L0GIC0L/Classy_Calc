@@ -24,17 +24,21 @@ sealed interface Hit {
     }
 }
 
-/** Every calculator, with the words it can be found by: its name, then everything else about it. */
-private class Entry(val hit: Hit, val title: String, val other: String)
+/** Every calculator, with the words it can be found by: its name, what else it is called, then everything about it. */
+private class Entry(val hit: Hit, title: String, other: String) {
+    val title = plain(title)
+    val aliases = plain(searchWords[hit.route].orEmpty()).split(' ')
+    val other = plain(other) + " " + aliases.joinToString(" ")
+}
 
 private val entries: List<Entry> by lazy {
     val routes = subApps.map { it.route }.toSet()
-    subApps.map { Entry(Hit.App(it), plain(it.title), plain(it.hint + " " + it.section.title.orEmpty())) } +
+    subApps.map { Entry(Hit.App(it), it.title, it.hint + " " + it.section.title.orEmpty()) } +
         FormulaCatalog.groups.flatMap { (id, group) ->
             // A set with a tile of its own (Ohm's law) is not listed twice.
             val tile = subApps.first { it.route == "tools/$id" }
             group.sets.filter { "tool/${it.id}" !in routes }.map { set ->
-                Entry(Hit.Set(set, tile), plain(set.title), plain((listOf(group.title, set.note.orEmpty()) + set.variables.map { it.name } + set.relations.map { it.display }).joinToString(" ")))
+                Entry(Hit.Set(set, tile), set.title, (listOf(group.title, set.note.orEmpty()) + set.variables.map { it.name } + set.relations.map { it.display }).joinToString(" "))
             }
         }
 }
@@ -48,7 +52,7 @@ private fun plain(text: String): String =
 
 /**
  * The calculators that match every word of [query], best first: names that start with it, then names
- * with a word that does, names that contain it, and last those that only mention it.
+ * with a word that does, those also known by it, names that contain it, and last those that only mention it.
  */
 fun searchMenu(query: String): List<Hit> {
     val words = plain(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -59,9 +63,10 @@ fun searchMenu(query: String): List<Hit> {
         return when {
             e.title.startsWith(words.joinToString(" ")) -> 0
             words.all { w -> e.title.split(' ', '-').any { it.startsWith(w) } } -> 1
-            words.all { it in e.title } -> 2
-            first in e.title -> 3
-            else -> 4
+            words.all { it in e.aliases } -> 2
+            words.all { it in e.title } -> 3
+            first in e.title -> 4
+            else -> 5
         }
     }
     // sortedBy is stable, so equals stay in menu order.

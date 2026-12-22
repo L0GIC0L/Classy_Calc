@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.data.UnitSystem
+import com.l0gic0l.casiocalc.math.tools.Dimension
 import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 import com.l0gic0l.casiocalc.math.tools.FormulaEngine
 import com.l0gic0l.casiocalc.math.tools.FormulaSet
@@ -101,6 +102,7 @@ import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.theme.corner
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.truncate
 
 /** How one field's typed text reads: the unit in force, the SI value it gives (null if empty or unreadable). */
 private class Reading(val unit: UnitDef, val unitChosen: Boolean, val si: Double?, val invalid: Boolean)
@@ -123,10 +125,15 @@ private fun automatic(v: Variable, r: Reading) = !r.unitChosen && r.unit == Unit
 
 /** A computed value as the row shows it: auto SI prefix until a unit is picked, then in that unit. */
 private fun shown(v: Variable, r: Reading, si: Double, digits: Int): String {
+    // A count is worth every one of its digits: 13983816 lottery tickets, not 13983800.
+    if (v.dimension == Dimension.DIMENSIONLESS && si == truncate(si) && abs(si) < 1e12) return "${si.toLong()}".replace('-', '−')
     if (automatic(v, r)) return Quantity.format(si, v.dimension, digits)
     val unitText = if (r.unit.symbol.isEmpty()) "" else " ${r.unit.symbol}"
     return Quantity.figures(r.unit.fromSi(si), digits) + unitText
 }
+
+/** The same with its power of ten written out: 7.15 × 10⁻⁶ %. */
+private fun pretty(value: String): String = value.substringBefore(' ').let { written(it) + value.drop(it.length) }
 
 /** What a row holds, which sets its colours and the shape of its badge. */
 private enum class RowState { EMPTY, TYPED, FOUND, WRONG }
@@ -384,7 +391,7 @@ private fun VariableRow(
                 if (computed != null) {
                     val text = shown(variable, reading, computed, digits)
                     RollingText(
-                        text,
+                        pretty(text),
                         Modifier
                             .fillMaxWidth()
                             .clip(corner(8.dp))
@@ -395,7 +402,7 @@ private fun VariableRow(
                                 onLongClick = { onCopy(text) },
                             )
                             .padding(vertical = 3.dp),
-                        style = fitting(text),
+                        style = fitting(pretty(text)),
                         color = content,
                     )
                 } else {

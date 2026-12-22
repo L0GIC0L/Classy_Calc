@@ -86,6 +86,7 @@ enum class Dimension(val units: List<UnitDef>, val prefixed: Boolean = false, va
         units(
             "m³", 1, "mL", 1e-6, "L", 1e-3, "cm³", 1e-6, "in³", INCH * INCH * INCH, "ft³", FOOT * FOOT * FOOT,
             "yd³", 27 * FOOT * FOOT * FOOT, "gal", GALLON, "fl oz", GALLON / 128,
+            "cup", GALLON / 16, "tbsp", GALLON / 256, "tsp", GALLON / 768,
         ),
     ),
     MASS(
@@ -94,7 +95,7 @@ enum class Dimension(val units: List<UnitDef>, val prefixed: Boolean = false, va
     ),
     LINEAR_DENSITY(units("kg/m", 1, "g/m", 1e-3)),
     DENSITY(units("kg/m³", 1, "g/cm³", 1e3, "lb/ft³", POUND / (FOOT * FOOT * FOOT))),
-    VELOCITY(units("m/s", 1, "km/h", 1 / 3.6, "mph", 0.44704, "ft/s", FOOT, "kn", 1852.0 / 3600, "c", 299792458)),
+    VELOCITY(units("m/s", 1, "km/h", 1 / 3.6, "mph", 0.44704, "ft/s", FOOT, "kn", 1852.0 / 3600, "km/s", 1e3, "c", 299792458)),
     PACE(units(UnitDef("m/s"), UnitDef("min/km", 1000.0 / 60, inverse = true), UnitDef("min/mi", MILE / 60, inverse = true), "km/h", 1 / 3.6, "mph", 0.44704)),
     ACCELERATION(units("m/s²", 1, "g₀", G0, "ft/s²", FOOT)),
     FORCE(units("N", 1, "kN", 1e3, "kgf", G0, "lbf", LBF), true),

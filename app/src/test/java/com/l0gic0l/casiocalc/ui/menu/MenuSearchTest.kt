@@ -42,4 +42,21 @@ class MenuSearchTest {
             assertEquals(q, routes.size, routes.toSet().size)
         }
     }
+
+    @Test fun everydayWordsAreFound() {
+        val words = """decibel color celsius fahrenheit mile feet mortgage savings quadratic pythagoras rtd 4-20 opamp hash crc sha256 ascii boolean ip cidr float hex
+            isotope gold mars jupiter snell hooke e=mc2 birthday age calendar timestamp bpm note lottery grade gpa weather heat cooking cup recipe marathon calories bmi mpg
+            t-test bell curve gaussian standard deviation spreadsheet horsepower solenoid cutoff barcode isbn iban meteor lightning aliens schwarzschild"""
+        assertEquals(emptyList<String>(), words.split(Regex("\\s+")).filter { searchMenu(it).isEmpty() })
+    }
+
+    @Test fun otherNamesComeBeforePassingMentions() {
+        assertEquals("Subnets", first("ip"))
+        assertEquals("Music", first("note"))
+        assertEquals("Convert", first("mile"))
+        assertEquals("Periodic table", first("gold"))
+        // Words for a calculator that is no longer there would mislead.
+        val routes = subApps.map { it.route } + FormulaCatalog.sets.keys.map { "tool/$it" }
+        assertEquals(emptySet<String>(), searchWords.keys - routes.toSet())
+    }
 }

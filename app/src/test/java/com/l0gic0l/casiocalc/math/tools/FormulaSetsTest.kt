@@ -72,11 +72,11 @@ class FormulaSetsTest {
         assertEquals(
             listOf(
                 "circuits", "filters", "rf", "opamp", "semis", "wires", "acpower", "motors", "process", "control", "datatiming",
-                "physics", "heat", "light", "fields", "modern", "shapes", "chemistry", "percent", "household", "fitness", "photo",
+                "physics", "heat", "light", "fields", "modern", "shapes", "chemistry", "percent", "household", "fitness", "photo", "curiosities",
             ),
             FormulaCatalog.groups.keys.toList(),
         )
-        assertTrue("${FormulaCatalog.sets.size} sets", FormulaCatalog.sets.size >= 180)
+        assertTrue("${FormulaCatalog.sets.size} sets", FormulaCatalog.sets.size >= 200)
         assertTrue("ohm" in FormulaCatalog.sets)
     }
     @Test fun everyDefaultUnitExistsInItsDimension() {

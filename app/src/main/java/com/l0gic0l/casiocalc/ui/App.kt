@@ -52,6 +52,7 @@ import com.l0gic0l.casiocalc.ui.tools.DeviceNumbersScreen
 import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
 import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
 import com.l0gic0l.casiocalc.ui.tools.SunMoonScreen
+import com.l0gic0l.casiocalc.ui.tools.toolScreens
 import com.l0gic0l.casiocalc.ui.keypad.KeypadLook
 import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 import com.l0gic0l.casiocalc.ui.calculus.DerivativeScreen
@@ -209,6 +210,7 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                         FormulaScreen(vm, set, onBack = dropUnlessResumed { nav.popBackStack() })
                     }
                 }
+                for ((route, content) in toolScreens) screen(route, gesture, motion) { content(vm, dropUnlessResumed { nav.popBackStack() }) }
                 screen("resistor", gesture, motion) { ResistorScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("ieee754", gesture, motion) { Ieee754Screen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("devicenumbers", gesture, motion) { DeviceNumbersScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }

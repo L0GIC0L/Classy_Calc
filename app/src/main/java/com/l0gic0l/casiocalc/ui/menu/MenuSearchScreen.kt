@@ -50,7 +50,7 @@ import com.l0gic0l.casiocalc.ui.tools.mainSymbol
 import com.l0gic0l.casiocalc.ui.tools.mathText
 
 /** Searches worth a try, for an empty field. */
-private val suggestions = listOf("loan", "BMI", "decibel", "dew point", "LED", "sunrise", "pH", "gear ratio", "tax", "wire gauge", "orbit", "tip")
+internal val suggestions = listOf("loan", "BMI", "decibel", "dew point", "LED", "sunrise", "pH", "gear ratio", "tax", "wire gauge", "orbit", "tip")
 
 /** What the query finds, or something to search for while it is empty. */
 @Composable

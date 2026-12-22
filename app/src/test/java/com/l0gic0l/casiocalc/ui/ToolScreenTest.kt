@@ -51,6 +51,16 @@ class ToolScreenTest {
         compose.onNodeWithText("from V = I·R").assertExists()
     }
 
+    @Test fun countsKeepTheirDigitsAndPowersOfTenAreWrittenOut() {
+        vm.clearTool("lottery")
+        vm.setToolField("lottery", "n", ToolField("49", ""))
+        vm.setToolField("lottery", "k", ToolField("6", ""))
+        show { FormulaScreen(vm, FormulaCatalog.sets.getValue("lottery"), {}) }
+        compose.onNodeWithText("13983816").assertExists()
+        compose.onNodeWithText("7.15112 × 10⁻⁶ %").assertExists()
+        vm.clearTool("lottery")
+    }
+
     @Test fun typingIntoAFieldSolvesTheRest() {
         vm.clearTool("ohm")
         show { FormulaScreen(vm, FormulaCatalog.sets.getValue("ohm"), {}) }

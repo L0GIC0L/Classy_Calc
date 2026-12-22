@@ -222,3 +222,56 @@ ndfilter: t₀=0.01 s, n=10 -> t=10.24 s, ND=1024, OD=3.0103
 flash: GN=40 m, S=400, d=10 m -> N=8
 print: w=6000, h=4000 -> W=50.8 cm, H=33.866667 cm
 timelapse: T=120 min, t=20 s -> n=500, i=14.4 s, k=360
+
+# Weather: the US weather service's own examples and tables (whole degrees), then its formulas worked out in Python.
+heatindex: T=96 °F, RH=65 % -> H=121 °F ± 0.1 %
+heatindex: T=90 °F, RH=50 % -> H=95 °F ± 0.1 %
+heatindex: T=100 °F, RH=40 % -> H=109.2556 °F ± 0.0001 %
+heatindex: T=95 °F, RH=10 % -> H=89.4496 °F ± 0.0001 %
+heatindex: T=84 °F, RH=90 % -> H=98.3425 °F ± 0.0001 %
+heatindex: T=70 °F, RH=50 % -> H=69.05 °F
+heatindex: T=30 °F, RH=50 % -> H=30 °F
+windchill: T=0 °F, v=15 mph -> W=-19 °F ± 0.12 %
+windchill: T=-10 °C, v=30 km/h -> W=-19.520498 °C
+windchill: T=-20 °C, v=50 km/h -> W=-35.400468 °C
+windchill: T=-10 °C, W=-19.520498 °C -> v=30 km/h ± 0.001 %
+windchill: v=30 km/h, W=-19.520498 °C -> T=-10 °C
+
+# Percentages, home and travel.
+growth: A=100, r=5 %, n=10 -> B=162.88946, D=14.206699
+growth: A=100, B=162.88946, n=10 -> r=5 % ± 0.0001 %
+grade: c=80 %, w=40 %, g=85 % -> f=92.5 %
+grade: c=80 %, w=40 %, f=92.5 % -> g=85 %
+cooking: V=1 cup, ρ=0.52834408 g/cm³ -> m=125 g
+cooking: V=2 tbsp, ρ=1 g/cm³ -> m=29.573530 g
+cooking: V=3 tsp, ρ=1 g/cm³ -> m=14.786765 g
+faster: d=100 km, v₁=100 km/h, v₂=120 km/h -> Δt=10 min
+faster: d=100 km, v₁=100 km/h, Δt=10 min -> v₂=120 km/h
+stairs: H=2.8 m, n=16 -> R=17.5 cm, T=28 cm, L=4.2 m, α=32.005383 °
+
+# Curiosities. Folding 42 times to pass the Moon, 23 people for an even chance, 1 in 13 983 816 for 6 of 49, 16 cm for
+# the rope, Drake's 20 and 50 million, 3 km and 9 mm for the Sun and the Earth as black holes are all well known; the
+# digits, the well and the flight at 1 g (integrated numerically) were worked out in Python.
+pizza: d=12 in, D=18 in -> R=1.125
+dogyears: a=1 yr -> h=31 yr
+dogyears: a=7 yr -> h=62.134562 yr
+thunder: t=3 s -> d=1.0296439 km
+well: t=3 s -> h=40.70922 m
+well: h=40.70922 m -> t=3 s
+folding: n=42 -> H=439804.65 km
+folding: n=7 -> H=12.8 mm
+birthdays: n=23 -> p=50.729723 %, N=253
+birthdays: p=50 % -> n=23
+lottery: n=49, k=6 -> N=13983816, p=7.1511238e-6 %
+lottery: n=49, k=6 -> y=185762.89 yr
+rope: Δ=1 m -> h=15.915494 cm, L=40030.174 km
+balloons: m=75 kg -> l=8.9276539 g, n=8400.8633 ± 0.05 %
+shadow: h=1 m, s=0.8 m, S=12 m -> H=15 m
+drake: L=1000 -> N=20
+drake: R=1, f_p=50 %, n_e=5, f_c=20 %, L=1e8 -> N=5e7
+impact: d=10 km -> m=1.5707963e12 t, E=3.1415927e23 J, M=75085866
+impact: d=19.8 m, ρ=3300 kg/m³, v=19.16 km/s -> M=0.58840651
+starflight: d=4.2465 -> t=3.542094 yr, T=5.8725937 yr, v=0.94965395 c
+starflight: d=2.5e6 -> t=28.603418 yr
+blackhole: M=1.98841e30 kg -> r=2953.2503 m, T=6.17026e-8 K, t=2.0954927e67 yr ± 0.0002 %
+blackhole: M=5.9722e24 kg -> r=8.8701029 mm

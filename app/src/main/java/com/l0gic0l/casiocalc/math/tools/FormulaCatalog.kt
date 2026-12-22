@@ -12,7 +12,7 @@ object FormulaCatalog {
         acPower, motors, process, control,
         dataTiming,
         physics, heat, light, fields, modern, shapes, chemistry,
-        percent, household, fitness, photography,
+        percent, household, fitness, photography, curiosities,
     ).associateBy { it.id }
 
     val sets: Map<String, FormulaSet> =
