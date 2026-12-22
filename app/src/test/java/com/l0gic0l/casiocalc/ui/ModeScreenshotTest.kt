@@ -37,6 +37,7 @@ import com.l0gic0l.casiocalc.ui.matrix.MatrixScreen
 import com.l0gic0l.casiocalc.ui.menu.MainMenuScreen
 import com.l0gic0l.casiocalc.ui.recursion.RecursionScreen
 import com.l0gic0l.casiocalc.ui.run.RunScreen
+import com.l0gic0l.casiocalc.ui.settings.MenuAppsContent
 import com.l0gic0l.casiocalc.ui.settings.SettingsScreen
 import com.l0gic0l.casiocalc.ui.stat.StatGraphScreen
 import com.l0gic0l.casiocalc.ui.stat.StatScreen
@@ -86,6 +87,16 @@ class ModeScreenshotTest {
     @Test fun baseN() = shot("basen") { BaseNScreen(vm, {}) }
     @Config(qualifiers = "w411dp-h2600dp-xxhdpi")
     @Test fun settings() = shot("settings") { SettingsScreen(vm, {}) }
+
+    @Test fun menuAppsOpenFromSettings() {
+        compose.setContent { CasioCalcTheme(mode = ThemeMode.LIGHT, dynamicColor = false) { SettingsScreen(vm, {}) } }
+        compose.onNodeWithText("Sub-apps on the menu").performClick()
+        compose.onNodeWithText("Run-Matrix").assertExists()
+    }
+
+    // The dialog is a window of its own and Roborazzi captures only the main one, so show its page directly.
+    @Config(qualifiers = "w411dp-h1400dp-xxhdpi")
+    @Test fun menuAppsDialog() = shot("settings_menu_apps") { MenuAppsContent(vm, {}) }
 
     /** Pill keys, roomy spacing, a tall keypad and the teal accent. */
     @Test fun keypadLook() {

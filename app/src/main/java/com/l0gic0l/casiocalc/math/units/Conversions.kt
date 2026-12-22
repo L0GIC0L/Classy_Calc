@@ -10,7 +10,7 @@ class MeasureUnit(val name: String, val symbol: String, val factor: Double, val 
 
 class UnitCategory(val name: String, val units: List<MeasureUnit>)
 
-object Units {
+object Conversions {
     fun convert(x: Double, from: MeasureUnit, to: MeasureUnit): Double = (x + from.offset) * from.factor / to.factor - to.offset
 
     private const val INCH = 0.0254

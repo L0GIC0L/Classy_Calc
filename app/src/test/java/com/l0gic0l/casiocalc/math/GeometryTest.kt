@@ -11,7 +11,7 @@ import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.math.numeric.Inequality
 import com.l0gic0l.casiocalc.math.numeric.Inequality.Piece
 import com.l0gic0l.casiocalc.math.numeric.Inequality.Relation
-import com.l0gic0l.casiocalc.math.units.Units
+import com.l0gic0l.casiocalc.math.units.Conversions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -106,8 +106,8 @@ class GeometryTest {
 
     @Test fun units() {
         fun conv(x: Double, cat: String, from: String, to: String): Double {
-            val c = Units.categories.first { it.name == cat }
-            return Units.convert(x, c.units.first { it.symbol == from }, c.units.first { it.symbol == to })
+            val c = Conversions.categories.first { it.name == cat }
+            return Conversions.convert(x, c.units.first { it.symbol == from }, c.units.first { it.symbol == to })
         }
         assertEquals(1.609344, conv(1.0, "Length", "mi", "km"), 1e-12)
         assertEquals(212.0, conv(100.0, "Temperature", "°C", "°F"), 1e-9)

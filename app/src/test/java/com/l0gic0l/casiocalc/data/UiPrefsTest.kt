@@ -1,6 +1,7 @@
 package com.l0gic0l.casiocalc.data
 
 import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,5 +23,9 @@ class UiPrefsTest {
         assertFalse(split.showHomeParticles)
         assertTrue(split.showResultParticles)
         assertFalse(split.copy(reduceMotion = true).showResultParticles)
+    }
+
+    @Test fun oldPrefsHaveNothingHidden() {
+        assertEquals(emptySet<String>(), json.decodeFromString<UiPrefs>("""{"particles":false}""").hiddenApps)
     }
 }

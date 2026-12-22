@@ -66,6 +66,8 @@ import com.l0gic0l.casiocalc.ui.adaptive.rememberEditSession
 import com.l0gic0l.casiocalc.ui.components.EditorPanel
 import com.l0gic0l.casiocalc.ui.components.appBarInsets
 import com.l0gic0l.casiocalc.ui.keypad.InputState
+import com.l0gic0l.casiocalc.ui.tools.ToolPage
+import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
 
 private enum class Field { FUNCTION, LOWER, UPPER, AT }
 
@@ -113,32 +115,6 @@ private val derivativeExamples: List<MathRow> by lazy {
         fn("atan", mul(num(2), X)),
         sqrt(add(pow(X, num(2)), num(1))),
     ).map(r::row)
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CalculusScaffold(title: String, onBack: () -> Unit, content: @Composable (Modifier) -> Unit) {
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                windowInsets = appBarInsets,
-                title = { Text(title) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-            )
-        },
-    ) { padding -> content(Modifier.padding(padding)) }
-}
-
-/** The scrolling column the problem, result and steps sit in; centred and width-limited on big screens. */
-@Composable
-private fun Page(modifier: Modifier, content: @Composable () -> Unit) {
-    Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(
-            Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) { content() }
-    }
 }
 
 @Composable
@@ -191,12 +167,12 @@ fun IntegralScreen(vm: CalcViewModel, onBack: () -> Unit) {
     val definite = vm.integralDefinite
     val ready = !live(Field.FUNCTION, vm.integrand).isEmpty &&
         (!definite || (!live(Field.LOWER, vm.integralLower).isEmpty && !live(Field.UPPER, vm.integralUpper).isEmpty))
-    CalculusScaffold("Integral", onBack) { m ->
+    ToolScaffold("Integral", onBack) { m ->
         EditorLayout(
             editing = session.current != null,
             modifier = m,
             content = { cm ->
-                Page(cm) {
+                ToolPage(cm) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         listOf("Indefinite", "Definite").forEachIndexed { i, label ->
                             SegmentedButton(
@@ -363,12 +339,12 @@ fun DerivativeScreen(vm: CalcViewModel, onBack: () -> Unit) {
     fun live(field: Field, saved: MathRow) = if (session.current == field) input.row.copy() else saved
 
     val ready = !live(Field.FUNCTION, vm.derivFunction).isEmpty && (!vm.derivAtEnabled || !live(Field.AT, vm.derivAt).isEmpty)
-    CalculusScaffold("Derivative", onBack) { m ->
+    ToolScaffold("Derivative", onBack) { m ->
         EditorLayout(
             editing = session.current != null,
             modifier = m,
             content = { cm ->
-                Page(cm) {
+                ToolPage(cm) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         listOf("d/dx", "d²/dx²", "d³/dx³").forEachIndexed { i, label ->
                             SegmentedButton(

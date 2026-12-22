@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 import com.l0gic0l.casiocalc.data.AppMemory
 import com.l0gic0l.casiocalc.data.Codec
 import com.l0gic0l.casiocalc.data.GraphDto
@@ -19,7 +20,11 @@ import com.l0gic0l.casiocalc.data.HistoryDto
 import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.SavedState
 import com.l0gic0l.casiocalc.data.StatSettings
+import com.l0gic0l.casiocalc.data.SunLocation
 import com.l0gic0l.casiocalc.data.TableRange
+import com.l0gic0l.casiocalc.data.FloatState
+import com.l0gic0l.casiocalc.data.ResistorState
+import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.CalcException
@@ -98,6 +103,48 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
     var polyDegree by mutableIntStateOf(2)
     val polyCoefficients = mutableStateListOf<Value>().apply { repeat(7) { add(Value.of(0)) } }
     var solverEquation by mutableStateOf(MathRow())
+
+    // ---- Toolbox formula screens -------------------------------------------------------------
+    /** Per formula set id, the text and unit typed into each variable's field. */
+    val toolInputs = mutableStateMapOf<String, Map<String, ToolField>>()
+
+    fun setToolField(setId: String, key: String, field: ToolField) {
+        val current = toolInputs[setId].orEmpty()
+        toolInputs[setId] = if (field == ToolField()) current - key else current + (key to field)
+        scheduleSave()
+    }
+
+    fun clearTool(setId: String) {
+        toolInputs.remove(setId)
+        scheduleSave()
+    }
+
+    // ---- Resistor codes ------------------------------------------------------------------------
+    var resistor by mutableStateOf(ResistorState())
+        private set
+
+    fun updateResistor(state: ResistorState) {
+        resistor = state
+        scheduleSave()
+    }
+
+    // ---- IEEE 754 --------------------------------------------------------------------------------
+    var ieee754 by mutableStateOf(FloatState())
+        private set
+
+    fun updateIeee754(state: FloatState) {
+        ieee754 = state
+        scheduleSave()
+    }
+
+    // ---- Sun & moon -------------------------------------------------------------------------------
+    var sunLocation by mutableStateOf(SunLocation())
+        private set
+
+    fun updateSunLocation(location: SunLocation) {
+        sunLocation = location
+        scheduleSave()
+    }
 
     // ---- Integral / Derivative ----------------------------------------------------------------
     var integrand by mutableStateOf(MathRow())
@@ -447,6 +494,10 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         derivOrder = derivOrder,
         derivAt = Codec.encode(derivAt),
         derivAtEnabled = derivAtEnabled,
+        tools = toolInputs.toMap(),
+        resistor = resistor,
+        ieee754 = ieee754,
+        sunLocation = sunLocation,
         formValues = formValues.mapValues { Codec.encode(it.value) },
         formRows = formRows.mapValues { Codec.encode(it.value) },
         formChoices = formChoices.toMap(),
@@ -488,6 +539,10 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             derivOrder = state.derivOrder.coerceIn(1, 3)
             derivAt = Codec.decode(state.derivAt)
             derivAtEnabled = state.derivAtEnabled
+            toolInputs.putAll(state.tools.filterKeys { it in FormulaCatalog.sets })
+            resistor = state.resistor
+            ieee754 = state.ieee754
+            sunLocation = state.sunLocation
             state.formValues.forEach { (k, v) -> Codec.decode(v)?.let { formValues[k] = it } }
             state.formRows.forEach { (k, v) -> formRows[k] = Codec.decode(v) }
             formChoices.putAll(state.formChoices)

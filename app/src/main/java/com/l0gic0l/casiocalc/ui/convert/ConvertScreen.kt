@@ -32,7 +32,7 @@ import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.math.units.Constant
 import com.l0gic0l.casiocalc.math.units.Constants
-import com.l0gic0l.casiocalc.math.units.Units
+import com.l0gic0l.casiocalc.math.units.Conversions
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.form.FormChoice
 import com.l0gic0l.casiocalc.ui.form.FormField
@@ -44,10 +44,10 @@ import com.l0gic0l.casiocalc.ui.form.item
 import com.l0gic0l.casiocalc.ui.form.numberRow
 import com.l0gic0l.casiocalc.ui.math.MathView
 
-private val CATEGORY = FormChoice("conv.category", "Quantity", Units.categories.map { it.name })
+private val CATEGORY = FormChoice("conv.category", "Quantity", Conversions.categories.map { it.name })
 
 /** Each quantity remembers its own starting unit; metres, kilograms, °C and so on to begin with. */
-private val FROM = Units.categories.associate { c ->
+private val FROM = Conversions.categories.associate { c ->
     val start = listOf("m", "m²", "L", "kg", "s", "km/h", "°C", "kPa", "J", "W", "N", "°", "B").firstNotNullOf { s ->
         c.units.indexOfFirst { it.symbol == s }.takeIf { it >= 0 }
     }
@@ -56,7 +56,7 @@ private val FROM = Units.categories.associate { c ->
 
 private val VALUE = FormField("conv.value", "Value", "Value to convert", Value.of(1), hint = "in the unit above")
 
-private fun category(input: FormInput) = Units.categories[input.choice(CATEGORY)]
+private fun category(input: FormInput) = Conversions.categories[input.choice(CATEGORY)]
 
 private val units = FormTab(
     title = "Units",
@@ -68,7 +68,7 @@ private val units = FormTab(
         val c = category(input)
         val from = c.units[input.choice(FROM.getValue(c.name))]
         val x = input.num(VALUE)
-        FormResult(c.units.map { u -> item(u.symbol, Units.convert(x, from, u), u.name) })
+        FormResult(c.units.map { u -> item(u.symbol, Conversions.convert(x, from, u), u.name) })
     },
 )
 
