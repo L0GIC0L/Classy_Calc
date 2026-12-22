@@ -31,10 +31,15 @@ object Distributions {
     /** Regularized lower incomplete gamma P(a, x). */
     fun gammaP(a: Double, x: Double): Double {
         if (x <= 0) return 0.0
-        return if (x < a + 1) gammaSeries(a, x) else 1 - gammaCf(a, x)
+        return if (x < a + 1) gammaSeries(a, x) else 1 - gammaQ(a, x)
     }
 
-    fun gammaQ(a: Double, x: Double): Double = if (x <= 0) 1.0 else if (x < a + 1) 1 - gammaSeries(a, x) else gammaCf(a, x)
+    fun gammaQ(a: Double, x: Double): Double = when {
+        x <= 0 -> 1.0
+        x == Double.POSITIVE_INFINITY -> 0.0
+        x < a + 1 -> 1 - gammaSeries(a, x)
+        else -> gammaCf(a, x)
+    }
 
     private fun gammaSeries(a: Double, x: Double): Double {
         var ap = a
@@ -125,7 +130,10 @@ object Distributions {
 
     fun normCdf(lower: Double, upper: Double, sigma: Double = 1.0, mu: Double = 0.0): Double {
         if (sigma <= 0) argError("σ")
-        return phi((upper - mu) / sigma) - phi((lower - mu) / sigma)
+        val a = (lower - mu) / sigma
+        val b = (upper - mu) / sigma
+        // Far out on the right the areas are taken from that side, where they are not the small difference of two large ones.
+        return if (a > 0) phi(-a) - phi(-b) else phi(b) - phi(a)
     }
 
     /** Inverse of the lower-tail normal CDF (Acklam's algorithm plus one Halley step). */
@@ -233,7 +241,7 @@ object Distributions {
 
     fun tCdf(lower: Double, upper: Double, df: Double): Double {
         if (df <= 0) argError("df")
-        return tLeft(upper, df) - tLeft(lower, df)
+        return if (lower > 0) tLeft(-lower, df) - tLeft(-upper, df) else tLeft(upper, df) - tLeft(lower, df)
     }
 
     fun chiPdf(x: Double, df: Double): Double {
@@ -245,7 +253,9 @@ object Distributions {
 
     fun chiCdf(lower: Double, upper: Double, df: Double): Double {
         if (df <= 0) argError("df")
-        return gammaP(df / 2, maxOf(upper, 0.0) / 2) - gammaP(df / 2, maxOf(lower, 0.0) / 2)
+        val a = maxOf(lower, 0.0) / 2
+        val b = maxOf(upper, 0.0) / 2
+        return if (a > df / 2) gammaQ(df / 2, a) - gammaQ(df / 2, b) else gammaP(df / 2, b) - gammaP(df / 2, a)
     }
 
     fun fPdf(x: Double, n: Double, d: Double): Double {
@@ -255,11 +265,14 @@ object Distributions {
             (lnGamma(n / 2) + lnGamma(d / 2) - lnGamma((n + d) / 2)))
     }
 
-    private fun fLeft(x: Double, n: Double, d: Double) = if (x <= 0) 0.0 else betaI(n / 2, d / 2, n * x / (n * x + d))
+    private fun fLeft(x: Double, n: Double, d: Double) = if (x <= 0) 0.0 else betaI(n / 2, d / 2, n / (n + d / x))
+
+    /** The area above [x], which is that of 1/F below 1/x. */
+    private fun fRight(x: Double, n: Double, d: Double) = if (x <= 0) 1.0 else betaI(d / 2, n / 2, d / (n * x + d))
 
     fun fCdf(lower: Double, upper: Double, n: Double, d: Double): Double {
         if (n <= 0 || d <= 0) argError("df")
-        return fLeft(upper, n, d) - fLeft(lower, n, d)
+        return if (lower > 1) fRight(lower, n, d) - fRight(upper, n, d) else fLeft(upper, n, d) - fLeft(lower, n, d)
     }
     // ---- Inverses and the hypergeometric distribution -------------------------------------------
 

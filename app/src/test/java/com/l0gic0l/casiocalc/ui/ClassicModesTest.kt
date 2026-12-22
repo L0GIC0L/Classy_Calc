@@ -317,6 +317,24 @@ class ClassicModesTest {
         assertTrue(spoken("Inverse"))
     }
 
+    /** Exact where it can be: the golden ratio, and i for a quarter turn. */
+    @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    @Test fun eigenvaluesOfAMatrix() {
+        vm.memory.setMatrix('A', mat(2, 2, 1, 1, 1, 0))
+        show { MatrixScreen(vm, {}) }
+        compose.onNodeWithText("Mat A").performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("λ₁ = (1−√5)/2") || spoken("λ₁ = (1−√(5))/2"))
+        assertTrue(spoken("v₂ = "))
+        vm.memory.setMatrix('A', mat(2, 2, 0, -1, 1, 0))
+        compose.waitForIdle()
+        assertTrue(spoken("λ₁ = i"))
+        vm.memory.setMatrix('A', mat(2, 2, 3, 0, 0, 3))
+        compose.waitForIdle()
+        assertTrue(spoken("λ = 3"))
+        compose.onNodeWithText("counts 2 times").assertExists()
+    }
+
     @Test fun aSingularMatrixHasNoInverse() {
         vm.memory.setMatrix('B', mat(3, 3, 1, 2, 3, 4, 5, 6, 7, 8, 9))
         show { MatrixScreen(vm, {}) }
@@ -360,6 +378,27 @@ class ClassicModesTest {
     private fun evaluated(f: MathRow, x: Long): Double {
         vm.memory.setVar("X", Value.of(x))
         return (vm.evaluateCell(f).getOrThrow() as Value.Num).z.re.toDouble()
+    }
+
+    /** Numbers near the largest there are overflow on the way; the modes say so and carry on. */
+    @Test fun hugeNumbersDoNotStopTheStatistics() {
+        val huge = listOf(9e99, -8e99, 7e99, 5e99, -3e99, 9e98)
+        vm.memory.setList(1, Value.Lst(huge.map(Complex::approx)))
+        vm.memory.setList(2, Value.Lst(huge.reversed().map(Complex::approx)))
+        show { StatScreen(vm, {}, {}) }
+        compose.onNodeWithText("Reg").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Quartic", substring = true).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Math ERROR", substring = true).assertExists()
+    }
+
+    @Test fun hugeNumbersDoNotStopTheMatrix() {
+        vm.memory.setMatrix('A', Value.Mat.build(4, 4) { r, c -> Complex.approx(if (r == c) 9e99 else 1.5) })
+        show { MatrixScreen(vm, {}) }
+        press("Mat A")
+        assertTrue(spoken("Determinant = Math ERROR"))
+        assertTrue(spoken("Trace = 3.6"))
     }
 
     @Test fun anEmptyListIsSaid() {

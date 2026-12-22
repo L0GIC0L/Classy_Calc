@@ -141,13 +141,40 @@ object Inference {
         val d1 = s1.n - 1
         val d2 = s2.n - 1
         val lower = fCdf(0.0, f, d1, d2)
-        val upper = 1 - lower
+        val upper = fCdf(f, Double.POSITIVE_INFINITY, d1, d2)
         val p = when (tail) {
             Tail.NE -> minOf(1.0, 2 * minOf(lower, upper))
             Tail.LT -> lower
             Tail.GT -> upper
         }
         return listOf(row("F", f), row("p", p), row("df₁", d1), row("df₂", d2)) + sampleRows(s1, "₁") + sampleRows(s2, "₂")
+    }
+
+    /**
+     * One-way analysis of variance: whether the means of [groups] differ by more than the spread inside the groups explains.
+     * The sums of squares SS and mean squares MS are numbered 1 between the groups and 2 within them.
+     */
+    fun anova(groups: List<List<Double>>): List<Row> {
+        if (groups.size < 2) argError("at least 2 groups are needed")
+        if (groups.any { it.isEmpty() }) dimError("a group is empty")
+        val n = groups.sumOf { it.size }
+        if (n <= groups.size) argError("a group needs at least 2 values")
+        val means = groups.map { it.average() }
+        val mean = groups.sumOf { it.sum() } / n
+        val between = groups.indices.sumOf { groups[it].size * (means[it] - mean).let { d -> d * d } }
+        val within = groups.indices.sumOf { g -> groups[g].sumOf { x -> (x - means[g]).let { d -> d * d } } }
+        if (within == 0.0) mathError("the values in each group are all equal")
+        val df1 = groups.size - 1.0
+        val df2 = n - groups.size.toDouble()
+        val ms1 = between / df1
+        val ms2 = within / df2
+        val f = ms1 / ms2
+        return listOf(
+            row("F", f), row("p", fCdf(f, Double.POSITIVE_INFINITY, df1, df2)),
+            row("df₁", df1), row("SS₁", between), row("MS₁", ms1),
+            row("df₂", df2), row("SS₂", within), row("MS₂", ms2), row("sp", sqrt(ms2)),
+            Row("Means", Value.Lst(means.map { Complex.approx(it) })),
+        )
     }
 
     /** t test of the slope of y = a + bx (equivalently of the correlation ρ). */
@@ -178,7 +205,7 @@ object Inference {
         val contrib = observed.indices.map { (observed[it] - expected[it]).let { d -> d * d } / expected[it] }
         val chi = contrib.sum()
         return listOf(
-            row("χ²", chi), row("p", 1 - chiCdf(0.0, chi, df)), row("df", df),
+            row("χ²", chi), row("p", chiCdf(chi, Double.POSITIVE_INFINITY, df)), row("df", df),
             Row("Contrib", Value.Lst(contrib.map { Complex.approx(it) })),
         )
     }
@@ -200,7 +227,7 @@ object Inference {
         val chi = expected.indices.sumOf { (o[it] - expected[it]).let { d -> d * d } / expected[it] }
         val df = ((r - 1) * (c - 1)).toDouble()
         return listOf(
-            row("χ²", chi), row("p", 1 - chiCdf(0.0, chi, df)), row("df", df),
+            row("χ²", chi), row("p", chiCdf(chi, Double.POSITIVE_INFINITY, df)), row("df", df),
             Row("Expected", Value.Mat(r, c, expected.map { Complex.approx(it) })),
         )
     }

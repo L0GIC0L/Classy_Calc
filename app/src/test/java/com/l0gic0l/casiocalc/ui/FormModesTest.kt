@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -17,11 +16,21 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.math.TestRows.row
+import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.eval.Settings
 import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.ui.convert.ConvertScreen
 import com.l0gic0l.casiocalc.ui.financial.FinancialScreen
+import com.l0gic0l.casiocalc.ui.form.FormInput
+import com.l0gic0l.casiocalc.ui.form.FormResult
+import com.l0gic0l.casiocalc.ui.form.FormStore
+import com.l0gic0l.casiocalc.ui.form.FormTab
+import com.l0gic0l.casiocalc.ui.form.Line
+import com.l0gic0l.casiocalc.ui.form.item
+import com.l0gic0l.casiocalc.ui.form.runForm
+import com.l0gic0l.casiocalc.ui.form.tiles
 import com.l0gic0l.casiocalc.ui.inequality.InequalityScreen
 import com.l0gic0l.casiocalc.ui.stat.DistributionScreen
 import com.l0gic0l.casiocalc.ui.stat.StatTestScreen
@@ -246,6 +255,128 @@ class FormModesTest {
         assertTrue(spoken("χ² = 6.666666667"))
         assertTrue(spoken("p = 9.823274508"))
         compose.onRoot().captureRoboImage("build/qa/chi2way.png")
+    }
+
+    @Config(qualifiers = "w411dp-h1900dp-xhdpi")
+    @Test fun anovaFromThreeLists() {
+        val groups = listOf(listOf(6, 8, 4, 5, 3, 4), listOf(8, 12, 9, 11, 6, 8), listOf(13, 9, 11, 8, 7, 12))
+        groups.forEachIndexed { i, g -> vm.memory.setList(i + 1, Value.Lst(g.map { Complex.of(it.toLong()) })) }
+        vm.formChoices["st.test"] = 10 // ANOVA
+        show { StatTestScreen(vm, {}) }
+        compose.onNodeWithText("Calculate").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("F = 9.264705882"))
+        assertTrue(spoken("p = 2.398777329"))
+        assertTrue(spoken("SS₁ = 84"))
+        assertTrue(spoken("Means = {5,9,10}"))
+        assertTrue(spoken("Means of the groups: 5, 9, 10. Mean of all values: 8"))
+        shot("anova")
+        // With two groups the third list is left out.
+        compose.onNodeWithText("2").performScrollTo().performClick()
+        compose.onNodeWithText("Calculate").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("F = 12"))
+    }
+
+    /** The first year of Excel's DDB example, and the second one with another factor. */
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    @Test fun depreciation() {
+        set("fin.dep.cost", 2400); set("fin.dep.salvage", 300); set("fin.dep.life", 10)
+        show { FinancialScreen(vm, {}) }
+        compose.onNodeWithText("Depreciation").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Declining").performScrollTo().performClick()
+        compose.onNodeWithText("Calculate").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("Loss = 480"))
+        assertTrue(spoken("Worth = 1920"))
+        shot("depreciation")
+        set("fin.dep.year", 11)
+        compose.waitForIdle()
+        compose.onNodeWithText("Calculate").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("the year must be from 1 to 10", substring = true).assertExists()
+    }
+
+    /** The example of Excel's PRICE function, and back from the price to the yield. */
+    @Config(qualifiers = "w411dp-h2000dp-xhdpi")
+    @Test fun bond() {
+        vm.formValues["fin.bond.from"] = Value.of(java.time.LocalDate.of(2008, 2, 15).toEpochDay())
+        vm.formValues["fin.bond.to"] = Value.of(java.time.LocalDate.of(2017, 11, 15).toEpochDay())
+        vm.formValues["fin.bond.cpn"] = Value.of(Complex.approx(5.75))
+        vm.formValues["fin.bond.yld"] = Value.of(Complex.approx(6.5))
+        show { FinancialScreen(vm, {}) }
+        compose.onNodeWithText("Bond").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Solve").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("PRC = 94.63436162"))
+        assertTrue(spoken("INT = 1.4375"))
+        assertTrue(spoken("Coupons = 20"))
+        assertEquals(94.63436162132218, num("fin.bond.prc"), 1e-9)
+        shot("bond")
+        compose.onNodeWithText("Yield").performScrollTo().performClick()
+        compose.onNodeWithText("Solve").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(6.5, num("fin.bond.yld"), 1e-9)
+    }
+
+    /** What is no number is an error, not a crash. */
+    @Test fun anOverflowIsAnError() {
+        val store = object : FormStore {
+            override fun value(key: String): Value? = null
+            override fun row(key: String) = null
+            override fun choice(key: String): Int? = null
+            override fun evaluate(row: MathRow) = Value.of(0)
+            override val settings = Settings()
+        }
+        fun run(line: Line) = runForm(FormTab("Test", compute = { FormResult(listOf(line)) }), FormInput(store))
+        for (x in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            for (line in listOf(item("x", x), tiles(item("x", 1.0), item("y", x)), Line.Parts(listOf("x = ", Value.of(Complex.approx(x)))))) {
+                assertEquals("Math ERROR: overflow", run(line).message)
+            }
+        }
+        assertNull(run(item("x", 1e300)).message)
+    }
+
+    /** Answers so large that their chart has gaps or cannot be drawn at all still come out. */
+    @Config(qualifiers = "w411dp-h2000dp-xhdpi")
+    @Test fun hugeAnswersDoNotStopTheCharts() {
+        set("fin.n", 100000); set("fin.rate", 1200); set("fin.pv", 1000)
+        show { FinancialScreen(vm, {}) }
+        compose.onNodeWithText("Solve").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("PMT = −1000"))
+        vm.formValues["fin.bond.yld"] = Value.of(Complex.approx(-199.5))
+        compose.onNodeWithText("Bond").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Solve").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("Coupons = 20"))
+        // Below −100 % for each half-year there is no price.
+        vm.formValues["fin.bond.yld"] = Value.of(Complex.approx(-201.0))
+        compose.waitForIdle()
+        compose.onNodeWithText("Solve").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("the yield is too low", substring = true).assertExists()
+        vm.formRows["fin.cf.cash"] = row("[~1000,300,400,500,200]"); set("fin.cf.rate", -99)
+        compose.onNodeWithText("Cash flow").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Calculate").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("IRR = 15.32213788"))
+    }
+
+    /** A bond that has not been filled in runs from today for ten years. */
+    @Config(qualifiers = "w411dp-h2000dp-xhdpi")
+    @Test fun aNewBondWorks() {
+        show { FinancialScreen(vm, {}) }
+        compose.onNodeWithText("Bond").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Solve").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("PRC = 100"))
+        assertTrue(spoken("Coupons = 20"))
     }
 
     @Test fun inputsAreSavedBetweenLaunches() {

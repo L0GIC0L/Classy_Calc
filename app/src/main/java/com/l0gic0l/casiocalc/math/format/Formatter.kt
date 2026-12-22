@@ -1,10 +1,12 @@
 package com.l0gic0l.casiocalc.math.format
 
+import com.l0gic0l.casiocalc.math.ErrorKind
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.editor.Node
 import com.l0gic0l.casiocalc.math.editor.Template
 import com.l0gic0l.casiocalc.math.editor.TemplateKind
 import com.l0gic0l.casiocalc.math.editor.Tok
+import com.l0gic0l.casiocalc.math.editor.TokenKind
 import com.l0gic0l.casiocalc.math.editor.TokenNode
 import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.math.eval.ComplexMode
@@ -157,10 +159,7 @@ class Formatter(private val settings: Settings) {
 
     // ---- decimals -------------------------------------------------------------------------
 
-    fun decimalNodes(v: Double): List<Node> {
-        val s = decimalString(v)
-        return textToNodes(s)
-    }
+    fun decimalNodes(v: Double): List<Node> = if (v.isFinite()) textToNodes(decimalString(v)) else listOf(tok(NO_NUMBER))
 
     /** Converts "−1.25E−12" style text to tokens, rendering the exponent as ×10 with a superscript. */
     private fun textToNodes(s: String): List<Node> {
@@ -186,7 +185,7 @@ class Formatter(private val settings: Settings) {
 
     /** Decimal text of [v] under the current Norm/Fix/Sci/Eng setting, exponent marked by 'E'. */
     fun decimalString(v: Double): String {
-        if (v.isNaN()) return "NaN"
+        if (!v.isFinite()) return NO_NUMBER.display
         if (v == 0.0) {
             return when (settings.display.kind) {
                 DisplayFormat.Kind.FIX -> if (settings.display.digits == 0) "0" else "0." + "0".repeat(settings.display.digits)
@@ -264,6 +263,9 @@ class Formatter(private val settings: Settings) {
     }
 
     companion object {
+        /** Stands where a value has overflowed or was none to begin with. */
+        private val NO_NUMBER = Tok("no_number", ErrorKind.MATH.message, TokenKind.VARIABLE)
+
         /**
          * Recognizes doubles from numeric work (integrals, derivatives, logs) that are really simple
          * fractions, multiples of π or surds, the way the calculator shows ∫₀¹x²dx as 1/3.

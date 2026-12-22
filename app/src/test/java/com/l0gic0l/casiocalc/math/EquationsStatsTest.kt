@@ -42,6 +42,33 @@ class EquationsStatsTest {
         }
     }
 
+    /** Roots that come up more than once are exact too, and irrational ones among them do not blur one another. */
+    @Test fun repeatedRoots() {
+        assertEquals(List(3) { "−{sqrt:2}" } + List(3) { "{sqrt:2}" }, poly(1, 0, -6, 0, 12, 0, -8).map(::show))
+        assertEquals(listOf("1", "1", "1", "2"), poly(1, -5, 9, -7, 2).map(::show))
+        // (x³ − 3x + 1)², whose roots are 2cos(40°), 2cos(80°) and 2cos(160°).
+        val twice = poly(1, 0, -6, 2, 9, -6, 1).map { it.re.toDouble() }
+        listOf(160, 160, 80, 80, 40, 40).zip(twice).forEach { (degrees, x) -> assertEquals(2 * Math.cos(Math.toRadians(degrees.toDouble())), x, 1e-15) }
+    }
+
+    /** Three quadratic factors are all found. */
+    @Test fun quadraticFactors() {
+        assertEquals(listOf("−{sqrt:5}", "−{sqrt:3}", "−{sqrt:2}", "{sqrt:2}", "{sqrt:3}", "{sqrt:5}"), poly(1, 0, -10, 0, 31, 0, -30).map(::show))
+    }
+
+    /** Coefficients of any size, and a double root that rounded coefficients would split. */
+    @Test fun roundedCoefficients() {
+        val large = Equations.polynomialRoots(listOf(Real.approx(1.0), Real.of(0), Real.of(0), Real.approx(-1e60)))
+        assertEquals(1e20, large[0].re.toDouble(), 1e5)
+        assertEquals(3, large.size)
+        val double = Equations.polynomialRoots(listOf(Real.of(1), Real.approx(-2 * Math.sqrt(2.0)), Real.approx(2.0)))
+        assertEquals(2, double.size)
+        for (z in double) {
+            assertTrue(z.isReal)
+            assertEquals(Math.sqrt(2.0), z.re.toDouble(), 1e-14)
+        }
+    }
+
     @Test fun linearSystemExact() {
         // x + y = 3, x − y = 1  →  x = 2, y = 1;   2x + 3y = 1, x − y = 0 → 1/5, 1/5
         val m = Value.Mat(2, 3, listOf(1, 1, 3, 1, -1, 1).map { Complex.of(it.toLong()) })

@@ -29,7 +29,7 @@ import kotlin.math.abs
 private enum class Test(val label: String, val samples: Int = 0, val hasData: Boolean = false) {
     Z1("1-Sample Z", 1, true), Z2("2-Sample Z", 2, true), PROP1("1-Prop Z"), PROP2("2-Prop Z"),
     T1("1-Sample t", 1, true), T2("2-Sample t", 2, true), F2("2-Sample F", 2, true),
-    GOF("χ² GOF"), TWO_WAY("χ² 2-way"), LINREG("LinearReg t"),
+    GOF("χ² GOF"), TWO_WAY("χ² 2-way"), LINREG("LinearReg t"), ANOVA("ANOVA"),
 }
 
 private enum class Interval(val label: String, val test: Test) {
@@ -82,6 +82,10 @@ private val TABLE = FormField(
 private val XLIST = list("xlist", "XList", "x values: a list or List n", 1, "x data")
 private val YLIST = list("ylist", "YList", "y values: a list or List n", 2, "y data")
 private val FREQ = list("freq", "Freq", "Frequencies (empty for 1 each)", null, "frequencies, optional", optional = true)
+private val GROUPS = FormChoice("st.groups", "Groups", (2..6).map { "$it" }, default = 1)
+private val GROUP_LISTS = (1..6).map { list("group$it", "Group $it", "Values of group $it: a list or List n", it, "values") }
+
+private fun groups(input: FormInput) = GROUP_LISTS.take(input.choice(GROUPS) + 2)
 
 /** The inputs for sample [k] (1 or 2): summary statistics or a list, with σ when it is known. */
 private class SampleFields(k: Int) {
@@ -150,6 +154,7 @@ private fun fieldsFor(t: Test, useList: Boolean, interval: Boolean): List<FormFi
     Test.GOF -> listOf(OBSERVED, EXPECTED, DF)
     Test.TWO_WAY -> listOf(TABLE)
     Test.LINREG -> listOf(XLIST, YLIST, FREQ)
+    Test.ANOVA -> GROUP_LISTS
 }
 
 private val captions = mapOf(
@@ -158,6 +163,7 @@ private val captions = mapOf(
     "x̄" to "sample mean", "sx" to "sample SD", "n" to "sample size", "p̂" to "sample proportion", "sp" to "pooled SD",
     "a" to "intercept", "b" to "slope", "s" to "standard error", "r" to "correlation", "r²" to "coefficient of determination",
     "Contrib" to "share of χ² by category", "Expected" to "expected counts",
+    "SS" to "sum of squares", "MS" to "mean square", "Means" to "one for each group",
 )
 
 /** The statistic and its p-value (or an interval's two ends) as large tiles over a [picture], the rest as rows. */
@@ -214,28 +220,40 @@ private fun picture(r: List<Inference.Row>, tail: Tail): Line? =
         Line.Figure { DistributionChart(plot, "If H₀ is true, ${r.first().label} falls in the shaded part with probability p.") }
     }
 
+/** The two sources of spread under headings of their own, with a picture of the groups. */
+private fun anova(groups: List<List<Double>>): FormResult {
+    val r = Inference.anova(groups)
+    val (rows, large) = rows(r, picture(r, Tail.GT)).lines.partition { it is Line.Item }
+    return FormResult(
+        large + Line.Figure { GroupsChart(groups) } +
+            Line.Heading("Between the groups") + rows.take(3) + Line.Heading("Within the groups") + rows.subList(3, 7) + Line.Heading("The groups") + rows.drop(7),
+    )
+}
+
 private val tests = FormTab(
     title = "Tests",
     icon = Icons.AutoMirrored.Filled.FactCheck,
     choices = { input ->
         val t = Test.entries[input.choice(TEST)]
-        listOfNotNull(TEST, DATA.takeIf { t.hasData }, tailChoice(t), POOLED.takeIf { t == Test.T2 })
+        listOfNotNull(TEST, DATA.takeIf { t.hasData }, tailChoice(t), POOLED.takeIf { t == Test.T2 }, GROUPS.takeIf { t == Test.ANOVA })
     },
     fields = { input ->
         val t = Test.entries[input.choice(TEST)]
-        fieldsFor(t, t.hasData && input.choice(DATA) == 1, interval = false)
+        if (t == Test.ANOVA) groups(input) else fieldsFor(t, t.hasData && input.choice(DATA) == 1, interval = false)
     },
     note = { input ->
         when (Test.entries[input.choice(TEST)]) {
             Test.GOF -> "Contrib lists each category's share of χ²."
             Test.TWO_WAY -> "Edit the table of counts in Matrix mode, or type a matrix."
             Test.LINREG -> "Tests the slope b of y = a + bx."
+            Test.ANOVA -> "One-way analysis of variance: do the means of the groups differ by more than their spread explains?"
             else -> "Lists come from Statistics, or type one using SHIFT ( ) for { }."
         }
     },
     compute = { input ->
         val t = Test.entries[input.choice(TEST)]
         val useList = t.hasData && input.choice(DATA) == 1
+        if (t == Test.ANOVA) return@FormTab anova(groups(input).map { input.list(it) })
         val tail = tailChoice(t)?.let { Tail.entries[input.choice(it)] } ?: Tail.NE
         val r = when (t) {
             Test.Z1 -> Inference.zTest1(input.num(MU0), input.num(ONE.sigma), ONE.sample(input, useList, true), tail)
@@ -248,6 +266,7 @@ private val tests = FormTab(
             Test.GOF -> Inference.chiGof(input.list(OBSERVED), input.list(EXPECTED), input.num(DF))
             Test.TWO_WAY -> Inference.chiTwoWay(input.matrix(TABLE))
             Test.LINREG -> Inference.linRegTTest(input.list(XLIST), input.list(YLIST), input.optList(FREQ), tail)
+            Test.ANOVA -> error("handled above")
         }
         rows(r, picture(r, tail))
     },

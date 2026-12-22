@@ -9,6 +9,8 @@ import com.l0gic0l.casiocalc.math.eval.Memory
 import com.l0gic0l.casiocalc.math.eval.Settings
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.format.RowText
+import com.l0gic0l.casiocalc.math.num.Complex
+import com.l0gic0l.casiocalc.math.num.Real
 import com.l0gic0l.casiocalc.math.num.Value
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -216,5 +218,18 @@ class CalculatorTest {
         assertEquals("2", calc("MOD(17,5)"))
         assertEquals("12", calc("LCM(4,6)"))
         assertEquals("2∠{frac:π|3}", calc("1+{sqrt:3}i", Settings(angle = AngleUnit.RAD, complex = ComplexMode.POLAR)))
+    }
+
+    /** A value that has overflowed is said to be one, in every notation; it must not stop the app. */
+    @Test fun whatIsNoNumberCanBeShown() {
+        for (display in listOf(DisplayFormat(), DisplayFormat(DisplayFormat.Kind.FIX, 2), DisplayFormat(DisplayFormat.Kind.SCI, 3))) for (eng in listOf(false, true)) {
+            val formatter = Formatter(Settings(display = display, eng = eng))
+            for (x in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+                assertEquals("Math ERROR", formatter.decimalString(x))
+                val z = Complex(Real.Approx(x), Real.ZERO)
+                assertTrue("Math ERROR" in RowText.structural(formatter.format(Value.Num(z))))
+                assertTrue("Math ERROR" in RowText.structural(formatter.format(Value.Mat(1, 2, listOf(Complex.ONE, z)))))
+            }
+        }
     }
 }

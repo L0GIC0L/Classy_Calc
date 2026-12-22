@@ -55,6 +55,7 @@ import com.l0gic0l.casiocalc.math.eval.MatrixOps
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
+import com.l0gic0l.casiocalc.math.numeric.Eigen
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.adaptive.EditSession
 import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
@@ -277,12 +278,14 @@ private fun Cells(m: Value.Mat?, letter: Char, rows: Int, cols: Int, formatter: 
     }
 }
 
-/** What follows from the entries: determinant, trace, rank and inverse. */
+/** What follows from the entries: determinant, trace, rank, inverse, eigenvalues and eigenvectors. */
 @Composable
 private fun Facts(m: Value.Mat, formatter: Formatter) {
     val result = remember(m) { runCatching { FormResult(factsOf(m)) }.getOrElse { FormResult() } }
     FormAnswer(result, formatter, decimal = false)
 }
+
+private fun subscript(n: Int) = n.toString().map { '₀' + (it - '0') }.joinToString("")
 
 internal fun factsOf(m: Value.Mat): List<Line> = buildList {
     val rank = Line.Item("Rank", Value.of(MatrixOps.rank(m).toLong()), "independent rows")
@@ -294,4 +297,17 @@ internal fun factsOf(m: Value.Mat): List<Line> = buildList {
     add(tiles(Line.Item("Determinant", Value.of(det)), Line.Item("Trace", Value.of(MatrixOps.trace(m)), "sum of the diagonal")))
     add(rank)
     if (det == Complex.ZERO) add(Line.Text("Inverse", "None", "the determinant is 0")) else add(Line.Item("Inverse", MatrixOps.inverse(m)))
+    if (m.rows == 1) return@buildList
+    val roots = runCatching { Eigen.of(m) }.getOrNull() ?: return@buildList
+    add(Line.Heading(if (roots.size == 1) "Eigenvalue" else "Eigenvalues"))
+    roots.forEachIndexed { i, r ->
+        val sub = if (roots.size == 1) "" else subscript(i + 1)
+        add(Line.Item("λ$sub", Value.Num(r.value), if (r.times == 1) null else "counts ${r.times} times"))
+    }
+    add(Line.Heading("Eigenvectors"))
+    var count = 0
+    val all = roots.sumOf { it.vectors.size }
+    roots.forEachIndexed { i, r ->
+        for (v in r.vectors) add(Line.Item("v" + if (all == 1) "" else subscript(++count), Value.Mat(v.size, 1, v), if (roots.size == 1) null else "of λ${subscript(i + 1)}"))
+    }
 }

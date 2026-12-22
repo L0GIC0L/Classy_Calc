@@ -55,7 +55,7 @@ internal val searchWords: Map<String, String> by lazy {
         "molarmass" to "molecular weight mole molecule compound gram formula mass",
         "planets" to "solar system space astronomy orbit age weight pluto moon " + Orbits.planets.joinToString(" ") { it.label },
         "sunmoon" to "sunrise sunset dawn dusk golden hour daylight full moon",
-        "financial" to "mortgage savings interest loan payment investment retirement npv irr amortisation amortization depreciation finance money",
+        "financial" to "mortgage savings interest loan payment investment retirement npv irr amortisation amortization depreciation bond coupon yield finance money",
         "convert" to "conversion temperature celsius fahrenheit kelvin feet foot inch inches mile miles yard metre meter kilometre pound ounce kilogram gallon litre liter acre joule calorie kilowatt horsepower btu psi bar mph knot byte",
         "tools/percent" to "money shop price",
         "tools/household" to "house diy car",

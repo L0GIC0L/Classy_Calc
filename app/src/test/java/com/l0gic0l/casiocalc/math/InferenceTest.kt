@@ -106,4 +106,70 @@ class InferenceTest {
         assertEquals(1.2909944487358056, s.sd!!, 1e-12)
         assertEquals(4.0, s.n, 0.0)
     }
+
+    /** The example of the Wikipedia article on one-way analysis of variance, and unequal groups from SciPy's f_oneway. */
+    @Test fun anova() {
+        val a = listOf(6.0, 8.0, 4.0, 5.0, 3.0, 4.0)
+        val b = listOf(8.0, 12.0, 9.0, 11.0, 6.0, 8.0)
+        val c = listOf(13.0, 9.0, 11.0, 8.0, 7.0, 12.0)
+        val r = Inference.anova(listOf(a, b, c))
+        assertEquals(9.264705882352942, r.num("F"), 1e-9)
+        assertEquals(0.0023987773293929083, r.num("p"), 1e-9)
+        assertEquals(2.0, r.num("df₁"), 0.0)
+        assertEquals(15.0, r.num("df₂"), 0.0)
+        assertEquals(84.0, r.num("SS₁"), 1e-9)
+        assertEquals(68.0, r.num("SS₂"), 1e-9)
+        assertEquals(42.0, r.num("MS₁"), 1e-9)
+        assertEquals(4.533333333333333, r.num("MS₂"), 1e-9)
+        val unequal = Inference.anova(listOf(listOf(24.1, 23.8, 25.0, 24.4), listOf(25.5, 26.1, 25.9), listOf(23.9, 24.6, 24.2, 24.8, 24.0)))
+        assertEquals(14.907887771307552, unequal.num("F"), 1e-8)
+        assertEquals(0.0013917271104372316, unequal.num("p"), 1e-9)
+        assertEquals(0.41821932930868655, unequal.num("sp"), 1e-9)
+        // Two groups are the pooled t test: F = t².
+        assertEquals(12.0, Inference.anova(listOf(a, b)).num("F"), 1e-9)
+        assertEquals(0.0060808479270885365, Inference.anova(listOf(a, b)).num("p"), 1e-9)
+        assertThrows(CalcException::class.java) { Inference.anova(listOf(a)) }
+        assertThrows(CalcException::class.java) { Inference.anova(listOf(listOf(1.0), listOf(2.0))) }
+        // Groups without any spread have no F.
+        assertThrows(CalcException::class.java) { Inference.anova(listOf(listOf(1.0, 1.0), listOf(2.0, 2.0))) }
+    }
+
+    /** The areas on the two sides of any point make up the whole, wherever the point lies. */
+    @Test fun bothSidesMakeOne() {
+        val end = Double.POSITIVE_INFINITY
+        val cdfs = mapOf<String, Pair<Double, (Double, Double) -> Double>>(
+            "normal" to (-end to { a, b -> Distributions.normCdf(a, b, 1.0, 0.5) }),
+            "t" to (-end to { a, b -> Distributions.tCdf(a, b, 4.5) }),
+            "chi-square" to (0.0 to { a, b -> Distributions.chiCdf(a, b, 7.0) }),
+            "F" to (0.0 to { a, b -> Distributions.fCdf(a, b, 3.0, 12.0) }),
+        )
+        for ((name, d) in cdfs) {
+            val (start, cdf) = d
+            assertEquals("$name, all of it", 1.0, cdf(start, end), 1e-14)
+            for (x in listOf(-3.0, -0.2, 0.0, 1e-9, 0.4, 1.0, 1.7, 5.0, 40.0, 1e6)) {
+                if (x < start) continue
+                assertEquals("$name at $x", 1.0, cdf(start, x) + cdf(x, end), 1e-12)
+                assertEquals("$name from $x to $x", 0.0, cdf(x, x), 0.0)
+            }
+        }
+    }
+
+    /** Very small areas keep their digits, on the right as well as on the left. SciPy's sf functions. */
+    @Test fun smallAreas() {
+        fun near(expected: Double, x: Double) = assertEquals(1.0, x / expected, 1e-10)
+        val inf = Double.POSITIVE_INFINITY
+        near(1.5239706048320995e-23, Distributions.chiCdf(100.0, inf, 1.0))
+        near(5.878230727906921e-13, Distributions.chiCdf(60.0, inf, 3.0))
+        near(5.018027541135014e-29, Distributions.fCdf(500.0, inf, 2.0, 40.0))
+        near(1.4113708055801921e-11, Distributions.fCdf(0.0, 0.001, 8.0, 40.0))
+        near(2.7900927075996303e-13, Distributions.tCdf(12.0, inf, 30.0))
+        near(2.7900927075996303e-13, Distributions.tCdf(-inf, -12.0, 30.0))
+        near(2.2571768119076647e-19, 2 * Distributions.normCdf(9.0, inf))
+        near(4.9262933267345764e-08, Distributions.tCdf(8.0, 9.0, 20.0))
+        // An upper bound typed as 1E99 is as good as none.
+        near(1.5239706048320995e-23, Distributions.chiCdf(100.0, 1e99, 1.0))
+        near(5.018027541135014e-29, Distributions.fCdf(500.0, 1e99, 2.0, 40.0))
+        val observed = Value.Mat(2, 2, listOf(90L, 10L, 10L, 90L).map { Complex.of(it) })
+        near(1.1224297172982905e-29, Inference.chiTwoWay(observed).num("p"))
+    }
 }

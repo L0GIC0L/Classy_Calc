@@ -11,6 +11,7 @@ import com.l0gic0l.casiocalc.math.editor.Node
 import com.l0gic0l.casiocalc.math.editor.TokenNode
 import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.math.eval.Settings
+import com.l0gic0l.casiocalc.math.mathError
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Real
 import com.l0gic0l.casiocalc.math.num.Value
@@ -47,9 +48,11 @@ class FormField(
     val hint: String? = null,
     /** Consecutive fields with the same group share a card, titled with the group's name. */
     val group: String? = null,
+    /** What a date is until one is picked. */
+    val defaultDate: () -> LocalDate = LocalDate::now,
 ) {
     /** The same field (same key, so same value) shown in another group. */
-    fun inGroup(name: String?) = FormField(key, label, description, default, kind, defaultRow, optional, hint, name)
+    fun inGroup(name: String?) = FormField(key, label, description, default, kind, defaultRow, optional, hint, name, defaultDate)
 }
 
 class FormChoice(val key: String, val label: String, val options: List<String>, val default: Int = 0)
@@ -100,9 +103,9 @@ class FormInput(private val store: FormStore) {
 
     fun matrix(f: FormField): Value.Mat = value(f) as? Value.Mat ?: dimError("${f.label} must be a matrix")
 
-    /** A date field's day; today until one is picked. */
+    /** A date field's day; its default until one is picked. */
     fun date(f: FormField): LocalDate =
-        (store.value(f.key) as? Value.Num)?.let { LocalDate.ofEpochDay(it.z.re.toDouble().toLong()) } ?: LocalDate.now()
+        (store.value(f.key) as? Value.Num)?.let { LocalDate.ofEpochDay(it.z.re.toDouble().toLong()) } ?: f.defaultDate()
 }
 
 /** One line of a result. */
@@ -155,13 +158,33 @@ class FormTab(
 
 /** Runs a calculation, turning errors into a message the way the calculator shows them. */
 fun runForm(tab: FormTab, input: FormInput): FormResult = try {
-    tab.compute(input)
+    tab.compute(input).also { it.checkRange() }
 } catch (e: CalcException) {
     FormResult(message = if (e.detail != null) "${e.kind.message}: ${e.detail}" else e.kind.message, error = true)
 } catch (e: ArithmeticException) {
     FormResult(message = ErrorKind.MATH.message, error = true)
 } catch (e: IllegalArgumentException) {
     FormResult(message = ErrorKind.MATH.message, error = true)
+}
+
+/** An answer too large for a number, or none at all, is an error like any other. */
+private fun FormResult.checkRange() {
+    val shown = lines.flatMap { line ->
+        when (line) {
+            is Line.Item -> listOf(line.value)
+            is Line.Tiles -> line.items.map { it.value }
+            is Line.Parts -> line.parts.filterIsInstance<Value>()
+            else -> emptyList()
+        }
+    }
+    for (v in shown + updates.values) {
+        val numbers = when (v) {
+            is Value.Num -> listOf(v.z)
+            is Value.Lst -> v.items
+            is Value.Mat -> v.cells
+        }
+        if (numbers.any { !it.re.toDouble().isFinite() || !it.im.toDouble().isFinite() }) mathError("overflow")
+    }
 }
 
 /** An input row for a number such as 6.62607015E−34, keeping every digit. */
