@@ -4,12 +4,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.BarChart
@@ -17,17 +15,13 @@ import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.ScatterPlot
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -39,7 +33,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -67,6 +60,7 @@ import com.l0gic0l.casiocalc.ui.graph.graphPalette
 import com.l0gic0l.casiocalc.ui.graph.niceStep
 import com.l0gic0l.casiocalc.ui.graph.rememberDrawIn
 import com.l0gic0l.casiocalc.ui.theme.corner
+import com.l0gic0l.casiocalc.ui.tools.SwitchRow
 import com.l0gic0l.casiocalc.ui.tools.ToolNote
 import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
 import kotlin.math.ceil
@@ -157,16 +151,10 @@ fun StatGraphScreen(vm: CalcViewModel, onBack: () -> Unit) {
         Column(m.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ConnectedChoice(StatPlot.entries.map { it.label }, chosen, icons = StatPlot.entries.map { it.icon }) { chosen = it }
             if (kind.paired && reg != null) {
-                Surface(shape = corner(24.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth().clip(corner(24.dp)).toggleable(showReg, role = Role.Switch) { showReg = it }) {
-                    Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = corner(4.dp), color = palette[1], modifier = Modifier.size(width = 22.dp, height = 5.dp)) {}
-                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                            Text("Show ${reg.type.label}", style = MaterialTheme.typography.titleMedium)
-                            Text(reg.type.formula, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                        }
-                        Switch(showReg, onCheckedChange = null)
-                    }
-                }
+                SwitchRow(
+                    "Show ${reg.type.label}", showReg, reg.type.formula,
+                    leading = { Surface(shape = corner(4.dp), color = palette[1], modifier = Modifier.size(width = 22.dp, height = 5.dp)) {} },
+                ) { showReg = it }
             }
             val valid = if (kind.paired) xs.isNotEmpty() && xs.size == ys.size else xs.isNotEmpty()
             if (!valid) {

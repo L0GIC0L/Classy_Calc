@@ -33,6 +33,16 @@ fun stackShape(index: Int, count: Int): Shape {
     return RoundedCornerShape(top, top, bottom, bottom)
 }
 
+/** The shape of card [index] of [count] side by side: large corners at the ends of the row, small ones inside it. */
+@Composable
+fun sideShape(index: Int, count: Int): Shape {
+    val big = 24.dp * LocalCorners.current
+    val small = 6.dp * LocalCorners.current
+    val start = if (index == 0) big else small
+    val end = if (index == count - 1) big else small
+    return RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start)
+}
+
 /** Rows in a stack of rounded cards with a small gap between them, as in Android's Settings. */
 @Composable
 fun <T> Stack(items: List<T>, content: @Composable (T, Shape) -> Unit) {

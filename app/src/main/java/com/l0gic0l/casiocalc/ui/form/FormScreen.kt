@@ -1,28 +1,12 @@
 package com.l0gic0l.casiocalc.ui.form
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.PlayArrow
@@ -33,13 +17,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -62,13 +43,10 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.math.ErrorKind
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.eval.Settings
@@ -83,15 +61,13 @@ import com.l0gic0l.casiocalc.ui.components.EditorPanel
 import com.l0gic0l.casiocalc.ui.expressive.ChoiceMenu
 import com.l0gic0l.casiocalc.ui.expressive.SectionTitle
 import com.l0gic0l.casiocalc.ui.expressive.Stack
-import com.l0gic0l.casiocalc.ui.expressive.pressedStackShape
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathCanvas
-import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.math.rememberMathLayout
 import com.l0gic0l.casiocalc.ui.math.rememberMathTextCache
-import com.l0gic0l.casiocalc.ui.theme.corner
 import com.l0gic0l.casiocalc.ui.tools.Cascade
 import com.l0gic0l.casiocalc.ui.tools.ChoiceCard
+import com.l0gic0l.casiocalc.ui.tools.InView
 import com.l0gic0l.casiocalc.ui.tools.MainButton
 import com.l0gic0l.casiocalc.ui.tools.SideButton
 import com.l0gic0l.casiocalc.ui.tools.TabPages
@@ -105,7 +81,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /** Reads and writes a form's inputs in the view model, so they are saved between launches. */
 class VmFormStore(private val vm: CalcViewModel) : FormStore {
@@ -301,15 +276,7 @@ fun FormScreen(vm: CalcViewModel, title: String, tabs: List<FormTab>, onBack: ()
                 }
                 val shown = if (tab.live) runForm(tab, input) else results[index]
                 shown?.takeIf { it.message != null || it.lines.isNotEmpty() }?.let { r ->
-                    if (tab.live) FormAnswer(r, formatter, decimal) else {
-                        // A new answer is brought into view as its cards spring up.
-                        val requester = remember { BringIntoViewRequester() }
-                        LaunchedEffect(r) {
-                            delay(120)
-                            requester.bringIntoView()
-                        }
-                        Box(Modifier.bringIntoViewRequester(requester)) { key(r) { FormAnswer(r, formatter, decimal) } }
-                    }
+                    if (tab.live) FormAnswer(r, formatter, decimal) else InView(r) { FormAnswer(r, formatter, decimal) }
                 }
             }
         }
@@ -390,8 +357,6 @@ private fun ChoiceItem(choice: FormChoice, selected: Int, shape: Shape, onSelect
     else ChoiceMenu(choice.label, choice.options, selected, shape, onSelect = onSelect)
 }
 
-/** One input: its symbol and what it means on the left, its value on the right. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FieldItem(
     field: FormField,
@@ -404,72 +369,20 @@ private fun FieldItem(
     onClick: () -> Unit,
     onClear: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val shape = pressedStackShape(index, count, pressed || selected)
-    val background by animateColorAsState(
-        when {
-            selected -> scheme.primaryContainer
-            unknown -> scheme.tertiaryContainer
-            else -> scheme.surfaceContainer
-        },
-        MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "fieldColour",
-    )
-    val content = when {
-        selected -> scheme.onPrimaryContainer
-        unknown -> scheme.onTertiaryContainer
-        else -> scheme.onSurface
-    }
-    // The row being edited stays in sight when the keypad slides up beneath it.
-    val requester = remember { BringIntoViewRequester() }
-    LaunchedEffect(selected) {
-        if (selected) {
-            delay(400)
-            requester.bringIntoView()
-        }
-    }
     val value = date?.format(formDate) ?: shown?.let { RowText.linear(it) } ?: "empty"
-    Surface(
-        shape = shape,
-        color = background,
-        contentColor = content,
-        modifier = Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(requester)
-            .clip(shape)
-            .combinedClickable(interaction, LocalIndication.current, onClick = onClick, onLongClick = onClear, onLongClickLabel = if (field.optional) "Empty" else "Reset")
-            .clearAndSetSemantics { contentDescription = "${field.description}: $value" },
-    ) {
-        Row(Modifier.heightIn(min = 68.dp).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.widthIn(max = 168.dp)) {
+    ValueRow(
+        field.label, shown, index, count, selected, "${field.description}: $value", field.hint, unknown,
+        onLongClick = onClear, longClickLabel = if (field.optional) "Empty" else "Reset",
+        other = date?.let { day ->
+            {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(field.label, style = MaterialTheme.typography.titleMedium)
-                    if (unknown) {
-                        // The value a Solve works out.
-                        Surface(shape = CircleShape, color = scheme.tertiary, contentColor = scheme.onTertiary, modifier = Modifier.padding(start = 8.dp)) {
-                            Text("?", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp))
-                        }
-                    }
-                }
-                field.hint?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (selected || unknown) content.copy(alpha = 0.8f) else scheme.onSurfaceVariant)
+                    Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp).size(20.dp))
+                    Text(day.format(formDate), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            Spacer(Modifier.width(16.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                when {
-                    date != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = scheme.primary, modifier = Modifier.padding(end = 8.dp).size(20.dp))
-                        Text(date.format(formDate), style = MaterialTheme.typography.titleMedium)
-                    }
-                    shown != null -> ChangingMath(shown, 24.sp)
-                    else -> Text("—", style = MaterialTheme.typography.titleLarge, color = scheme.outline)
-                }
-            }
-        }
-    }
+        },
+        onClick = onClick,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -485,44 +398,6 @@ private fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (Local
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     ) { DatePicker(state) }
-}
-
-/** What [parts] say, for TalkBack. */
-fun spokenParts(parts: List<Any>, formatter: Formatter): String = parts.joinToString("") { p ->
-    when (p) {
-        is Value -> RowText.linear(formatter.format(p))
-        is MathRow -> RowText.linear(p)
-        else -> p.toString()
-    }
-}
-
-/** Text and maths run together on one line, such as x² − x − 2 > 0. Parts are Strings, Values or MathRows. */
-@Composable
-fun MathParts(parts: List<Any>, formatter: Formatter, fontSize: TextUnit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.horizontalScroll(rememberScrollState()).clearAndSetSemantics { contentDescription = spokenParts(parts, formatter) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (p in parts) {
-            when (p) {
-                is Value -> MathView(remember(p, formatter) { formatter.format(p) }, fontSize = fontSize)
-                is MathRow -> MathView(p, fontSize = fontSize)
-                else -> Text(p.toString(), fontSize = fontSize)
-            }
-        }
-    }
-}
-
-/** The problem being worked on, large, as the Integral screen shows it: a form's header. */
-@Composable
-fun FormProblem(label: String, parts: List<Any>, formatter: Formatter, caption: String? = null) {
-    Surface(shape = corner(32.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            MathParts(parts, formatter, 30.sp, Modifier.heightIn(min = 72.dp))
-            caption?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-    }
 }
 
 /**

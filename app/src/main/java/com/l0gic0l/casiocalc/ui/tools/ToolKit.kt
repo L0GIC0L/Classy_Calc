@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -58,6 +61,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +71,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +94,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -251,7 +258,9 @@ internal fun Cascade(modifier: Modifier = Modifier, content: @Composable () -> U
         val gap = 14.dp.roundToPx()
         val placed = measurables.map { it.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)) }
         val shown = placed.filter { it.height > 0 }
-        layout(constraints.maxWidth, shown.sumOf { it.height } + gap * (shown.size - 1).coerceAtLeast(0)) {
+        // The gap after a card that is only just opening grows with it.
+        val gaps = shown.dropLast(1).map { it.height.coerceAtMost(gap) }
+        layout(constraints.maxWidth, shown.sumOf { it.height } + gaps.sum()) {
             var y = 0
             shown.forEachIndexed { i, card ->
                 card.placeWithLayer(0, y) {
@@ -263,10 +272,21 @@ internal fun Cascade(modifier: Modifier = Modifier, content: @Composable () -> U
                         scaleY = scaleX
                     }
                 }
-                y += card.height + gap
+                y += card.height + (gaps.getOrNull(i) ?: 0)
             }
         }
     }
+}
+
+/** The place of an [answer] that was asked for: it scrolls into view, and starts afresh, whenever there is a new one. */
+@Composable
+internal fun InView(answer: Any, content: @Composable () -> Unit) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(answer) {
+        delay(120)
+        requester.bringIntoView()
+    }
+    Box(Modifier.bringIntoViewRequester(requester)) { key(answer) { content() } }
 }
 
 /** A box to type in: [unit] stands after the text, [note] under it, and [error] takes its place when something is wrong. */
@@ -411,6 +431,22 @@ internal fun StepperCard(label: String, value: Int, range: IntRange, onChange: (
                 FilledTonalIconButton(onClick = { onChange(value + 1) }, enabled = value < range.last, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Default.Add, contentDescription = "More: $label") }
             }
             below?.invoke()
+        }
+    }
+}
+
+/** Something that is on or off; a tap anywhere on the row turns it. */
+@Composable
+internal fun SwitchRow(title: String, checked: Boolean, note: String? = null, shape: Shape = corner(24.dp), leading: @Composable (() -> Unit)? = null, onChange: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = shape, color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth().clip(shape).toggleable(checked, role = Role.Switch, onValueChange = onChange)) {
+        Row(Modifier.heightIn(min = 64.dp).padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            leading?.invoke()
+            Column(Modifier.weight(1f).padding(start = if (leading == null) 0.dp else 14.dp, end = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
+            }
+            Switch(checked, onCheckedChange = null, thumbContent = if (checked) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }) else null)
         }
     }
 }

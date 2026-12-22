@@ -107,7 +107,7 @@ private fun TileRows(rows: List<Line.Tiles>, formatter: Formatter, decimal: Bool
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { r, line ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val alone = line.items.size == 1
+                val alone = rows.size == 1 && line.items.size == 1
                 line.items.forEachIndexed { i, item ->
                     val s = shown(item, formatter, decimal)
                     val spoken = "${item.label} = ${RowText.linear(s.row)}"
