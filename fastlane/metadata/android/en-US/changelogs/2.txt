@@ -1,1 +1,3 @@
-Seven new modes: Distribution, Stat Tests, Financial, Inequality, Vector, Triangle and Convert. New tools on a sectioned main menu: resistor colour and SMD codes with E-series values, Ohm's law, physics formulas, IEEE/ANSI C37.2 device numbers, IEEE 754 bit patterns, and sun & moon times. Type values in any unit or SI prefix. Hide anything you don't use under Settings > Main menu.
+Over 250 calculators, with a menu you can search: electronics, power and I&C, computing, science and everyday tools, plus Distribution, Stat Tests with ANOVA, Financial with bonds, Inequality, Vector, Triangle and Convert.
+
+New Material 3 Expressive look: shapes that morph, springy motion, charts that draw themselves. Many more settings, with ready-made looks, live previews and a backup file. Hide any tool you don't use.

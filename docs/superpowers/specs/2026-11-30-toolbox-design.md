@@ -188,3 +188,14 @@ The repo is at `main` = 8923d25 (PR #4 merge, tagged v1.0.0). Nothing new has la
   - one at fold size.
 - Emulator QA passes with 0 failures and an empty crash buffer. Its screenshots show resistor bands read correctly, Ohm's law filling in, and IEEE 754 bits for 0.1.
 - A v1.0.0 saved state still loads (a test decodes an old JSON).
+
+## Rounds 2 and 3, as built (December 2026)
+Sir asked for "MoRe calculators. More animations. More expressive. More settings.", so rounds 2 and 3 went further than section 6 and came together with a new look.
+
+- **Formula calculators:** over 200, in groups on the menu. Each is data in `math/tools/sets`, drawn by the one `FormulaScreen`. `formula-references.txt` in the tests names the published source of every set, and `FormulaRoundTripTest` solves each one in every direction.
+- **Tools with a screen of their own:** capacitor codes, series and parallel, temperature sensors, signal scaling, PID tuning, checksums, subnets, registers, logic, text codes, colours, periodic table, molar mass, planets, tip, dice, number facts, music, dates. They are built from one kit, `ui/tools/ToolKit.kt`.
+- **Calculator modes:** Distribution, Stat Tests (with one-way ANOVA), Inequality, Vector, Triangle, Financial (with depreciation and bonds) and Convert; eigenvalues in Matrix. The seven modes share `ui/form`.
+- **Menu:** a search through every calculator, favourites, three layouts, moving backgrounds. Tiles still can't be reordered.
+- **Look and motion:** Material 3 Expressive components (material3 1.5.0). `ui/expressive` holds the shapes, `ui/motion` the springs and the one switch that turns decoration off (Reduce motion, or Android's "Remove animations").
+- **Settings:** pages with a live preview and a search; ready-made looks; back-up to a file. Every new setting has a default, so v1.0.0 saves still load.
+- **Rules that held:** no internet permission, no calculators that people's safety would hang on, every table and algorithm checked against a published reference.
