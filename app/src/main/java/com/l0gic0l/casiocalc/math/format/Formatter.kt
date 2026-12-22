@@ -271,16 +271,22 @@ class Formatter(private val settings: Settings) {
         fun recognize(v: Double): Real.Exact? {
             if (v.isNaN() || v.isInfinite() || v == 0.0) return null
             if (abs(v) >= 1e10 || abs(v) < 1e-6) return null
-            BigRational.approximate(v, 1000, 1e-11)?.let { return Real.of(it) as Real.Exact }
-            BigRational.approximate(v / Math.PI, 100, 1e-11)?.let {
-                return Real.exact(it, pi = 1) as? Real.Exact
-            }
-            val sq = BigRational.approximate(v * v, 100, 1e-11)
-            if (sq != null && sq.signum > 0 && sq.num.bitLength() < 40) {
+            simple(v, 1000)?.let { return Real.of(it) as Real.Exact }
+            simple(v / Math.PI, 100)?.let { return Real.exact(it, pi = 1) as? Real.Exact }
+            val sq = simple(v * v, 100)
+            if (sq != null && sq.signum > 0) {
                 val s = R.sqrt(Real.of(sq))
                 if (s is Real.Exact && s.r <= 10_000) return (if (v < 0) R.neg(s) else s) as Real.Exact
             }
             return null
         }
+
+        /**
+         * The fraction [v] stands for, if it is a simple one. Some fraction is close to any number, and
+         * the larger the number the closer they lie, so e¹² passed for 110022239/676. Keeping numerator
+         * times denominator small makes such a match by chance about one in 100 000 at every size.
+         */
+        private fun simple(v: Double, maxDen: Long): BigRational? =
+            BigRational.approximate(v, maxDen, 1e-11)?.takeIf { (it.num.abs() * it.den).bitLength() <= 20 }
     }
 }

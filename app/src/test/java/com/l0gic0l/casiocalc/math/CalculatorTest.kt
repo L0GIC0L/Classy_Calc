@@ -40,6 +40,20 @@ class CalculatorTest {
 
     private val rad = Settings(angle = AngleUnit.RAD)
 
+    /** Numbers from numeric work that only happen to lie near a fraction must not turn into one. */
+    @Test fun largeDecimalsStayDecimals() {
+        assertEquals("162754.7914", calc("e{pow:12}"))
+        for (n in 2..22) assertEquals("e^$n", dec("e{pow:$n}"), calc("e{pow:$n}"))
+        val random = kotlin.random.Random(7)
+        val wrong = (1..20_000).map { Math.pow(10.0, random.nextDouble(-4.0, 9.9)) }.filter { Formatter.recognize(it) != null }
+        assertTrue("$wrong", wrong.size <= 2)
+        // Simple ones are still found, also with a little error in the last digits.
+        assertEquals("1/3", Formatter.recognize(0.3333333333335)!!.a.let { "${it.num}/${it.den}" })
+        assertEquals("2401/8", Formatter.recognize(300.125)!!.a.let { "${it.num}/${it.den}" })
+        assertEquals(1, Formatter.recognize(2 * Math.PI / 3)!!.pi)
+        assertEquals(2L, Formatter.recognize(Math.sqrt(2.0) / 2)!!.r)
+    }
+
     @Test fun fractions() {
         assertEquals("{frac:2|3}", calc("{frac:2|3}"))
         assertEquals("{frac:1|2}", calc("{frac:1|3}+{frac:1|6}"))
