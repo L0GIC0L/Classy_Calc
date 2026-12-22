@@ -3,7 +3,9 @@ package com.l0gic0l.casiocalc.ui.motion
 import android.animation.ValueAnimator
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -18,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import com.l0gic0l.casiocalc.ui.theme.LocalPrefs
 
 /**
@@ -66,4 +69,23 @@ fun Modifier.pressScale(interaction: InteractionSource, to: Float = 0.94f): Modi
         scaleX = scale
         scaleY = scale
     }
+}
+
+/** Shakes from side to side when it appears and whenever [key] changes, as a head says no. */
+@Composable
+fun Modifier.shaking(key: Any?): Modifier {
+    if (!decorativeMotion()) return this
+    val offset = remember { Animatable(0f) }
+    LaunchedEffect(key) {
+        offset.animateTo(0f, keyframes {
+            durationMillis = 480
+            0f at 0
+            -10f at 70
+            9f at 150
+            -7f at 230
+            5f at 310
+            -2f at 390
+        })
+    }
+    return graphicsLayer { translationX = offset.value.dp.toPx() }
 }

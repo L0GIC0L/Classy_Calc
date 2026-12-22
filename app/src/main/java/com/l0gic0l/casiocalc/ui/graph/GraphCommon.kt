@@ -137,6 +137,8 @@ fun DrawScope.drawGridAndAxes(
     labels: Boolean,
     colors: GridColors,
     measurer: TextMeasurer,
+    /** The numbers of the y axis on its left, where there is room, clear of bars that start at it. */
+    numbersLeft: Boolean = false,
 ) {
     val minPx = 22.dp.toPx()
     val xs = niceStep(vp.xmax - vp.xmin, vp.width, minPx, xscl)
@@ -182,7 +184,8 @@ fun DrawScope.drawGridAndAxes(
         drawLine(colors.axis, Offset(ax - tick, py), Offset(ax + tick, py), stroke)
         if (labels && j != 0L && j % yLabelEvery == 0L) {
             val t = measurer.measure(tickLabel(j * ys, ys), style)
-            val tx = if (ax + tick + 2 + t.size.width > vp.width) ax - tick - 2 - t.size.width else ax + tick + 2
+            val left = ax - tick - 2 - t.size.width
+            val tx = if (ax + tick + 2 + t.size.width > vp.width || (numbersLeft && left >= 0)) left else ax + tick + 2
             drawText(t, topLeft = Offset(tx, py - t.size.height / 2f))
         }
         j++

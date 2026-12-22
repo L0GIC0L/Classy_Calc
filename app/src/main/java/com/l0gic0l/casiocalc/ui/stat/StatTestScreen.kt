@@ -11,6 +11,7 @@ import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.math.num.BigRational
 import com.l0gic0l.casiocalc.math.num.Real
 import com.l0gic0l.casiocalc.math.num.Value
+import com.l0gic0l.casiocalc.math.numeric.Distributions
 import com.l0gic0l.casiocalc.math.numeric.Inference
 import com.l0gic0l.casiocalc.math.numeric.Inference.Sample
 import com.l0gic0l.casiocalc.math.numeric.Inference.Tail
@@ -23,6 +24,7 @@ import com.l0gic0l.casiocalc.ui.form.FormResult
 import com.l0gic0l.casiocalc.ui.form.FormScreen
 import com.l0gic0l.casiocalc.ui.form.FormTab
 import com.l0gic0l.casiocalc.ui.form.Line
+import kotlin.math.abs
 
 private enum class Test(val label: String, val samples: Int = 0, val hasData: Boolean = false) {
     Z1("1-Sample Z", 1, true), Z2("2-Sample Z", 2, true), PROP1("1-Prop Z"), PROP2("2-Prop Z"),
@@ -158,11 +160,59 @@ private val captions = mapOf(
     "Contrib" to "share of χ² by category", "Expected" to "expected counts",
 )
 
-/** The statistic and its p-value (or an interval's two ends) as large tiles, the rest as rows. */
-private fun rows(r: List<Inference.Row>): FormResult {
+/** The statistic and its p-value (or an interval's two ends) as large tiles over a [picture], the rest as rows. */
+private fun rows(r: List<Inference.Row>, picture: Line?): FormResult {
     fun item(row: Inference.Row) = Line.Item(row.label, row.value, captions[row.label.trimEnd('₁', '₂')])
-    return FormResult(listOf(Line.Tiles(r.take(2).map(::item))) + r.drop(2).map(::item))
+    return FormResult(listOfNotNull(Line.Tiles(r.take(2).map(::item)), picture) + r.drop(2).map(::item))
 }
+
+private fun List<Inference.Row>.number(label: String): Double? =
+    (firstOrNull { it.label == label }?.value as? Value.Num)?.z?.re?.toDouble()?.takeIf { it.isFinite() }
+
+/** Where the test statistic falls on its distribution if H₀ is true, with the area that is p shaded. */
+internal fun nullDistribution(r: List<Inference.Row>, tail: Tail): DistributionPlot? {
+    val x = r.number(r.first().label) ?: return null
+    val df = r.number("df")
+    fun plot(title: String, from: Double, to: Double, low: Double, high: Double, outside: Boolean = false, density: (Double) -> Double) =
+        DistributionPlot(title, false, from, to, density, low, high, outside = outside)
+    // The symmetric ones: far enough out to show the statistic, unless it is so far that nothing is left there.
+    fun symmetric(title: String, reach: Double, density: (Double) -> Double): DistributionPlot {
+        val end = maxOf(reach, minOf(abs(x) * 1.15, 9.0))
+        return when (tail) {
+            Tail.NE -> plot(title, -end, end, -abs(x), abs(x), outside = true, density)
+            Tail.LT -> plot(title, -end, end, Double.NEGATIVE_INFINITY, x, density = density)
+            Tail.GT -> plot(title, -end, end, x, Double.POSITIVE_INFINITY, density = density)
+        }
+    }
+    return when (r.first().label) {
+        "z" -> symmetric("Normal distribution", 4.0) { Distributions.normPdf(it) }
+        "t" -> df?.let { symmetric("Student-t distribution, df = ${short(it)}", 4.0) { t -> Distributions.tPdf(t, df) } }
+        "χ²" -> df?.let { plot("χ² distribution, df = ${short(it)}", 0.0, maxOf(Distributions.invChi(0.995, it), x * 1.15), x, Double.POSITIVE_INFINITY) { v -> Distributions.chiPdf(v, df) } }
+        "F" -> {
+            val a = r.number("df₁") ?: return null
+            val b = r.number("df₂") ?: return null
+            val title = "F distribution, df = ${short(a)} and ${short(b)}"
+            val end = maxOf(Distributions.invF(0.99, a, b).coerceIn(2.0, 12.0), x * 1.15)
+            val density = { v: Double -> Distributions.fPdf(v, a, b) }
+            when (tail) {
+                Tail.LT -> plot(title, 0.0, end, Double.NEGATIVE_INFINITY, x, density = density)
+                Tail.GT -> plot(title, 0.0, end, x, Double.POSITIVE_INFINITY, density = density)
+                Tail.NE -> {
+                    // The same area in the other tail, half of p on each side.
+                    val below = Distributions.fCdf(0.0, x, a, b)
+                    val other = Distributions.invF(1 - below, a, b)
+                    plot(title, 0.0, maxOf(end, other * 1.15).coerceAtMost(maxOf(end, 20.0)), minOf(x, other), maxOf(x, other), outside = true, density)
+                }
+            }
+        }
+        else -> null
+    }
+}
+
+private fun picture(r: List<Inference.Row>, tail: Tail): Line? =
+    runCatching { nullDistribution(r, tail) }.getOrNull()?.let { plot ->
+        Line.Figure { DistributionChart(plot, "If H₀ is true, ${r.first().label} falls in the shaded part with probability p.") }
+    }
 
 private val tests = FormTab(
     title = "Tests",
@@ -187,20 +237,19 @@ private val tests = FormTab(
         val t = Test.entries[input.choice(TEST)]
         val useList = t.hasData && input.choice(DATA) == 1
         val tail = tailChoice(t)?.let { Tail.entries[input.choice(it)] } ?: Tail.NE
-        rows(
-            when (t) {
-                Test.Z1 -> Inference.zTest1(input.num(MU0), input.num(ONE.sigma), ONE.sample(input, useList, true), tail)
-                Test.T1 -> Inference.tTest1(input.num(MU0), ONE.sample(input, useList, false), tail)
-                Test.Z2 -> Inference.zTest2(input.num(S1.sigma), input.num(S2.sigma), S1.sample(input, useList, true), S2.sample(input, useList, true), tail)
-                Test.T2 -> Inference.tTest2(S1.sample(input, useList, false), S2.sample(input, useList, false), input.choice(POOLED) == 1, tail)
-                Test.F2 -> Inference.fTest2(S1.sample(input, useList, false), S2.sample(input, useList, false), tail)
-                Test.PROP1 -> Inference.propZTest1(input.num(P0), input.num(X), input.num(N), tail)
-                Test.PROP2 -> Inference.propZTest2(input.num(X1), input.num(N1P), input.num(X2), input.num(N2P), tail)
-                Test.GOF -> Inference.chiGof(input.list(OBSERVED), input.list(EXPECTED), input.num(DF))
-                Test.TWO_WAY -> Inference.chiTwoWay(input.matrix(TABLE))
-                Test.LINREG -> Inference.linRegTTest(input.list(XLIST), input.list(YLIST), input.optList(FREQ), tail)
-            },
-        )
+        val r = when (t) {
+            Test.Z1 -> Inference.zTest1(input.num(MU0), input.num(ONE.sigma), ONE.sample(input, useList, true), tail)
+            Test.T1 -> Inference.tTest1(input.num(MU0), ONE.sample(input, useList, false), tail)
+            Test.Z2 -> Inference.zTest2(input.num(S1.sigma), input.num(S2.sigma), S1.sample(input, useList, true), S2.sample(input, useList, true), tail)
+            Test.T2 -> Inference.tTest2(S1.sample(input, useList, false), S2.sample(input, useList, false), input.choice(POOLED) == 1, tail)
+            Test.F2 -> Inference.fTest2(S1.sample(input, useList, false), S2.sample(input, useList, false), tail)
+            Test.PROP1 -> Inference.propZTest1(input.num(P0), input.num(X), input.num(N), tail)
+            Test.PROP2 -> Inference.propZTest2(input.num(X1), input.num(N1P), input.num(X2), input.num(N2P), tail)
+            Test.GOF -> Inference.chiGof(input.list(OBSERVED), input.list(EXPECTED), input.num(DF))
+            Test.TWO_WAY -> Inference.chiTwoWay(input.matrix(TABLE))
+            Test.LINREG -> Inference.linRegTTest(input.list(XLIST), input.list(YLIST), input.optList(FREQ), tail)
+        }
+        rows(r, picture(r, tail))
     },
 )
 
@@ -220,16 +269,17 @@ private val intervals = FormTab(
         val t = Interval.entries[input.choice(INTERVAL)].test
         val useList = t.hasData && input.choice(DATA) == 1
         val c = input.num(LEVEL)
-        rows(
-            when (t) {
-                Test.Z1 -> Inference.zInterval1(c, input.num(ONE.sigma), ONE.sample(input, useList, true))
-                Test.T1 -> Inference.tInterval1(c, ONE.sample(input, useList, false))
-                Test.Z2 -> Inference.zInterval2(c, input.num(S1.sigma), input.num(S2.sigma), S1.sample(input, useList, true), S2.sample(input, useList, true))
-                Test.T2 -> Inference.tInterval2(c, S1.sample(input, useList, false), S2.sample(input, useList, false), input.choice(POOLED) == 1)
-                Test.PROP1 -> Inference.propZInterval1(c, input.num(X), input.num(N))
-                else -> Inference.propZInterval2(c, input.num(X1), input.num(N1P), input.num(X2), input.num(N2P))
-            },
-        )
+        val r = when (t) {
+            Test.Z1 -> Inference.zInterval1(c, input.num(ONE.sigma), ONE.sample(input, useList, true))
+            Test.T1 -> Inference.tInterval1(c, ONE.sample(input, useList, false))
+            Test.Z2 -> Inference.zInterval2(c, input.num(S1.sigma), input.num(S2.sigma), S1.sample(input, useList, true), S2.sample(input, useList, true))
+            Test.T2 -> Inference.tInterval2(c, S1.sample(input, useList, false), S2.sample(input, useList, false), input.choice(POOLED) == 1)
+            Test.PROP1 -> Inference.propZInterval1(c, input.num(X), input.num(N))
+            else -> Inference.propZInterval2(c, input.num(X1), input.num(N1P), input.num(X2), input.num(N2P))
+        }
+        val low = r.number("Left")
+        val high = r.number("Right")
+        rows(r, if (low == null || high == null) null else Line.Figure { IntervalChart(low, high, "${short(Inference.level(c) * 100)} % confidence interval") })
     },
 )
 

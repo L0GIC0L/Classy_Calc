@@ -114,10 +114,13 @@ internal fun ToolChart(
     }
 }
 
-/** The values to draw now, on their way from the last ones to [target]. */
+/** The values to draw now, on their way from the last ones to [target]. A change in their number is a cut. */
 @Composable
-private fun morphing(target: FloatArray): () -> FloatArray {
+internal fun morphing(target: FloatArray): () -> FloatArray {
     val progress = remember { Animatable(1f) }
+    // A new array with the same values is no change, and must not stop a change on its way.
+    val goal = remember { arrayOf(target) }
+    if (!goal[0].contentEquals(target)) goal[0] = target
     var from by remember { mutableStateOf(target) }
     var to by remember { mutableStateOf(target) }
     val moving = decorativeMotion()
@@ -127,12 +130,13 @@ private fun morphing(target: FloatArray): () -> FloatArray {
         if (p == 1f || from.size != to.size) return to
         return FloatArray(to.size) { from[it] + (to[it] - from[it]) * p }
     }
-    LaunchedEffect(target) {
-        if (target.contentEquals(to)) return@LaunchedEffect
+    LaunchedEffect(goal[0]) {
+        val next = goal[0]
+        if (next === to) return@LaunchedEffect
         val start = now()
         if (moving) progress.snapTo(0f)
         from = start
-        to = target
+        to = next
         if (moving) progress.animateTo(1f, spec)
     }
     return ::now

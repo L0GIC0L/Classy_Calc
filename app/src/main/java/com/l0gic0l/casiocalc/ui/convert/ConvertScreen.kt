@@ -1,6 +1,10 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.l0gic0l.casiocalc.ui.convert
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,22 +13,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.math.format.Formatter
@@ -34,6 +38,8 @@ import com.l0gic0l.casiocalc.math.units.Constant
 import com.l0gic0l.casiocalc.math.units.Constants
 import com.l0gic0l.casiocalc.math.units.Conversions
 import com.l0gic0l.casiocalc.ui.CalcViewModel
+import com.l0gic0l.casiocalc.ui.expressive.pressedStackShape
+import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.form.FormChoice
 import com.l0gic0l.casiocalc.ui.form.FormField
 import com.l0gic0l.casiocalc.ui.form.FormInput
@@ -43,6 +49,7 @@ import com.l0gic0l.casiocalc.ui.form.FormTab
 import com.l0gic0l.casiocalc.ui.form.item
 import com.l0gic0l.casiocalc.ui.form.numberRow
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.tools.ToolNote
 
 private val CATEGORY = FormChoice("conv.category", "Quantity", Conversions.categories.map { it.name })
 
@@ -75,26 +82,10 @@ private val units = FormTab(
 @Composable
 private fun ConstantList(vm: CalcViewModel, onUse: () -> Unit) {
     val formatter = vm.formatter()
-    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 1.dp).size(18.dp))
-        Text(
-            "CODATA 2022 values in SI units. Tap one to type it into Run-Matrix.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 10.dp),
-        )
-    }
-    // A stack of rounded rows, like Settings.
+    ToolNote("CODATA 2022 values in SI units. Tap one to type it into Run-Matrix.")
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        val last = Constants.all.lastIndex
         Constants.all.forEachIndexed { i, c ->
-            val shape = RoundedCornerShape(
-                topStart = if (i == 0) 24.dp else 6.dp,
-                topEnd = if (i == 0) 24.dp else 6.dp,
-                bottomStart = if (i == last) 24.dp else 6.dp,
-                bottomEnd = if (i == last) 24.dp else 6.dp,
-            )
-            ConstantRow(c, formatter, shape) {
+            ConstantRow(c, formatter, i, Constants.all.size) {
                 vm.insertIntoInput(numberRow(c.value))
                 onUse()
             }
@@ -102,20 +93,30 @@ private fun ConstantList(vm: CalcViewModel, onUse: () -> Unit) {
     }
 }
 
+private val outlines = listOf(MaterialShapes.Cookie9Sided, MaterialShapes.Cookie6Sided, MaterialShapes.Clover4Leaf, MaterialShapes.Sunny, MaterialShapes.Cookie7Sided)
+
 @Composable
-private fun ConstantRow(c: Constant, formatter: Formatter, shape: Shape, onClick: () -> Unit) {
+private fun ConstantRow(c: Constant, formatter: Formatter, index: Int, count: Int, onClick: () -> Unit) {
     // Shown to the display's 10 digits; what is typed into Run-Matrix keeps every digit.
     val row = remember(c, formatter) { formatter.format(Value.of(Complex.approx(c.value)), Formatter.Style.DECIMAL) }
     val scheme = MaterialTheme.colorScheme
-    Surface(onClick = onClick, shape = shape, color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Surface(onClick = onClick, shape = pressedStackShape(index, count, pressed), color = scheme.surfaceContainer, interactionSource = interaction, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer, modifier = Modifier.size(44.dp)) {
+            // Three kinds of badge colour take turns, and the outline turns round while it is pressed.
+            val (container, content) = when (index % 3) {
+                0 -> scheme.primaryContainer to scheme.onPrimaryContainer
+                1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
+                else -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+            }
+            Surface(shape = rememberMorphingShape(if (pressed) MaterialShapes.Circle else outlines[index % outlines.size]), color = container, contentColor = content, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(c.symbol, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text(c.symbol, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                Text(c.name, style = MaterialTheme.typography.bodyLarge)
+                Text(c.name, style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                     MathView(row, fontSize = 16.sp)
                     if (c.unit.isNotEmpty()) Text("  " + c.unit, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)

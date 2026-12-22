@@ -21,13 +21,15 @@ import kotlin.math.min
  */
 class LayoutEngine(private val measure: TextWidth, private val groupMark: Char? = null) {
 
-    private companion object {
-        const val ASC = 0.74f        // ink ascent of digits and capitals
-        const val DESC = 0.06f
-        const val DEEP_DESC = 0.22f  // brackets, commas, descenders
-        const val AXIS = 0.28f       // height of the fraction bar / minus sign above the baseline
-        const val SCRIPT = 0.7f
-        val deepGlyphs = "()[]{},;gjpqy|"
+    companion object {
+        /** The empty border around a whole layout. */
+        const val MARGIN = 0.12f
+        private const val ASC = 0.74f        // ink ascent of digits and capitals
+        private const val DESC = 0.06f
+        private const val DEEP_DESC = 0.22f  // brackets, commas, descenders
+        private const val AXIS = 0.28f       // height of the fraction bar / minus sign above the baseline
+        private const val SCRIPT = 0.7f
+        private val deepGlyphs = "()[]{},;gjpqy|"
     }
 
     /** A laid-out box; coordinates are relative to its left edge and baseline (negative y is up). */
@@ -48,7 +50,7 @@ class LayoutEngine(private val measure: TextWidth, private val groupMark: Char? 
     fun layout(row: MathRow, size: Float): MathLayout {
         baseSize = size
         val box = layoutRow(row, size)
-        val pad = size * 0.12f
+        val pad = size * MARGIN
         val dx = pad
         val dy = box.ascent + pad
         return MathLayout(

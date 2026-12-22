@@ -20,8 +20,8 @@ import kotlin.math.floor
 /*
  * The modes that are filled in like a form (Financial, Distribution, Stat Tests, Inequality,
  * Vector, Triangle, Convert) describe their inputs and results with these classes, and
- * FormScreen draws them in the style of the Settings screen: rows in rounded cards that open the
- * calculator keypad, choices as segmented buttons or menus, and a Result card.
+ * FormScreen draws them: rows in rounded cards that open the calculator keypad, choices as connected
+ * buttons or menus, and the answer on coloured cards.
  */
 
 /**
@@ -115,6 +115,8 @@ sealed interface Line {
     class Heading(val text: String) : Line
     /** The key numbers, shown large side by side (one to three of them). */
     class Tiles(val items: List<Item>) : Line
+    /** A picture of the answer. */
+    class Figure(val content: @Composable () -> Unit) : Line
 }
 
 fun tiles(vararg items: Line.Item) = Line.Tiles(items.toList())

@@ -48,6 +48,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -207,22 +208,26 @@ internal fun ToolScreen(
             }
             if (tabs.size > 3) PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp, tabs = names)
             else if (tabs.isNotEmpty()) PrimaryTabRow(selectedTabIndex = tab, tabs = names)
-            if (tabs.isEmpty()) ToolPage(Modifier) { Cascade { page(0) } } else {
-                val slide = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-                val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-                AnimatedContent(
-                    tab,
-                    // The new page comes from the side its tab is on.
-                    transitionSpec = {
-                        val side = if (targetState > initialState) 1 else -1
-                        (slideInHorizontally(slide) { side * it / 3 } + fadeIn(fade)) togetherWith
-                            (slideOutHorizontally(slide) { -side * it / 3 } + fadeOut(fade)) using SizeTransform(clip = false)
-                    },
-                    label = "tab",
-                ) { t -> ToolPage(Modifier) { Cascade(Modifier.padding(top = 8.dp)) { page(t) } } }
-            }
+            if (tabs.isEmpty()) ToolPage(Modifier) { Cascade { page(0) } }
+            else TabPages(tab) { t -> ToolPage(Modifier) { Cascade(Modifier.padding(top = 8.dp)) { page(t) } } }
         }
     }
+}
+
+/** The page of the chosen [tab]; a new one comes in from the side its tab is on. */
+@Composable
+internal fun TabPages(tab: Int, modifier: Modifier = Modifier, page: @Composable (Int) -> Unit) {
+    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    AnimatedContent(
+        tab, modifier,
+        transitionSpec = {
+            val side = if (targetState > initialState) 1 else -1
+            (slideInHorizontally(slide) { side * it / 3 } + fadeIn(fade)) togetherWith
+                (slideOutHorizontally(slide) { -side * it / 3 } + fadeOut(fade)) using SizeTransform(clip = false)
+        },
+        label = "tab",
+    ) { page(it) }
 }
 
 /** Cards under one another that spring up into place in turn the first time they are shown. */
@@ -420,6 +425,19 @@ internal fun MainButton(text: String, icon: ImageVector, modifier: Modifier = Mo
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)))
         Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
+        Text(text, style = ButtonDefaults.textStyleFor(height))
+    }
+}
+
+/** A lesser thing to do, beside a [MainButton] and as tall. */
+@Composable
+internal fun SideButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, onClick: () -> Unit) {
+    val height = ButtonDefaults.MediumContainerHeight
+    FilledTonalButton(onClick, shapes = ButtonDefaults.shapesFor(height), contentPadding = ButtonDefaults.contentPaddingFor(height), modifier = modifier.heightIn(min = height)) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)))
+            Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
+        }
         Text(text, style = ButtonDefaults.textStyleFor(height))
     }
 }
