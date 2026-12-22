@@ -33,6 +33,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.l0gic0l.casiocalc.data.DigitGroups
+import com.l0gic0l.casiocalc.data.MathFont
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.layout.CursorStop
 import com.l0gic0l.casiocalc.math.layout.DrawOp
@@ -40,6 +42,7 @@ import com.l0gic0l.casiocalc.math.layout.LayoutEngine
 import com.l0gic0l.casiocalc.math.layout.MathLayout
 import com.l0gic0l.casiocalc.math.layout.Role
 import com.l0gic0l.casiocalc.math.layout.TextWidth
+import com.l0gic0l.casiocalc.ui.theme.LocalPrefs
 
 /** Colours used for the parts of an expression. */
 data class MathColors(val normal: Color, val function: Color, val operator: Color, val placeholder: Color, val cursor: Color)
@@ -58,7 +61,7 @@ fun defaultMathColors(): MathColors {
 }
 
 /** Caches text layouts so measuring and drawing share the same work. */
-class MathTextCache(private val measurer: TextMeasurer, private val density: Density) {
+class MathTextCache(private val measurer: TextMeasurer, private val density: Density, private val font: FontFamily = FontFamily.Default) {
     private val cache = HashMap<Triple<String, Float, Role>, TextLayoutResult>()
 
     fun layout(text: String, sizePx: Float, role: Role): TextLayoutResult =
@@ -66,7 +69,7 @@ class MathTextCache(private val measurer: TextMeasurer, private val density: Den
             val sp = with(density) { sizePx.toSp() }
             measurer.measure(
                 text,
-                TextStyle(fontSize = sp, fontFamily = FontFamily.Default),
+                TextStyle(fontSize = sp, fontFamily = font),
             )
         }
 
@@ -77,14 +80,24 @@ class MathTextCache(private val measurer: TextMeasurer, private val density: Den
 fun rememberMathTextCache(): MathTextCache {
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val density = LocalDensity.current
-    return remember(measurer, density) { MathTextCache(measurer, density) }
+    val font = when (LocalPrefs.current.mathFont) {
+        MathFont.SANS -> FontFamily.Default
+        MathFont.SERIF -> FontFamily.Serif
+        MathFont.MONO -> FontFamily.Monospace
+    }
+    return remember(measurer, density, font) { MathTextCache(measurer, density, font) }
 }
 
 /** Lays out [row] at [fontSize]; [revision] must change whenever the (mutable) row changes. */
 @Composable
 fun rememberMathLayout(row: MathRow, fontSize: TextUnit, revision: Int = 0, cache: MathTextCache = rememberMathTextCache()): MathLayout {
     val sizePx = with(LocalDensity.current) { fontSize.toPx() }
-    return remember(row, revision, sizePx, cache) { LayoutEngine(cache.widths).layout(row, sizePx) }
+    val mark = when (LocalPrefs.current.digitGroups) {
+        DigitGroups.OFF -> null
+        DigitGroups.SPACE -> ' '
+        DigitGroups.COMMA -> ','
+    }
+    return remember(row, revision, sizePx, cache, mark) { LayoutEngine(cache.widths, mark).layout(row, sizePx) }
 }
 
 /**

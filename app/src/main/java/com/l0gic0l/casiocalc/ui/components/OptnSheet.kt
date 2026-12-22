@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -33,6 +32,7 @@ import com.l0gic0l.casiocalc.math.editor.Tok
 import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.ui.keypad.Cmd
 import com.l0gic0l.casiocalc.ui.keypad.KeyAction
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 data class OptnItem(val label: String, val action: KeyAction, val hint: String? = null)
 data class OptnCategory(val title: String, val items: List<OptnItem>)
@@ -200,7 +200,7 @@ fun OptnSheet(onDismiss: () -> Unit, onPick: (KeyAction) -> Unit) {
                             onPick(item.action)
                             onDismiss()
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = corner(14.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) {

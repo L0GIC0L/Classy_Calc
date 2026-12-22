@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +52,7 @@ import com.l0gic0l.casiocalc.math.CalcException
 import com.l0gic0l.casiocalc.math.basen.BaseN
 import com.l0gic0l.casiocalc.math.basen.Radix
 import com.l0gic0l.casiocalc.ui.CalcViewModel
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 private data class BKey(val label: String, val insert: String? = null, val action: String? = null, val digit: Int = -1)
 
@@ -127,7 +127,7 @@ fun BaseNScreen(vm: CalcViewModel, onBack: () -> Unit) {
                     }
                 }
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = corner(28.dp),
                     color = scheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(8.dp),
                 ) {
@@ -173,7 +173,7 @@ fun BaseNScreen(vm: CalcViewModel, onBack: () -> Unit) {
                             Surface(
                                 onClick = { press(k) },
                                 enabled = enabled,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = corner(16.dp),
                                 color = bg,
                                 contentColor = if (enabled) fg else fg.copy(alpha = 0.3f),
                                 modifier = Modifier.weight(if (k.action == "exe") 2f else 1f).fillMaxHeight(),

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
@@ -68,6 +67,7 @@ import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.math.ScrollingMath
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /** The problem as typed so far, in natural display; tapping it opens the editor. */
 @Composable
@@ -75,7 +75,7 @@ internal fun ProblemCard(label: String, row: MathRow, selected: Boolean, descrip
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
+        shape = corner(24.dp),
         color = if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh,
         border = if (selected) BorderStroke(2.dp, scheme.primary) else null,
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$label: $description" },
@@ -96,7 +96,7 @@ internal fun SmallInput(label: String, row: MathRow, selected: Boolean, modifier
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = corner(16.dp),
         color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant),
         modifier = modifier.semantics { contentDescription = "$label: " + if (row.isEmpty) "empty" else RowText.linear(row) },
@@ -153,7 +153,7 @@ internal fun Actions(canSolve: Boolean, solving: Boolean, examples: List<MathRow
 
 @Composable
 internal fun ErrorCard(message: String) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(16.dp), color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
             Text(message, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(start = 12.dp))
@@ -173,7 +173,7 @@ internal fun Appearing(solution: Any, content: @Composable () -> Unit) {
 @Composable
 internal fun ResultCard(content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = corner(24.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         // TalkBack reads a new answer out when it arrives.
         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
@@ -242,7 +242,7 @@ internal fun ExactValue(prefix: MathRow, symbolic: Sym?, value: Value, formatter
 @Composable
 internal fun StepsCard(steps: List<Step>) {
     if (steps.isEmpty()) return
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)

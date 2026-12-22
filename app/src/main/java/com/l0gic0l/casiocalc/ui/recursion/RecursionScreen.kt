@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -57,6 +56,7 @@ import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
 import com.l0gic0l.casiocalc.ui.adaptive.rememberEditSession
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /** One sequence: explicit aₙ = f(n) or recursive aₙ₊₁ = f(n, aₙ, bₙ) with a start value. */
 private data class Sequence(val recursive: Boolean, val expr: MathRow, val first: MathRow)
@@ -217,7 +217,7 @@ private fun SequenceCard(
     firstField: Field,
     start: Int,
 ) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(selected = !seq.recursive, onClick = { onType(false) }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("${name}ₙ = f(n)") }

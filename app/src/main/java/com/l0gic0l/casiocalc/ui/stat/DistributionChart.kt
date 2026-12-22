@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /**
  * What a distribution chart shows: the density (or, for a [discrete] distribution, the
@@ -125,7 +125,7 @@ internal fun DistributionChart(plot: DistributionPlot) {
     val labelStyle = MaterialTheme.typography.labelMedium.copy(color = ink)
     val samples = remember(plot) { sample(plot) }
 
-    Surface(shape = RoundedCornerShape(24.dp), color = card, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(24.dp), color = card, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(plot.title, style = MaterialTheme.typography.labelLarge, color = scheme.primary)
             Canvas(Modifier.fillMaxWidth().height(156.dp).padding(top = 8.dp).semantics { contentDescription = describe(plot) }) {

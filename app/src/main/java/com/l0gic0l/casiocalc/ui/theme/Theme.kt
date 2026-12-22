@@ -4,19 +4,30 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.l0gic0l.casiocalc.data.Contrast
+import com.l0gic0l.casiocalc.data.MotionStyle
+import com.l0gic0l.casiocalc.data.PaletteStyle
+import com.l0gic0l.casiocalc.data.UiPrefs
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF3A5BA9),
@@ -60,6 +71,18 @@ val LocalKeyLabelColors = staticCompositionLocalOf { KeyLabelColors(Color(0xFF8B
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The app's theme as set in Settings, for the whole app. */
+@Composable
+fun CasioCalcTheme(prefs: UiPrefs, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPrefs provides prefs) {
+        CasioCalcTheme(
+            mode = prefs.theme, dynamicColor = prefs.dynamicColor, pureBlack = prefs.pureBlack, accentHue = prefs.accentHue,
+            palette = prefs.palette, contrast = prefs.contrast, corners = prefs.corners.factor, bouncy = prefs.motion == MotionStyle.BOUNCY,
+            content = content,
+        )
+    }
+}
+
 @Composable
 fun CasioCalcTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
@@ -67,6 +90,12 @@ fun CasioCalcTheme(
     pureBlack: Boolean = false,
     /** Degrees to turn the built-in palette round the colour wheel; not used with wallpaper colours. */
     accentHue: Float = 0f,
+    palette: PaletteStyle = PaletteStyle.VIBRANT,
+    contrast: Contrast = Contrast.NORMAL,
+    /** Rounding of every card and button relative to the default. */
+    corners: Float = 1f,
+    /** Springs that overshoot (Material's expressive motion) or glide to a stop (its standard motion). */
+    bouncy: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -74,90 +103,54 @@ fun CasioCalcTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val scheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val context = LocalContext.current
+    val scheme = remember(dark, dynamicColor, pureBlack, accentHue, palette, contrast, context, LocalConfiguration.current) {
+        val base = when {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            else -> builtInScheme(dark, accentHue)
         }
-        dark -> DarkColors.rotateHue(accentHue)
-        else -> LightColors.rotateHue(accentHue)
-    }.let { if (dark && pureBlack) it.blackened() else it }
+        base.styled(palette, dark).let { if (dark && pureBlack) it.blackened() else it }.contrasted(contrast, dark)
+    }
     val labels = if (dark) {
         KeyLabelColors(shift = Color(0xFFFFB870), alpha = Color(0xFFFF8A80))
     } else {
         KeyLabelColors(shift = Color(0xFF9A5A00), alpha = Color(0xFFC62828))
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalKeyLabelColors provides labels) {
-        MaterialTheme(colorScheme = animateColorScheme(scheme), content = content)
+    CompositionLocalProvider(LocalKeyLabelColors provides labels, LocalCorners provides corners) {
+        MaterialTheme(
+            colorScheme = animateColorScheme(scheme),
+            motionScheme = if (bouncy) MotionScheme.expressive() else MotionScheme.standard(),
+            shapes = remember(corners) { scaledShapes(corners) },
+            content = content,
+        )
     }
 }
 
-/**
- * This colour turned [degrees] round the colour wheel, keeping its saturation and its luminance.
- * Contrast depends only on luminance, so every pair in the scheme keeps the contrast the blue
- * palette was made with: a teal at the blue's brightness would be far lighter, too light for
- * white text.
- */
-private fun Color.turned(degrees: Float): Color {
-    val max = maxOf(red, green, blue)
-    val min = minOf(red, green, blue)
-    val delta = max - min
-    if (delta < 1e-4f) return this
-    val hue = when (max) {
-        red -> 60f * (((green - blue) / delta) % 6f)
-        green -> 60f * ((blue - red) / delta + 2f)
-        else -> 60f * ((red - green) / delta + 4f)
-    }
-    val h = ((hue + degrees) % 360f + 360f) % 360f
-    val target = luminance()
-    fun at(value: Float) = Color.hsv(h, delta / max, value, alpha)
-    // A hue darker than this one even at full brightness (a light orange turned blue) is mixed with white instead.
-    val brightest = at(1f)
-    if (brightest.luminance() < target) return lerp(brightest, Color.White, solve { lerp(brightest, Color.White, it).luminance() < target })
-    return at(solve { at(it).luminance() < target })
-}
+/** The app's own colours, turned to an accent, for phones without wallpaper colours or with them switched off. */
+internal fun builtInScheme(dark: Boolean, accentHue: Float): ColorScheme = (if (dark) DarkColors else LightColors).rotateHue(accentHue)
 
-/** The t in [0, 1] where [below] turns false, by bisection; [below] must go from true to false as t grows. */
-private inline fun solve(below: (Float) -> Boolean): Float {
-    var lo = 0f
-    var hi = 1f
-    repeat(24) {
-        val t = (lo + hi) / 2
-        if (below(t)) lo = t else hi = t
-    }
-    return (lo + hi) / 2
-}
+/** Rounding set in Settings, as a factor on every corner; see [corner]. */
+val LocalCorners = staticCompositionLocalOf { 1f }
 
-/** The primary colour of the built-in palette turned by [hueShift], for colour swatches. */
-fun accentSwatch(hueShift: Float): Color = LightColors.primary.turned(hueShift)
+/** The preferences, for parts far below the view model: backgrounds, badges and the maths display. */
+val LocalPrefs = staticCompositionLocalOf { UiPrefs() }
 
-/** Every colour of the scheme turned [degrees] round the colour wheel. */
-private fun ColorScheme.rotateHue(degrees: Float): ColorScheme {
-    if (degrees == 0f) return this
-    fun Color.r() = turned(degrees)
-    return copy(
-        primary = primary.r(), onPrimary = onPrimary.r(), primaryContainer = primaryContainer.r(), onPrimaryContainer = onPrimaryContainer.r(),
-        inversePrimary = inversePrimary.r(),
-        secondary = secondary.r(), onSecondary = onSecondary.r(), secondaryContainer = secondaryContainer.r(), onSecondaryContainer = onSecondaryContainer.r(),
-        tertiary = tertiary.r(), onTertiary = onTertiary.r(), tertiaryContainer = tertiaryContainer.r(), onTertiaryContainer = onTertiaryContainer.r(),
-        background = background.r(), onBackground = onBackground.r(), surface = surface.r(), onSurface = onSurface.r(),
-        surfaceVariant = surfaceVariant.r(), onSurfaceVariant = onSurfaceVariant.r(), surfaceTint = surfaceTint.r(),
-        outline = outline.r(), outlineVariant = outlineVariant.r(),
-        surfaceBright = surfaceBright.r(), surfaceDim = surfaceDim.r(),
-        surfaceContainerLowest = surfaceContainerLowest.r(), surfaceContainerLow = surfaceContainerLow.r(), surfaceContainer = surfaceContainer.r(),
-        surfaceContainerHigh = surfaceContainerHigh.r(), surfaceContainerHighest = surfaceContainerHighest.r(),
+/** A rounded corner of [size], scaled by the Corners setting. */
+@Composable
+@ReadOnlyComposable
+fun corner(size: Dp): RoundedCornerShape = RoundedCornerShape(size * LocalCorners.current)
+
+/** Material's corner sizes, scaled. */
+private fun scaledShapes(factor: Float): Shapes {
+    fun r(size: Int) = RoundedCornerShape((size * factor).dp)
+    return Shapes(
+        extraSmall = r(4), small = r(8), medium = r(12), large = r(16), extraLarge = r(28),
+        largeIncreased = r(20), extraLargeIncreased = r(32), extraExtraLarge = r(48),
     )
 }
 
-/** Black background and surfaces, keeping the tonal containers so cards and keys still stand out. */
-private fun ColorScheme.blackened() = copy(
-    background = Color.Black,
-    surface = Color.Black,
-    surfaceDim = Color.Black,
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0B0B0D),
-    surfaceContainer = Color(0xFF121214),
-)
+/** The primary colour of the built-in palette turned by [hueShift], for colour swatches. */
+fun accentSwatch(hueShift: Float): Color = LightColors.primary.tuned(hueShift, 1.7f)
 
 /** Theme changes fade between colours instead of snapping. */
 @Composable

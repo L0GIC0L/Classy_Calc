@@ -121,6 +121,7 @@ import com.l0gic0l.casiocalc.math.eval.Settings
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.components.appBarInsets
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
+import com.l0gic0l.casiocalc.ui.theme.LocalCorners
 
 /** Which theme colour a settings group uses for its icons. */
 private enum class Accent { PRIMARY, SECONDARY, TERTIARY }
@@ -334,8 +335,8 @@ private fun Group(title: String, accent: Accent, build: GroupScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val n = scope.items.size
         scope.items.forEachIndexed { i, content ->
-            val big = 24.dp
-            val small = 6.dp
+            val big = 24.dp * LocalCorners.current
+            val small = 6.dp * LocalCorners.current
             val shape: Shape = RoundedCornerShape(
                 topStart = if (i == 0) big else small,
                 topEnd = if (i == 0) big else small,

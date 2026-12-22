@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.l0gic0l.casiocalc.math.tools.DeviceNumber
 import com.l0gic0l.casiocalc.math.tools.DeviceNumbers
 import com.l0gic0l.casiocalc.math.tools.Explanation
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 @Composable
 fun DeviceNumbersScreen(onBack: () -> Unit, initialQuery: String = "") {
@@ -73,7 +73,7 @@ fun DeviceNumbersScreen(onBack: () -> Unit, initialQuery: String = "") {
 private fun ExplanationCard(e: Explanation) {
     val scheme = MaterialTheme.colorScheme
     val on = scheme.onSecondaryContainer
-    Surface(shape = RoundedCornerShape(24.dp), color = scheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(24.dp), color = scheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val d = e.device
             if (d != null) {
@@ -99,7 +99,7 @@ private fun ExplanationCard(e: Explanation) {
 @Composable
 private fun DeviceRow(d: DeviceNumber) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(16.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Text(d.number.toString(), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = scheme.primary, modifier = Modifier.width(32.dp))
             Column(Modifier.weight(1f)) {

@@ -125,7 +125,7 @@ private val predictivePopEnter: AnimatedContentTransitionScope<NavBackStackEntry
 @Composable
 fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
     val prefs = vm.prefs
-    CasioCalcTheme(mode = prefs.theme, dynamicColor = prefs.dynamicColor, pureBlack = prefs.pureBlack, accentHue = prefs.accent.hueShift) {
+    CasioCalcTheme(prefs) {
         val view = LocalView.current
         SideEffect { view.keepScreenOn = prefs.keepScreenOn }
         val nav = rememberNavController()

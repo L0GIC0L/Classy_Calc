@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /** A table cell showing a value in natural display; highlighted while it is being edited. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -49,7 +49,7 @@ fun ValueCell(
     }
     val scheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = corner(8.dp),
         color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
         border = BorderStroke(1.dp, if (selected) scheme.primary else scheme.outlineVariant),
         modifier = Modifier

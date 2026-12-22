@@ -115,6 +115,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import com.l0gic0l.casiocalc.ui.theme.corner
+import com.l0gic0l.casiocalc.ui.theme.LocalCorners
 
 /** Reads and writes a form's inputs in the view model, so they are saved between launches. */
 class VmFormStore(private val vm: CalcViewModel) : FormStore {
@@ -393,8 +395,8 @@ private fun FormTabs(tabs: List<FormTab>, selected: Int, onSelect: (Int) -> Unit
 private fun <T> Stack(items: List<T>, content: @Composable (T, Shape) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         items.forEachIndexed { i, item ->
-            val big = 24.dp
-            val small = 6.dp
+            val big = 24.dp * LocalCorners.current
+            val small = 6.dp * LocalCorners.current
             val shape = RoundedCornerShape(
                 topStart = if (i == 0) big else small,
                 topEnd = if (i == 0) big else small,
@@ -637,7 +639,7 @@ private fun ItemRow(item: Line.Item, formatter: Formatter, decimal: Boolean) {
 private fun Tile(item: Line.Item, formatter: Formatter, decimal: Boolean, large: Boolean, modifier: Modifier) {
     var showDecimal by remember(item.value) { mutableStateOf(decimal) }
     val row = remember(item.value, showDecimal, formatter) { formatter.format(item.value, if (showDecimal) Formatter.Style.DECIMAL else Formatter.Style.AUTO) }
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = modifier) {
+    Surface(shape = corner(20.dp), color = MaterialTheme.colorScheme.surface, modifier = modifier) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -660,7 +662,7 @@ private fun Tile(item: Line.Item, formatter: Formatter, decimal: Boolean, large:
 /** A line such as −√2 < x < √2, large, on its own little card. */
 @Composable
 private fun PartsTile(line: Line.Parts, formatter: Formatter) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
         MathParts(line.parts, formatter, 26.sp, Modifier.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp))
     }
 }
@@ -694,7 +696,7 @@ fun MathParts(parts: List<Any>, formatter: Formatter, fontSize: TextUnit, modifi
 /** The problem being worked on, large, as the Integral screen shows it: a form's header. */
 @Composable
 fun FormProblem(label: String, parts: List<Any>, formatter: Formatter, caption: String? = null) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             MathParts(parts, formatter, 28.sp, Modifier.heightIn(min = 64.dp))

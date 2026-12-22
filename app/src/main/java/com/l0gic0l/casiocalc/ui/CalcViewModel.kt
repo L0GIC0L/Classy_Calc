@@ -19,6 +19,7 @@ import com.l0gic0l.casiocalc.data.GraphType
 import com.l0gic0l.casiocalc.data.HistoryDto
 import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.SavedState
+import com.l0gic0l.casiocalc.data.StateJson
 import com.l0gic0l.casiocalc.data.StatSettings
 import com.l0gic0l.casiocalc.data.SunLocation
 import com.l0gic0l.casiocalc.data.TableRange
@@ -54,15 +55,11 @@ import com.l0gic0l.casiocalc.math.cas.DerivativeSolution
 import com.l0gic0l.casiocalc.math.cas.IntegralSolution
 import com.l0gic0l.casiocalc.math.cas.UnsupportedInput
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import java.io.File
 
 /** App-wide state shared by every mode, like the calculator's memory, plus saving it to disk. */
 class CalcViewModel(app: Application) : AndroidViewModel(app) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = false
-    }
+    private val json = StateJson
     private val file = File(app.filesDir, "state.json")
     private var saveJob: Job? = null
     private var loaded = false

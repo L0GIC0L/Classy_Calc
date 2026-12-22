@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -73,6 +72,7 @@ import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathInputField
 import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.math.ScrollingMath
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 private sealed class Target {
     data class Sim(val index: Int) : Target()
@@ -276,7 +276,7 @@ private fun Solver(vm: CalcViewModel, target: Target?, onSelect: (Target) -> Uni
     @Suppress("UNUSED_VARIABLE") val version = vm.memory.version
     Surface(
         onClick = { onSelect(Target.Equation) },
-        shape = RoundedCornerShape(16.dp),
+        shape = corner(16.dp),
         color = if (target == Target.Equation) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -309,7 +309,7 @@ private fun Solver(vm: CalcViewModel, target: Target?, onSelect: (Target) -> Uni
 @Composable
 private fun ResultCard(outcome: Outcome, vm: CalcViewModel) {
     val formatter = vm.formatter()
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             outcome.message?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
             for ((label, value) in outcome.rows) {

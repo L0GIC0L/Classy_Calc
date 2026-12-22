@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -80,6 +79,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /** What the canvas is doing: free pan/zoom, tracing a graph, or showing a G-Solv result. */
 private sealed class Mode {
@@ -283,7 +283,7 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                         )
                     }
                     Mode.Pan -> if (plots.isEmpty()) {
-                        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        Surface(shape = corner(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                             Text("No graphs selected. Enter functions on the Graph list.", modifier = Modifier.padding(12.dp))
                         }
                     }
@@ -373,7 +373,7 @@ private fun InfoCard(
     onDown: (() -> Unit)? = null,
     onClose: () -> Unit,
 ) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f), tonalElevation = 2.dp) {
+    Surface(shape = corner(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f), tonalElevation = 2.dp) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (p != null) {

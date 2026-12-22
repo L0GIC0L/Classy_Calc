@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
@@ -32,6 +31,7 @@ import com.l0gic0l.casiocalc.ui.keypad.Cmd
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathInputField
 import kotlin.coroutines.cancellation.CancellationException
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /**
  * Editing area used by the table-like modes: a titled natural-display input line above the
@@ -75,7 +75,7 @@ fun EditorPanel(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = corner(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(Modifier.padding(start = 14.dp, end = 4.dp, bottom = 6.dp)) {

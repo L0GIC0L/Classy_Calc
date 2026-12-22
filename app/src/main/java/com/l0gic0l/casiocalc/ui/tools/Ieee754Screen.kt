@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -50,6 +49,7 @@ import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.calculus.ResultCard
 import java.math.BigDecimal
 import java.math.MathContext
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 private const val BITS_PER_ROW = 8
 
@@ -151,7 +151,7 @@ fun Ieee754Screen(vm: CalcViewModel, onBack: () -> Unit) {
 private fun BitGrid(format: FloatFormat, bits: Long, enabled: Boolean, onFlip: (Long) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val total = format.totalBits
-    Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(24.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Legend("sign", scheme.error)
@@ -193,9 +193,9 @@ private fun BitCell(index: Int, format: FloatFormat, set: Boolean, enabled: Bool
     Box(
         Modifier
             .size(24.dp)
-            .clip(RoundedCornerShape(5.dp))
+            .clip(corner(5.dp))
             .background(if (set) colour else Color.Transparent)
-            .border(1.dp, colour, RoundedCornerShape(5.dp))
+            .border(1.dp, colour, corner(5.dp))
             .semantics { contentDescription = "Bit $index, $field, ${if (set) 1 else 0}" }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -283,7 +283,7 @@ private fun NeighbourRow(label: String, target: Long, format: FloatFormat, colou
     val hex = "0x" + Ieee754.hex(target, format)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(corner(12.dp))
             .clickable(role = Role.Button, onClickLabel = "Show $label", onClick = onClick)
             .semantics { contentDescription = "$label, $hex" },
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,

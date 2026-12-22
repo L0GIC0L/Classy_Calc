@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -54,6 +53,7 @@ import com.l0gic0l.casiocalc.ui.components.ValueCell
 import com.l0gic0l.casiocalc.ui.adaptive.EditSession
 import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
 import com.l0gic0l.casiocalc.ui.keypad.InputState
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +95,7 @@ fun MatrixScreen(vm: CalcViewModel, onBack: () -> Unit) {
                     val m = vm.memory.getMatrix(letter)
                     Surface(
                         onClick = { selected = letter },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = corner(16.dp),
                         color = if (m != null) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.height(72.dp),
                     ) {

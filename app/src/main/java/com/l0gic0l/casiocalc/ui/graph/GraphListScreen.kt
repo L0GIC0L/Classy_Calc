@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -60,6 +59,7 @@ import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
 import com.l0gic0l.casiocalc.ui.adaptive.rememberEditSession
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 private data class Editing(val index: Int, val second: Boolean)
 
@@ -158,7 +158,7 @@ private fun FunctionRow(index: Int, vm: CalcViewModel, colorDot: androidx.compos
     var typeMenu by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = corner(14.dp),
         color = if (editing?.index == index) scheme.primaryContainer else scheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
     ) {

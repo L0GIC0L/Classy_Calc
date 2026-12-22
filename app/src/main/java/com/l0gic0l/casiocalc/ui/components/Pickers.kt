@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
@@ -47,6 +46,7 @@ import com.l0gic0l.casiocalc.math.eval.Memory
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Value
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /** Short text form of a value for menus and tables. */
 fun Formatter.brief(v: Value): String = when (v) {
@@ -61,7 +61,7 @@ fun Formatter.brief(v: Value): String = when (v) {
 private fun PickCell(title: String, subtitle: String?, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = corner(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {

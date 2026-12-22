@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +59,7 @@ import com.l0gic0l.casiocalc.ui.effects.ParticleField
 import com.l0gic0l.casiocalc.ui.effects.particleTouch
 import com.l0gic0l.casiocalc.ui.effects.rememberParticleState
 import kotlinx.coroutines.delay
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /**
  * The home screen: a large title over drifting particles, then one tile per sub-app, under a heading for each section.
@@ -212,7 +212,7 @@ private fun Tile(app: SubApp, number: String, index: Int, animate: Boolean, shor
     Surface(
         onClick = onClick,
         interactionSource = interaction,
-        shape = RoundedCornerShape(28.dp),
+        shape = corner(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
         // A translucent colour is not one contentColorFor recognises, so name the text colour.
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -239,7 +239,7 @@ private fun Tile(app: SubApp, number: String, index: Int, animate: Boolean, shor
                 Modifier.align(Alignment.Center).padding(horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Surface(shape = RoundedCornerShape(18.dp), color = iconBg) {
+                Surface(shape = corner(18.dp), color = iconBg) {
                     Icon(app.icon, contentDescription = null, tint = iconFg, modifier = Modifier.padding(11.dp).size(26.dp))
                 }
                 Text(

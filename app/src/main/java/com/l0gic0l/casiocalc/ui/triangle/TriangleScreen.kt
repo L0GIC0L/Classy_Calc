@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import com.l0gic0l.casiocalc.ui.form.tiles
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 private val SIDES = "abc".map {
     FormField("tri.$it", "$it", "Side $it", default = null, optional = true, hint = "opposite angle ${it.uppercaseChar()}", group = "Sides")
@@ -81,7 +81,7 @@ private fun TriangleSketch(sides: List<Double>?) {
         if (sides == null) "Triangle ABC: side a is opposite angle A, b opposite B, c opposite C"
         else "Triangle drawn to scale"
     }
-    Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = corner(24.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(
                 if (sides == null) "Each side faces the angle of the same letter" else "Your triangle, to scale",

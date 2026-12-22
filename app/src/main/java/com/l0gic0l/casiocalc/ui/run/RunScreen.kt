@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
@@ -90,6 +89,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import kotlinx.coroutines.launch
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 @Composable
 fun RunScreen(vm: CalcViewModel, onBack: () -> Unit, onSettings: () -> Unit, fold: Fold = currentFold()) {
@@ -118,7 +118,7 @@ fun RunScreen(vm: CalcViewModel, onBack: () -> Unit, onSettings: () -> Unit, fol
 private fun Display(vm: CalcViewModel, onBack: () -> Unit, onSettings: () -> Unit, modifier: Modifier) {
     Surface(
         modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = corner(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column {
@@ -200,7 +200,7 @@ private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
                     }
                     val error = vm.runError
                     AnimatedVisibility(error != null && !vm.computing, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically(), modifier = Modifier.align(Alignment.End)) {
-                        Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.errorContainer) {
+                        Surface(shape = corner(10.dp), color = MaterialTheme.colorScheme.errorContainer) {
                             Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.ErrorOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Text(error ?: "", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 6.dp))
