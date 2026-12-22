@@ -59,13 +59,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.l0gic0l.casiocalc.math.tools.Dates
 import com.l0gic0l.casiocalc.math.tools.Orbits
 import com.l0gic0l.casiocalc.math.tools.Planet
 import com.l0gic0l.casiocalc.math.tools.Quantity
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.expressive.ConnectedChoice
 import com.l0gic0l.casiocalc.ui.expressive.SectionTitle
+import com.l0gic0l.casiocalc.ui.expressive.overMargin
 import com.l0gic0l.casiocalc.ui.graph.rememberDrawIn
 import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
 import com.l0gic0l.casiocalc.ui.motion.rememberSeconds
@@ -95,7 +95,7 @@ fun PlanetScreen(vm: CalcViewModel, onBack: () -> Unit) {
         val shelf = rememberScrollState()
         val place = with(LocalDensity.current) { (102.dp * planet.ordinal - 120.dp).roundToPx() }
         LaunchedEffect(place) { shelf.animateScrollTo(place.coerceAtLeast(0)) }
-        Row(Modifier.fillMaxWidth().horizontalScroll(shelf), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.overMargin().fillMaxWidth().horizontalScroll(shelf).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (p in Planet.entries) Ball(p, p == planet) { form["planet"] = p.name }
         }
         SectionTitle("You on ${if (planet == Planet.MOON) "the Moon" else planet.label}")

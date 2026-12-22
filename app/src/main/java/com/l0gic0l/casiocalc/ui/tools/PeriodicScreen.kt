@@ -54,6 +54,7 @@ import com.l0gic0l.casiocalc.math.tools.Elements
 import com.l0gic0l.casiocalc.math.tools.Family
 import com.l0gic0l.casiocalc.math.tools.Quantity
 import com.l0gic0l.casiocalc.ui.CalcViewModel
+import com.l0gic0l.casiocalc.ui.expressive.overMargin
 import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
 import com.l0gic0l.casiocalc.ui.motion.rememberSeconds
 import com.l0gic0l.casiocalc.ui.theme.LocalCorners
@@ -170,16 +171,16 @@ private fun Chip(text: String, colour: Color, chosen: Boolean = false, onTap: ((
 /** All 118 in their places. On a phone the table is wider than the screen and scrolls sideways, following the choice. */
 @Composable
 private fun Table(selected: Element, filled: Boolean, colour: (Element) -> Color, faded: (Element) -> Boolean, onSelect: (Element) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val cell = maxOf(48.dp, maxWidth / 18)
+    BoxWithConstraints(Modifier.overMargin().fillMaxWidth()) {
+        val cell = maxOf(48.dp, (maxWidth - 32.dp) / 18)
         val scroll = rememberScrollState()
         val density = LocalDensity.current
         val spring = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
         LaunchedEffect(selected, cell) {
-            val centre = with(density) { (cell * (selected.column + 0.5f) - maxWidth / 2).roundToPx() }
+            val centre = with(density) { (16.dp + cell * (selected.column + 0.5f) - maxWidth / 2).roundToPx() }
             if (scroll.value == 0) scroll.scrollTo(centre) else scroll.animateScrollTo(centre, spring)
         }
-        Box(Modifier.horizontalScroll(scroll)) {
+        Box(Modifier.horizontalScroll(scroll).padding(horizontal = 16.dp)) {
             Box(Modifier.size(cell * 18, cell * 9.4f)) {
                 for (e in Elements.all) {
                     val y = cell * e.row + if (e.row >= 7) cell * 0.4f else 0.dp

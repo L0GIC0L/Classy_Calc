@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -73,6 +75,17 @@ class MainMenuTest {
         compose.onNodeWithText("Electronics").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Resistor codes").assertIsDisplayed()
+    }
+
+    /** The section on the screen always has its chip in sight. */
+    @Test fun chipsFollowTheMenu() {
+        menu()
+        fun chip(title: String) = compose.onNode(hasText(title) and hasClickAction())
+        chip("Science").assertIsNotDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Planets"))
+        compose.waitForIdle()
+        chip("Science").assertIsDisplayed()
+        chip("Calculator").assertIsNotDisplayed()
     }
 
     @Test fun everyLayoutReachesTheLastTile() {

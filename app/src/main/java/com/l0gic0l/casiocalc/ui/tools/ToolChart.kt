@@ -32,14 +32,18 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.l0gic0l.casiocalc.math.CalcException
 import com.l0gic0l.casiocalc.ui.graph.GridColors
 import com.l0gic0l.casiocalc.ui.graph.Viewport
 import com.l0gic0l.casiocalc.ui.graph.drawGridAndAxes
+import com.l0gic0l.casiocalc.ui.graph.numbersWidth
 import com.l0gic0l.casiocalc.ui.graph.rememberDrawIn
 import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
 import com.l0gic0l.casiocalc.ui.theme.corner
@@ -51,9 +55,10 @@ import kotlin.math.pow
 /** A line of a chart: [values] at even steps from its left edge to its right one. With [points] each value is a dot. */
 internal class Curve(val name: String, val values: FloatArray, val colour: Color, val width: Dp = 3.dp, val points: Boolean = false)
 
-/** [count] evenly spaced values of [f] from [from] to [to]. */
-internal fun sampled(from: Double, to: Double, count: Int = 160, f: (Double) -> Double) =
-    FloatArray(count) { f(from + (to - from) * it / (count - 1)).toFloat() }
+/** [count] evenly spaced values of [f] from [from] to [to], with a gap where [f] has no answer. */
+internal fun sampled(from: Double, to: Double, count: Int = 160, f: (Double) -> Double) = FloatArray(count) {
+    try { f(from + (to - from) * it / (count - 1)).toFloat() } catch (_: CalcException) { Float.NaN }
+}
 
 /**
  * Curves over a grid. They draw themselves the first time, and when their values change they bend
@@ -77,55 +82,61 @@ internal fun ToolChart(
     val x by animateFloatAsState((dot?.first ?: 0.0).toFloat(), scale, label = "x")
     val y by animateFloatAsState((dot?.second ?: 0.0).toFloat(), scale, label = "y")
     val back = scheme.surfaceContainerLowest
+    // A chart that starts at its y axis has the numbers beside it, clear of the curves.
+    val beside = xMin >= 0
+    val gutter by animateFloatAsState(if (beside) with(LocalDensity.current) { numbersWidth(yMin, yMax, height.toPx(), measurer) } else 0f, scale, label = "gutter")
     Surface(shape = corner(28.dp), color = back, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
-                val vp = Viewport(xMin, xMax, low.toDouble(), high.toDouble(), size.width, size.height)
-                drawGridAndAxes(vp, xStep, 0.0, grid = true, axes = true, labels = true, GridColors(scheme.outlineVariant.copy(alpha = 0.5f), scheme.outline, scheme.onSurfaceVariant), measurer)
-                if (level != null) {
-                    val at = vp.sy(level)
-                    drawLine(scheme.outline, Offset(0f, at), Offset(size.width, at), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
-                }
-                clipRect(right = size.width * drawn) {
-                    if (area != null && shapes.isNotEmpty()) drawArea(vp, shapes[0](), area.first, area.second, curves[0].colour)
-                    for ((curve, shape) in curves.zip(shapes)) {
-                        val values = shape()
-                        val path = Path()
-                        var down = false
-                        var last = 0f
-                        values.forEachIndexed { i, v ->
-                            if (!v.isFinite()) { down = false; return@forEachIndexed }
-                            val px = size.width * i / (values.size - 1)
-                            val py = vp.sy(v.toDouble()).coerceIn(-size.height, 2 * size.height)
-                            // From out of sight above to out of sight below is a pole, not a line.
-                            val pole = !curve.points && (py < 0 && last > size.height || last < 0 && py > size.height)
-                            if (down && !pole) path.lineTo(px, py) else path.moveTo(px, py)
-                            down = true
-                            last = py
+                inset(gutter.coerceAtLeast(0f), 0f, if (beside) 10.dp.toPx() else 0f, 0f) {
+                    val vp = Viewport(xMin, xMax, low.toDouble(), high.toDouble(), size.width, size.height)
+                    val colours = GridColors(scheme.outlineVariant.copy(alpha = 0.5f), scheme.outline, scheme.onSurfaceVariant)
+                    drawGridAndAxes(vp, xStep, 0.0, grid = true, axes = true, labels = true, colours, measurer, numbersLeft = beside, gutter = gutter + 1)
+                    if (level != null) {
+                        val at = vp.sy(level)
+                        drawLine(scheme.outline, Offset(0f, at), Offset(size.width, at), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
+                    }
+                    clipRect(right = size.width * drawn) {
+                        if (area != null && shapes.isNotEmpty()) drawArea(vp, shapes[0](), area.first, area.second, curves[0].colour)
+                        for ((curve, shape) in curves.zip(shapes)) {
+                            val values = shape()
+                            val path = Path()
+                            var down = false
+                            var last = 0f
+                            values.forEachIndexed { i, v ->
+                                if (!v.isFinite()) { down = false; return@forEachIndexed }
+                                val px = size.width * i / (values.size - 1)
+                                val py = vp.sy(v.toDouble()).coerceIn(-size.height, 2 * size.height)
+                                // From out of sight above to out of sight below is a pole, not a line.
+                                val pole = !curve.points && (py < 0 && last > size.height || last < 0 && py > size.height)
+                                if (down && !pole) path.lineTo(px, py) else path.moveTo(px, py)
+                                down = true
+                                last = py
+                            }
+                            // Between separate points the line only leads the eye.
+                            val colour = if (curve.points) curve.colour.copy(alpha = 0.45f) else curve.colour
+                            drawPath(path, colour, style = Stroke(curve.width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                         }
-                        // Between separate points the line only leads the eye.
-                        val colour = if (curve.points) curve.colour.copy(alpha = 0.45f) else curve.colour
-                        drawPath(path, colour, style = Stroke(curve.width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                     }
-                }
-                for ((curve, shape) in curves.zip(shapes)) {
-                    if (!curve.points) continue
-                    val values = shape()
-                    val steps = (values.size - 1).coerceAtLeast(1)
-                    val r = (size.width / steps * 0.35f).coerceIn(2.dp.toPx(), 5.dp.toPx())
-                    values.forEachIndexed { i, v ->
-                        val at = Offset(size.width * i / steps, vp.sy(v.toDouble()))
-                        if (v.isFinite() && at.y in -r..size.height + r) drawMark(at, r, arrived(i.toFloat() / steps, drawn), curve.colour, back)
+                    for ((curve, shape) in curves.zip(shapes)) {
+                        if (!curve.points) continue
+                        val values = shape()
+                        val steps = (values.size - 1).coerceAtLeast(1)
+                        val r = (size.width / steps * 0.35f).coerceIn(2.dp.toPx(), 5.dp.toPx())
+                        values.forEachIndexed { i, v ->
+                            val at = Offset(size.width * i / steps, vp.sy(v.toDouble()))
+                            if (v.isFinite() && at.y in -r..size.height + r) drawMark(at, r, arrived(i.toFloat() / steps, drawn), curve.colour, back)
+                        }
                     }
-                }
-                for ((mx, my) in marks) {
-                    val at = Offset(vp.sx(mx), vp.sy(my))
-                    drawMark(at, 7.dp.toPx(), arrived(at.x / size.width, drawn), scheme.tertiary, back)
-                }
-                if (dot != null && drawn >= 1f) {
-                    val at = Offset(vp.sx(x.toDouble()), vp.sy(y.toDouble()))
-                    drawCircle(scheme.tertiary.copy(alpha = 0.25f), 14.dp.toPx(), at)
-                    drawCircle(scheme.tertiary, 7.dp.toPx(), at)
+                    for ((mx, my) in marks) {
+                        val at = Offset(vp.sx(mx), vp.sy(my))
+                        drawMark(at, 7.dp.toPx(), arrived(at.x / size.width, drawn), scheme.tertiary, back)
+                    }
+                    if (dot != null && drawn >= 1f) {
+                        val at = Offset(vp.sx(x.toDouble()), vp.sy(y.toDouble()))
+                        drawCircle(scheme.tertiary.copy(alpha = 0.25f), 14.dp.toPx(), at)
+                        drawCircle(scheme.tertiary, 7.dp.toPx(), at)
+                    }
                 }
             }
             if (curves.size > 1 || caption != null) ChartKey(if (curves.size > 1) curves.map { it.name to it.colour } else emptyList(), caption)

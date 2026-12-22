@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.GraphFunction
@@ -143,6 +144,18 @@ fun tickLabel(v: Double, step: Double): String {
 
 data class GridColors(val grid: Color, val axis: Color, val label: Color)
 
+/** Every how many of the marks [step] apart a y axis has a number. */
+private fun Density.numbersEvery(step: Double, span: Double, height: Float) = (40.dp.toPx() / (step / span * height)).toInt().coerceAtLeast(1)
+
+/** How much room the numbers of a y axis from [low] to [high] take on its left, with its marks. */
+fun Density.numbersWidth(low: Double, high: Double, height: Float, measurer: TextMeasurer): Float {
+    val step = niceStep(high - low, height, 22.dp.toPx(), 0.0)
+    val every = numbersEvery(step, high - low, height)
+    val numbers = (ceil(low / step).toLong()..floor(high / step).toLong()).filter { it != 0L && it % every == 0L }
+    val widest = numbers.maxOfOrNull { measurer.measure(tickLabel(it * step, step), TextStyle(fontSize = 10.sp)).size.width } ?: return 0f
+    return widest + 4.dp.toPx() + 3
+}
+
 fun DrawScope.drawGridAndAxes(
     vp: Viewport,
     xscl: Double,
@@ -154,6 +167,8 @@ fun DrawScope.drawGridAndAxes(
     measurer: TextMeasurer,
     /** The numbers of the y axis on its left, where there is room, clear of bars that start at it. */
     numbersLeft: Boolean = false,
+    /** Room for them beside the plot, as [numbersWidth] gives it. */
+    gutter: Float = 0f,
 ) {
     val minPx = 22.dp.toPx()
     val xs = niceStep(vp.xmax - vp.xmin, vp.width, minPx, xscl)
@@ -192,7 +207,7 @@ fun DrawScope.drawGridAndAxes(
         }
         i++
     }
-    val yLabelEvery = ((40.dp.toPx() / (ys / (vp.ymax - vp.ymin) * vp.height)).toInt()).coerceAtLeast(1)
+    val yLabelEvery = numbersEvery(ys, vp.ymax - vp.ymin, vp.height)
     var j = ceil(vp.ymin / ys).toLong()
     while (j * ys <= vp.ymax) {
         val py = vp.sy(j * ys)
@@ -200,7 +215,7 @@ fun DrawScope.drawGridAndAxes(
         if (labels && j != 0L && j % yLabelEvery == 0L) {
             val t = measurer.measure(tickLabel(j * ys, ys), style)
             val left = ax - tick - 2 - t.size.width
-            val tx = if (ax + tick + 2 + t.size.width > vp.width || (numbersLeft && left >= 0)) left else ax + tick + 2
+            val tx = if (ax + tick + 2 + t.size.width > vp.width || (numbersLeft && left >= -gutter)) left else ax + tick + 2
             drawText(t, topLeft = Offset(tx, py - t.size.height / 2f))
         }
         j++

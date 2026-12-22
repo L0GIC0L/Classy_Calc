@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -62,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
@@ -77,8 +78,10 @@ import com.l0gic0l.casiocalc.ui.components.appBarInsets
 import com.l0gic0l.casiocalc.ui.effects.MenuBackdrop
 import com.l0gic0l.casiocalc.ui.effects.particleTouch
 import com.l0gic0l.casiocalc.ui.effects.rememberParticleState
+import com.l0gic0l.casiocalc.ui.expressive.overMargin
 import com.l0gic0l.casiocalc.ui.motion.pressScale
 import com.l0gic0l.casiocalc.ui.theme.corner
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -346,12 +349,15 @@ private fun Header(status: String?, short: Boolean, onSearch: () -> Unit, onStat
     }
 }
 
-/** One chip per group, which scrolls the menu to it. The chip of the group on the screen turns into a pill. */
+/** One chip per group, which scrolls the menu to it. The chip of the group on the screen turns into a pill and comes to the middle. */
 @Composable
 private fun SectionChips(groups: List<MenuGroup>, current: String?, background: Color, onJump: (String) -> Unit) {
     val scroll = rememberScrollState()
+    val middles = remember { HashMap<String, Int>() }
+    val spring = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(current) { middles[current]?.let { scroll.animateScrollTo((it - scroll.viewportSize / 2).coerceIn(0, scroll.maxValue), spring) } }
     Row(
-        Modifier.fillMaxWidth().background(background).horizontalScroll(scroll).heightIn(min = 56.dp),
+        Modifier.overMargin().fillMaxWidth().background(background).horizontalScroll(scroll).padding(horizontal = 16.dp).heightIn(min = 56.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -363,7 +369,8 @@ private fun SectionChips(groups: List<MenuGroup>, current: String?, background: 
             val content by animateColorAsState(if (here) colours.onStrong else colours.onContainer, MaterialTheme.motionScheme.fastEffectsSpec(), label = "chipText")
             val round by animateDpAsState(if (here) 20.dp else 10.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "chipShape")
             val side by animateDpAsState(if (here) 20.dp else 14.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "chipWidth")
-            Surface(onClick = { onJump(g.key) }, shape = corner(round.coerceAtLeast(0.dp)), color = container, contentColor = content) {
+            val place = Modifier.onPlaced { middles[g.key] = scroll.value + it.positionInParent().x.roundToInt() + it.size.width / 2 }
+            Surface(onClick = { onJump(g.key) }, shape = corner(round.coerceAtLeast(0.dp)), color = container, contentColor = content, modifier = place) {
                 Row(Modifier.heightIn(min = 40.dp).padding(horizontal = side.coerceAtLeast(0.dp)), verticalAlignment = Alignment.CenterVertically) {
                     if (g.key == FAVOURITES) Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
                     Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1)

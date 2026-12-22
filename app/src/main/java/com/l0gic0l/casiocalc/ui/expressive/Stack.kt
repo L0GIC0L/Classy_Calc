@@ -18,7 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
 import com.l0gic0l.casiocalc.ui.theme.LocalCorners
 import kotlinx.coroutines.delay
@@ -73,6 +76,13 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(start = 16.dp, top = 4.dp),
     )
+}
+
+/** Reaches across the page's [margin] on both sides, so that a row that scrolls sideways runs to the edges of the screen. */
+fun Modifier.overMargin(margin: Dp = 16.dp): Modifier = layout { row, constraints ->
+    val side = margin.roundToPx()
+    val placed = row.measure(constraints.offset(horizontal = 2 * side))
+    layout(placed.width - 2 * side, placed.height) { placed.place(-side, 0) }
 }
 
 /**

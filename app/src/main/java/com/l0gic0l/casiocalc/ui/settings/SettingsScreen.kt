@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -198,7 +197,7 @@ private val pageBadges = listOf(Badge.COOKIE, Badge.FLOWER, Badge.PUFFY, Badge.C
 @Composable
 private fun FoundSettings(pages: List<SettingPage>, query: String, modifier: Modifier) {
     val found = findSettings(pages, query)
-    Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (query.isNotBlank() && found.isEmpty()) {
             Text("Nothing matches “${query.trim()}”", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 56.dp, start = 24.dp, end = 24.dp))
         }
