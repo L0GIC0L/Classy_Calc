@@ -2,7 +2,7 @@
 # Drives Classy Calc on a running emulator with adb: finds sub-apps with the menu's search, solves
 # integrals and derivatives, works out a Distribution form, changes the look, motion and keypad
 # settings, fills in some of the tools, and records screenshots, UI dumps and logs.
-# Usage: emulator-qa.sh <apk> <output dir>. Exits 1 if any step failed or the app crashed.
+# Usage: emulator-qa.sh <apk> <output dir>. Exits 1 if any step failed, or the app crashed or hung.
 set -u
 APK=$1
 OUT=$2
@@ -18,23 +18,9 @@ fail() { log "FAIL: $*"; FAILS=$((FAILS + 1)); }
 dump() {
   rm -f "$OUT/ui.xml"
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || return 1
-  dismiss_anr
-  [ -f "$OUT/ui.xml" ]
+  adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
 }
 find_node() { python3 "$HERE/ui.py" find "$OUT/ui.xml" "$@"; }
-
-# A slow emulator can raise "Pixel Launcher isn't responding" over the app; choose Wait and dump again.
-dismiss_anr() {
-  [ -f "$OUT/ui.xml" ] || return 0
-  if find_node "isn't responding" --contains >/dev/null && xy=$(find_node "Wait"); then
-    adb shell input tap $xy
-    log "dismissed a system 'isn't responding' dialog"
-    sleep 1
-    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-    adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
-  fi
-}
 
 shot() {
   sleep 1
@@ -127,6 +113,14 @@ app_log() {
 }
 
 adb logcat -c
+# Written as it comes, so that a run which is cut off leaves its log too.
+adb logcat >"$OUT/logcat.txt" 2>&1 &
+trap "kill $!" EXIT
+# An app that hangs puts a question over this one, which takes its taps. Pixel Launcher does so now and then
+# while an emulator starts. Have Android close such an app without asking, and the one it may be asking about
+# already. Whether this app hung is read from the log at the end.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb install -r "$APK" >"$OUT/install.txt" 2>&1
 cat "$OUT/install.txt" >>"$OUT/steps.txt"
 if ! grep -q Success "$OUT/install.txt"; then fail "install failed"; exit 1; fi
@@ -254,10 +248,10 @@ expect "Classy Calc" && shot 23-menu-after-restart
 tap "Run-Matrix"
 expect "1+2 = 3" && shot 24-run-after-restart
 
-# Evidence: logs, crashes and whether the app is still running.
-adb logcat -d >"$OUT/logcat.txt"
+# Evidence: crashes, hangs and whether the app is still running.
 adb logcat -b crash -d >"$OUT/crash.txt"
 if app_log; then log "app still running (pid $PID)"; else fail "app is not running at the end"; fi
 if grep -q "$PKG" "$OUT/crash.txt"; then fail "crash in the crash buffer"; fi
+if grep -q "ANR in $PKG" "$OUT/logcat.txt"; then fail "the app stopped responding"; fi
 log "$FAILS failure(s)"
 [ "$FAILS" -eq 0 ]
