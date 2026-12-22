@@ -18,8 +18,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug
+      # The build people install, which R8 has shrunk: what breaks there never shows in the debug one.
+      - name: Build release APK
+        run: ./gradlew assembleRelease -PdebugSigned
 
       # Hardware acceleration for the emulator.
       - name: Enable KVM
@@ -36,7 +37,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/qa/emulator-qa.sh app/build/outputs/apk/debug/app-debug.apk android-qa-output
+          script: bash scripts/qa/emulator-qa.sh app/build/outputs/apk/release/app-release.apk android-qa-output
 
       - uses: actions/upload-artifact@v6
         if: always()

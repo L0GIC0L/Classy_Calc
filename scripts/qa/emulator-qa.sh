@@ -120,6 +120,12 @@ to_menu() {
   fail "the main menu did not come back"
 }
 
+# Adds the log of the app's process, whose number is left in PID. Fails when the app is not running.
+app_log() {
+  PID=$(adb shell pidof -s "$PKG" | tr -d '\r')
+  [ -n "$PID" ] && adb logcat -d --pid "$PID" >>"$OUT/logcat-app.txt"
+}
+
 adb logcat -c
 adb install -r "$APK" >"$OUT/install.txt" 2>&1
 cat "$OUT/install.txt" >>"$OUT/steps.txt"
@@ -240,16 +246,18 @@ tap "Roll" --contains
 sleep 2; shot 22-dice
 to_menu
 
+# Closed and opened again, the app still has its look and its history.
+app_log
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACTIVITY" >/dev/null
+expect "Classy Calc" && shot 23-menu-after-restart
+tap "Run-Matrix"
+expect "1+2 = 3" && shot 24-run-after-restart
+
 # Evidence: logs, crashes and whether the app is still running.
 adb logcat -d >"$OUT/logcat.txt"
 adb logcat -b crash -d >"$OUT/crash.txt"
-PID=$(adb shell pidof -s "$PKG" | tr -d '\r')
-if [ -n "$PID" ]; then
-  adb logcat -d --pid "$PID" >"$OUT/logcat-app.txt"
-  log "app still running (pid $PID)"
-else
-  fail "app is not running at the end"
-fi
+if app_log; then log "app still running (pid $PID)"; else fail "app is not running at the end"; fi
 if grep -q "$PKG" "$OUT/crash.txt"; then fail "crash in the crash buffer"; fi
 log "$FAILS failure(s)"
 [ "$FAILS" -eq 0 ]

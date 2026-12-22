@@ -192,10 +192,10 @@ Requires JDK 17+ and the Android SDK (platform 37). Then:
 Screenshots in `app/src/test/screenshots` are produced by Robolectric/Roborazzi tests:
 `./gradlew testDebugUnitTest -Proborazzi.test.record=true`.
 
-The **Emulator QA** workflow installs the debug APK on an Android emulator and drives it with adb
+The **Emulator QA** workflow installs the release APK on an Android emulator and drives it with adb
 (`scripts/qa/emulator-qa.sh`): it solves integrals and derivatives, types one on the keypad, changes
-settings, searches the menu, fills in some of the tools, and uploads screenshots, UI dumps and logs as
-the `android-qa-output` artifact.
+settings, searches the menu, fills in some of the tools, restarts the app to see that it remembers, and
+uploads screenshots, UI dumps and logs as the `android-qa-output` artifact.
 
 ## Releasing to F-Droid
 
