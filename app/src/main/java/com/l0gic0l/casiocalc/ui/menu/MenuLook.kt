@@ -56,9 +56,16 @@ fun menuColours(section: Section, index: Int = 1): MenuColours {
             else -> MenuColours(s.secondary, s.onSecondary, s.secondaryContainer, s.onSecondaryContainer)
         }
     }
-    val turn = section.turn + (index % 3 - 1) * 13f
-    return remember(turn, s.primary, s.onPrimary, s.primaryContainer, s.onPrimaryContainer) {
-        MenuColours(s.primary.tuned(turn), s.onPrimary.tuned(turn), s.primaryContainer.tuned(turn), s.onPrimaryContainer.tuned(turn))
+    return turnedColours(section.turn + (index % 3 - 1) * 13f)
+}
+
+/** The theme's main colours, turned [turn] degrees round the colour wheel unless section colours are switched off. */
+@Composable
+fun turnedColours(turn: Float): MenuColours {
+    val s = MaterialTheme.colorScheme
+    val t = if (LocalPrefs.current.sectionColours) turn else 0f
+    return remember(t, s.primary, s.onPrimary, s.primaryContainer, s.onPrimaryContainer) {
+        MenuColours(s.primary.tuned(t), s.onPrimary.tuned(t), s.primaryContainer.tuned(t), s.onPrimaryContainer.tuned(t))
     }
 }
 

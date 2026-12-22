@@ -37,6 +37,8 @@ fun ConnectedChoice(
     perRow: Int = 4,
     onSelect: (Int) -> Unit,
 ) {
+    // One step darker than the cards the buttons sit on, which have the default button's own colour.
+    val colours = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     // Five options read better as 3 + 2 than as 4 + 1.
     val columns = if (options.size > perRow) minOf(perRow, (options.size + 1) / 2) else options.size
     Column(modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -54,6 +56,7 @@ fun ConnectedChoice(
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
                         icon = icons?.let { { Icon(it[i], contentDescription = null, modifier = Modifier.size(18.dp)) } },
+                        colors = colours,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f).semantics {
                             role = Role.RadioButton

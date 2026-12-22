@@ -109,7 +109,7 @@ fun CasioCalcTheme(
             dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             else -> builtInScheme(dark, accentHue)
         }
-        base.styled(palette, dark).let { if (dark && pureBlack) it.blackened() else it }.contrasted(contrast, dark)
+        finished(base, dark, pureBlack, palette, contrast)
     }
     val labels = if (dark) {
         KeyLabelColors(shift = Color(0xFFFFB870), alpha = Color(0xFFFF8A80))
@@ -124,6 +124,15 @@ fun CasioCalcTheme(
             content = content,
         )
     }
+}
+
+private fun finished(base: ColorScheme, dark: Boolean, pureBlack: Boolean, palette: PaletteStyle, contrast: Contrast): ColorScheme =
+    base.styled(palette, dark).let { if (dark && pureBlack) it.blackened() else it }.contrasted(contrast, dark)
+
+/** The colours [prefs] would give without those of the wallpaper, for a picture of a look. */
+internal fun schemeOf(prefs: UiPrefs, systemDark: Boolean): ColorScheme {
+    val dark = prefs.theme == ThemeMode.DARK || prefs.theme == ThemeMode.SYSTEM && systemDark
+    return finished(builtInScheme(dark, prefs.accentHue), dark, prefs.pureBlack, prefs.palette, prefs.contrast)
 }
 
 /** The app's own colours, turned to an accent, for phones without wallpaper colours or with them switched off. */

@@ -80,6 +80,7 @@ import com.l0gic0l.casiocalc.ui.motion.rememberScreenMotion
 import com.l0gic0l.casiocalc.ui.motion.roundedWhileMoving
 import com.l0gic0l.casiocalc.ui.recursion.RecursionScreen
 import com.l0gic0l.casiocalc.ui.run.RunScreen
+import com.l0gic0l.casiocalc.ui.settings.SettingsPageScreen
 import com.l0gic0l.casiocalc.ui.settings.SettingsScreen
 import com.l0gic0l.casiocalc.ui.stat.StatGraphScreen
 import com.l0gic0l.casiocalc.ui.stat.StatScreen
@@ -182,7 +183,7 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                         onBack = dropUnlessResumed { nav.popBackStack() },
                         onDraw = dropUnlessResumed { nav.navigate("graphview") },
                         onTable = dropUnlessResumed { nav.navigate("table") },
-                        onSettings = dropUnlessResumed { nav.navigate("settings") },
+                        onSettings = dropUnlessResumed { nav.navigate("settings/graph") },
                     )
                 }
                 screen("graphview", gesture, motion) { GraphViewScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
@@ -220,7 +221,16 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                 screen("convert", gesture, motion) {
                     ConvertScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }, onUseInRun = dropUnlessResumed { nav.navigate("run") })
                 }
-                screen("settings", gesture, motion) { SettingsScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("settings", gesture, motion) { entry ->
+                    SettingsScreen(
+                        vm,
+                        onBack = dropUnlessResumed { nav.popBackStack() },
+                        onOpen = { id -> if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) nav.navigate("settings/$id") },
+                    )
+                }
+                screen("settings/{id}", gesture, motion) { entry ->
+                    SettingsPageScreen(vm, entry.arguments?.getString("id").orEmpty(), onBack = dropUnlessResumed { nav.popBackStack() })
+                }
                 screen("sunmoon", gesture, motion) { SunMoonScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
             }
         }

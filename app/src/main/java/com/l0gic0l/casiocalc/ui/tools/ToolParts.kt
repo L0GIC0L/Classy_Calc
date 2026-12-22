@@ -17,6 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -44,6 +46,7 @@ internal fun ToolScaffold(
     onBack: () -> Unit,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    messages: SnackbarHostState? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     val large = roomForLargeTitle()
@@ -52,6 +55,7 @@ internal fun ToolScaffold(
     Scaffold(
         modifier = Modifier.nestedScroll(behaviour.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { if (messages != null) SnackbarHost(messages) },
         topBar = {
             if (large) {
                 MediumFlexibleTopAppBar(

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +28,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -73,6 +71,8 @@ import androidx.compose.ui.unit.dp
 import com.l0gic0l.casiocalc.data.MenuLayout
 import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.ui.adaptive.currentFold
+import com.l0gic0l.casiocalc.ui.components.SearchBar
+import com.l0gic0l.casiocalc.ui.components.SearchPill
 import com.l0gic0l.casiocalc.ui.components.appBarInsets
 import com.l0gic0l.casiocalc.ui.effects.MenuBackdrop
 import com.l0gic0l.casiocalc.ui.effects.particleTouch
@@ -145,7 +145,7 @@ fun MainMenuScreen(
             topBar = {
                 AnimatedContent(searching, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "menuBar") { open ->
                     if (open) {
-                        MenuSearchBar(query.orEmpty(), onChange = { query = it }, onClose = { query = null })
+                        SearchBar(query.orEmpty(), "Search calculators", onChange = { query = it }, onClose = { query = null })
                     } else {
                         MenuBar(titleGone, barColour, onSearch = { query = "" }, onSettings = { onOpen("settings") })
                     }
@@ -245,7 +245,7 @@ private fun MenuGrid(
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-            Header(status, short, onSearch = onSearch, onStatus = { onOpen("settings") }, onMark = onMark)
+            Header(status, short, onSearch = onSearch, onStatus = { onOpen("settings/calc") }, onMark = onMark)
         }
         val chips: @Composable () -> Unit = {
             SectionChips(groups, current, barColour) { key ->
@@ -316,6 +316,7 @@ private fun MenuHeading(group: MenuGroup, modifier: Modifier) {
 /** The mark, the title, the set-up in one line and the search field. */
 @Composable
 private fun Header(status: String?, short: Boolean, onSearch: () -> Unit, onStatus: () -> Unit, onMark: () -> Unit) {
+    val find = "Search $calculatorCount calculators"
     Column(Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 8.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             LivingMark(if (short) 52.dp else 84.dp, onTap = onMark)
@@ -339,29 +340,9 @@ private fun Header(status: String?, short: Boolean, onSearch: () -> Unit, onStat
                     ) { Text(status, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) }
                 }
             }
-            if (short) SearchPill(onSearch, Modifier.widthIn(max = 360.dp).weight(1f))
+            if (short) SearchPill(find, onSearch, Modifier.widthIn(max = 360.dp).weight(1f))
         }
-        if (!short) SearchPill(onSearch, Modifier.padding(top = 18.dp).widthIn(max = 560.dp).fillMaxWidth())
-    }
-}
-
-/** Looks like a search field and opens the search. */
-@Composable
-private fun SearchPill(onClick: () -> Unit, modifier: Modifier) {
-    val interaction = remember { MutableInteractionSource() }
-    Surface(
-        onClick = onClick,
-        interactionSource = interaction,
-        shape = corner(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.pressScale(interaction, 0.97f),
-    ) {
-        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Search, contentDescription = null)
-            Spacer(Modifier.width(14.dp))
-            Text("Search $calculatorCount calculators", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-        }
+        if (!short) SearchPill(find, onSearch, Modifier.padding(top = 18.dp).widthIn(max = 560.dp).fillMaxWidth())
     }
 }
 
