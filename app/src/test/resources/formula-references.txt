@@ -1,0 +1,224 @@
+# Reference answers for the formula screens, read by FormulaReferenceTest.
+#
+# id: typed values -> expected answers [± tolerance]
+#
+# They were worked out away from the app and, wherever there was one, by another route: nodal analysis
+# and complex impedances for the circuits, numerical integration for the time responses, heat, areas and
+# volumes, scikit-rf for the lines, fluids for pipe friction, SciPy's CODATA constants for the physics.
+# Those with a tolerance are printed values from the standard or table named above them.
+
+# ASTM B258, copper at 20 °C
+awg: n=10 -> d=2.588 mm, A=5.261 mm², R′=3.277 Ω/km ± 0.05 %
+awg: n=24 -> d=0.5106 mm, A=0.2047 mm², R′=84.22 Ω/km ± 0.05 %
+awg: n=-3 -> d=11.684 mm, A=107.2 mm², R′=0.1608 Ω/km ± 0.05 %
+# IPC-2221, 1 oz copper on an outer layer
+trace: I=1 A, t=35 µm -> w=0.3 mm ± 0.5 %
+# The 2.4 GHz free-space loss tables of radio handbooks
+pathloss: d=0.1 km, f=2450 MHz -> L=80.2 dB ± 0.1 %
+# CIE and NIST tables: H-alpha in vacuum, the Sun's radiant exitance
+hydrogen: n₂=3 -> λ=656.47 nm ± 0.001 %
+blackbody: T=5772 K -> M=62940000 W/m² ± 0.01 %
+# WMO tables: dew point at 20 °C and 60 % humidity, saturation pressure at 20 °C
+dewpoint: T=20 °C, RH=60 % -> T_d=12.0 °C ± 0.1 %
+dewpoint: T=20 °C, RH=100 % -> p=2339 Pa ± 0.3 %
+
+divider: V_in=12 V, R₁=10 kΩ, R₂=4.7 kΩ -> V_out=3.8367347 V, I=0.81632653 mA, P=9.7959184 mW
+loadeddivider: V_in=12 V, R₁=10 kΩ, R₂=4.7 kΩ, R_L=10 kΩ -> V_out=2.9072165 V, I_L=290.72165 µA
+currentdivider: I=2 A, R₁=100 Ω, R₂=300 Ω -> I₁=1.5 A, I₂=0.5 A
+led: V_s=12 V, V_f=2.1 V, n=3, I=15 mA -> R=380 Ω, P=85.5 mW
+rc: R=10 kΩ, C=100 µF, V_s=5 V, t=1.5 s -> τ=1 s, V_c=3.8843492 V, V_d=1.1156508 V
+rl: L=500 mH, R=120 Ω, V=24 V, t=6 ms -> τ=4.1666667 ms, I=0.2 A, i=152.61445 mA
+reactance: f=60 Hz, C=10 µF, L=100 mH -> X_C=265.25824 Ω, X_L=37.699112 Ω
+resonance: L=100 µH, C=1 nF, R=10 Ω -> f₀=503.29212 kHz, Z₀=316.22777 Ω, B=15.915494 kHz, Q=31.622777
+capacitor: C=470 µF, V=25 V, I=100 mA -> Q=11.75 mC, E=146.875 mJ, t=117.5 ms
+inductor: L=10 mH, I=2 A, ΔI=500 mA, Δt=1 ms -> E=20 mJ, V=5 V
+battery: Q=3000 mAh, I=150 mA, V=3.7 V -> t=16 h, E=11.1 Wh
+bridge: V_s=10 V, R₁=1 kΩ, R₂=1 kΩ, R₃=1 kΩ, R_x=1010 Ω -> V_g=24.875622 mV, R_b=1000 Ω
+stardelta: R_AB=30 Ω, R_BC=60 Ω, R_CA=90 Ω -> R_A=15 Ω, R_B=10 Ω, R_C=30 Ω
+rcfilter: R=1 kΩ, C=100 nF, f=3 kHz -> f_c=1.5915494 kHz, G_LP=-6.5830314 dB, G_HP=-1.077009 dB, φ_LP=-62.053313 °
+rlfilter: R=470 Ω, L=10 mH, f=3 kHz -> f_c=7.4802823 kHz, G_LP=-0.64774092 dB, G_HP=-8.5836756 dB, φ_LP=-21.85347 °
+lcfilter: L=1 mH, C=10 µF, R=20 Ω -> f₀=1.5915494 kHz, Z₀=10 Ω, Q=2
+bandpass: f₀=1 kHz, Q=5 -> B=200 Hz, f₁=904.98756 Hz, f₂=1104.9876 Hz
+sallenkey: R₁=10 kΩ, R₂=22 kΩ, C₁=10 nF, C₂=4.7 nF -> f₀=1565.164 Hz, Q=0.67610233
+twint: R=10 kΩ, C=100 nF -> f₀=159.15494 Hz
+butterworth: f_c=1 kHz, f=2.5 kHz, n=4 -> A=31.838046 dB
+powerratio: P₁=5 mW, P₂=2 W -> G=26.0206 dB
+voltageratio: V₁=20 mV, V₂=3 V -> G=43.521825 dB
+levels: L_P=10 dBm -> P=10 mW, V=0.70710678 V, L_V=-3.0103 dBV
+vswr: Z_L=75 Ω -> Γ=0.2, S=1.5, RL=13.9794 dB, P_r=4 %, ML=0.17728767 dB
+pathloss: d=1 km, f=2400 MHz -> L=100.05201 dB
+link: P_t=20 dBm, G_t=2.15 dB, G_r=6 dB, L=100 dB, L_o=3 dB, S=-90 dBm -> P_r=-74.85 dBm, M=15.15 dB
+antenna: f=145 MHz -> λ=2.0675342 m, l_½=0.98207874 m, l_¼=49.103937 cm
+skin: f=1 MHz -> δ=66.084766 µm
+coax: D=2.95 mm, d=0.9 mm -> Z₀=47.453776 Ω, VF=66.666667 %
+microstrip: w=3 mm, h=1.6 mm, ε_r=4.4 -> Z₀=50.617262 Ω, ε_eff=3.3254548
+microstrip: w=0.3 mm, h=0.2 mm, ε_r=4.2 -> Z₀=58.764617 Ω, ε_eff=3.1323466
+noise: B=1 MHz, R=50 Ω -> P_n=-113.97519 dBm, V_n=0.89486112 µV
+sensitivity: B=125 kHz, NF=6 dB, SNR=-20 dB -> S=-137.00609 dBm
+inverting: R_in=10 kΩ, R_f=100 kΩ, V_in=0.25 V -> A=-10, V_out=-2.5 V
+noninverting: R_f=47 kΩ, R_g=10 kΩ, V_in=0.5 V -> A=5.7, V_out=2.85 V
+difference: R₁=10 kΩ, R₂=47 kΩ, V₁=1.1 V, V₂=1.3 V -> V_out=0.94 V
+instrumentation: R_g=499 Ω, V_d=10 mV -> A=99.997996, V_out=0.99997996 V
+integrator: R=10 kΩ, C=100 nF, V_in=0.5 V, t=2 ms -> ΔV=-1 V
+schmitt: R₁=1 kΩ, R₂=10 kΩ, V_H=5 V, V_L=-5 V -> V_+=0.45454545 V, V_−=-0.45454545 V, ΔV=0.90909091 V
+gbw: GBW=1 MHz, A=20, V_p=5 V, SR=0.5 V/µs -> f_3dB=50 kHz, f_p=15.915494 kHz
+astable: R₁=1 kΩ, R₂=10 kΩ, C=10 µF -> t_H=76.24619 ms, t_L=69.314718 ms, f=6.8699764 Hz, D=52.380952 %
+monostable: R=100 kΩ, C=10 µF -> t=1.0986123 s
+bjtswitch: I_C=100 mA, β=100, V_in=5 V -> I_B=3 mA, R_B=1.4333333 kΩ
+bjt: I_C=1 mA, β=200 -> I_B=5 µA, I_E=1.005 mA, α=0.99502488, g_m=38.921744 mS, r_π=5.1385158 kΩ
+diode: I_S=1 nA, n=1.8, V=0.6 V -> I=0.43102118 mA
+zener: V_s=12 V, V_Z=5.1 V, I_L=20 mA -> R=276 Ω, P_R=172.5 mW, P_Z=127.5 mW
+regulator: V_in=12 V, V_out=5 V, I=500 mA, I_q=5 mA -> P=3.56 W, η=41.254125 %
+lm317: R₂=720 Ω -> V_out=5.036 V
+heatsink: P=10 W, T_a=25 °C, R_jc=1.5 °C/W, R_cs=0.5 °C/W, R_sa=4 °C/W -> T_j=85 °C
+mosfet: I=10 A, R_DS=10 mΩ, D=50 %, V=24 V, t_sw=50 ns, f=100 kHz -> P_on=0.5 W, P_sw=0.6 W, P=1.1 W
+buck: V_in=12 V, V_out=5 V, f=500 kHz, ΔI=600 mA, ΔV=20 mV -> D=41.666667 %, L=9.7222222 µH, C=7.5 µF
+boost: V_in=5 V, V_out=12 V, I_out=500 mA, f=500 kHz, ΔI=400 mA, ΔV=50 mV -> D=58.333333 %, I_L=1.2 A, L=14.583333 µH, C=11.666667 µF
+rectifier: I=1 A, f_r=120 Hz, ΔV=2 V -> C=4.1666667 mF
+wire: L=100 m, d=1 mm, T=75 °C -> R=2.1951923 Ω, R_T=2.6696831 Ω
+vdrop: V=120 V, I=15 A, L=30 m, A=2.5 mm² -> ΔV=6.20676 V, d=5.1723 %, V_L=113.79324 V
+trace: I=2 A, ΔT=20 K, L=100 mm -> w=0.51604665 mm, R=96.005087 mΩ, ΔV=192.01017 mV
+aircoil: d=25.4 mm, l=25.4 mm, N=20 -> L=6.8965517 µH
+toroid: A_L=100 nH, N=15 -> L=22.5 µH
+singlephase: V=230 V, I=10 A, pf=0.8 -> S=2300 VA, P=1840 W, Q=1380 var, φ=36.869898 °
+threephase: V_L=480 V, I_L=20 A, pf=0.85 -> V_ph=277.12813 V, S=16.627688 kVA, P=14.133535 kW, Q=8.759178 kvar, φ=31.788331 °
+pfcorrection: P=100 kW, pf₁=0.75, V=480 V -> Q_c=55.3233 kvar, C=636.93407 µF
+rms: V_p=170 V -> V_rms=120.20815 V, V_pp=340 V, V_avg=108.22536 V
+impedance: f=60 Hz, R=30 Ω, L=100 mH, C=100 µF -> X=11.173288 Ω, Z=32.013159 Ω, φ=20.427491 °
+neutral: I_A=50 A, I_B=30 A, I_C=20 A -> I_N=26.457513 A
+perunit: S_b=100 MVA, V_b=13.8 kV, Z=0.2 Ω -> Z_b=1.9044 Ω, I_b=4.1836976 kA, z=0.10501995
+transformer: N_p=1000, N_s=100, V_p=120 V, Z_s=8 Ω -> a=10, V_s=12 V, I_s=1.5 A, I_p=0.15 A, Z_p=800 Ω
+transformersize: S=75 kVA, V_p=480 V, V_s=208 V -> I_p=90.21098 A, I_s=208.17918 A
+induction: p=4, n=1750 rpm -> n_s=1800 rpm, s=2.7777778 %, f_r=1.6666667 Hz
+motorcurrent: P=10 hp, V=460 V -> P_in=8.2855541 kW, I=12.234442 A
+shaft: P=7.5 kW, n=1750 rpm -> T=40.925557 N·m
+gears: N₁=20, N₂=60, n₁=1750 rpm, T₁=5 N·m -> i=3, n₂=583.33333 rpm, T₂=15 N·m
+level: h=5 m -> ΔP=49.03325 kPa
+dpflow: Q_max=100 m³/h, ΔP_max=25 kPa, ΔP=6.25 kPa -> Q=50 m³/h, q=50 %
+orifice: D=100 mm, d=50 mm, ΔP=10 kPa -> β=0.5, Q=19.915517 m³/h
+pipeflow: Q=20 m³/h, d=80 mm -> v=1.1052427 m/s, A=50.265482 cm²
+pipedrop: Q=10 m³/h, d=50 mm, L=100 m -> Re=70594.342, f=0.022840164, v=1.4147106 m/s, ΔP=45.712444 kPa
+pipedrop: Q=0.1 m³/h, d=20 mm, L=10 m -> Re=1764.8585, ΔP=70.877001 Pa
+valve: Q=20 m³/h, ΔP=1.5 bar -> K_v=16.329932, C_v=18.877401
+pump: Q=50 m³/h, H=20 m -> P_h=2.7240694 kW, P=3.8915278 kW
+tank: D=2 m, L=5 m, h=0.6 m -> V=3963.3671 L, V_t=15707.963 L, p=25.231579 %
+heatduty: m=1000 kg/h, T₁=20 °C, T₂=80 °C -> P=69.733333 kW
+exchanger: ΔT₁=40 K, ΔT₂=15 K, U=500 W/(m²·K), A=10 m² -> ΔT_lm=25.488636 K, P=127.44318 kW
+firstorder: K=2, Δu=3, τ=20 s, t=30 s -> y=4.661219, p=77.686984 %, t_r=43.944492 s, t_s=78.24046 s
+secondorder: ω_n=5 rad/s, ζ=0.3 -> M_p=37.23261 %, t_p=0.65865679 s, t_s=2.6666667 s
+transfer: D=4.7 GB, R=100 Mbit/s, η=94 % -> t=400 s
+storage: f_s=44100 Hz, b=16, n=2, t=60 min -> R=1411200 bit/s, D=635.04 MB
+serial: B=9600 bit/s, n=100 -> F=10, t_c=1.0416667 ms, t=104.16667 ms
+divisor: f=16 MHz, B=115200 bit/s -> N=8.6805556, N_r=9, B_r=111111.11 bit/s, e=-3.5493827 %
+timer: f_c=16 MHz, P=64, n=256, D=25 % -> f=976.5625 Hz, T=1.024 ms, t_c=4 µs, b=8, c=64
+adc: b=12, V_ref=3.3 V, n=2048 -> q=0.80566406 mV, V=1.65 V, SNR=74.008112 dB
+sampling: f_s=1000 Hz, f=1300 Hz -> f_N=500 Hz, f_a=300 Hz
+display: w=1080, h=2400, d=6.7 in -> ppi=392.80679, p=0.064662834 mm, W=6.9835861 cm, MP=2.592
+video: w=1920, h=1080, fps=30 Hz, t=10 min -> R=1.492992 Gbit/s, R_c=7.46496 Mbit/s, D=559.872 MB
+
+circular: r=2 m, T=4 s, m=0.5 kg -> ω=1.5707963 rad/s, v=3.1415927 m/s, a=4.9348022 m/s², F=2.4674011 N
+slope: m=2 kg, θ=30 °, µ=0.3 -> N=16.985616 N, F_p=9.80665 N, F_f=5.0956848 N, a=2.3554826 m/s², θ_s=16.699244 °
+collision: m₁=2 kg, u₁=5 m/s, m₂=3 kg, u₂=-1 m/s, e=0.6 -> v₁=-0.76 m/s, v₂=2.84 m/s, ΔE=13.824 J
+spring: k=200 N/m, x=5 cm, m=0.5 kg -> F=10 N, E=0.25 J, T=0.31415927 s, f=3.1830989 Hz
+rotation: F=10 N, r=0.3 m, I=0.5 kg·m², ω=20 rad/s -> T=3 N·m, α=6 rad/s², E=100 J, P=60 W
+stress: F=10 kN, A=50 mm², E=200 GPa, L=2 m -> σ=200 MPa, ε=0.1 %, ΔL=2 mm
+beam: k=0.0208333333333, F=500 N, L=1 m, b=20 mm, h=40 mm, E=69 GPa -> I=10.666667 cm⁴, δ=1.415308 mm
+heating: m=0.5 kg, c=4184 J/(kg·K), T₁=20 °C, T₂=95 °C, P=2 kW -> Q=156.9 kJ, t=78.45 s
+latent: m=250 g, L=2257 kJ/kg, P=1.5 kW -> Q=564.25 kJ, t=376.16667 s
+conduction: k=0.04 W/(m·K), d=100 mm, A=20 m², ΔT=25 K -> U=0.4 W/(m²·K), P=200 W
+expansion: α=12 ppm/K, L=30 m, ΔT=50 K -> ΔL=18 mm
+cooling: T₀=90 °C, τ=25 min, t=30 min -> T=41.083595 °C
+radiation: A=1.8 m², T=33 °C -> P=135.72453 W
+carnot: T_h=35 °C, T_c=-5 °C, Q_h=10 kJ -> η=12.980691 %, W=1.2980691 kJ, COP_h=7.70375, COP_c=6.70375
+dewpoint: T=25 °C, RH=50 % -> p=1580.0285 Pa, T_d=13.851584 °C, ρ_w=0.011482513 kg/m³
+pressure: h=10 m -> p=98.0665 kPa, p_abs=199.3915 kPa
+pressure: F=100 N, A=5 cm² -> p=200 kPa
+buoyancy: m=7 kg, V=10 L -> ρ=700 kg/m³, F_b=98.0665 N, F_w=-29.41995 N, s=70 %
+outflow: h=2 m, d=20 mm -> v=6.2631142 m/s, Q=73.195292 L/min
+venturi: d₁=50 mm, d₂=25 mm, v₁=1 m/s -> v₂=4 m/s, Δp=7.5 kPa
+drag: C_d=1, A=0.7 m², v=30 m/s, m=80 kg -> F=379.26 N, P=11.3778 kW, v_t=43.147741 m/s
+soundspeed: T=20 °C, t=3 s -> c=343.21462 m/s, d=1.0296439 km
+soundlevel: L₁=94 dB, r₂=10 m, n=2 -> L₂=74 dB, L_n=97.0103 dB
+doppler: f=440 Hz, v_s=20 m/s -> f′=467.24458 Hz
+doppler: f=440 Hz, v_s=-20 m/s, v_r=-5 m/s -> f′=409.69697 Hz
+string: L=65 cm, F=70 N, µ=0.4 g/m, n=2 -> v=418.33001 m/s, f=643.58464 Hz
+snell: θ₁=45 °, n₂=1.52 -> θ₂=27.732108 °
+snell: n₁=1.52, n₂=1.333, θ₁=30 ° -> θ_c=61.279428 °, θ₂=34.760166 °
+lens: f=50 mm, d_o=1 m, h_o=20 cm -> d_i=52.631579 mm, m=-0.052631579, h_i=-1.0526316 cm
+grating: d=1.66666666667 µm, λ=532 nm -> θ=18.614551 °
+coulomb: q₁=2 µC, q₂=-3 µC, r=0.1 m -> F=-5.3925311 N
+pointcharge: Q=5 nC, r=0.2 m -> E=1123.444 V/m, V=224.68879 V
+plates: A=100 cm², d=1 mm, ε_r=4.5, V=100 V -> C=398.43845 pF, E=100 kV/m, Q=39.843845 nC
+magneticforce: B=0.5 T, I=3 A, L=0.2 m, θ=30 °, v=4 m/s -> F=0.15 N, U=0.4 V
+solenoid: I=2 A, r=0.05 m, N=500, l=25 cm, A=4 cm² -> B_w=8 µT, B=5.0265482 mT, L=0.50265482 mH
+faraday: N=200, ΔB=0.3 T, A=20 cm², Δt=50 ms -> ΔΦ=0.6 mWb, U=2.4 V
+cyclotron: m=9.1093837139e-31 kg, B=1 mT, v=1000000 m/s -> r=5.6856301 mm, f=27.99249 MHz
+photon: λ=532 nm -> f=563519.66 GHz, E=2.33053 eV, p=1.2455019e-27 kg·m/s
+photoelectric: λ=400 nm, W=2.36 eV -> E=3.099605 eV, E_k=0.73960496 eV, U=0.73960496 V, λ₀=525.35677 nm
+debroglie: m=9.1093837139e-31 kg, v=1000000 m/s -> p=9.1093837e-25 kg·m/s, λ=0.72738951 nm
+relativity: v=0.9 c, t₀=1 yr, L₀=100 m, m=1 kg -> γ=2.2941573, t=2.2941573 yr, L=43.588989 m, E₀=8.9875518e16 J, E_k=1.1631306e17 J
+decay: T_½=5700 yr, t=10000 yr, N₀=1000 -> p=29.639932 %, N=296.39932, τ=8223.3617 yr
+blackbody: T=5772 K -> λ_max=502.03949 nm, M=62938592 W/m²
+hydrogen: n₂=3 -> λ=656.4696 nm, E=1.888651 eV
+circle: C=10 m -> r=1.5915494 m, d=3.1830989 m, A=7.9577472 m²
+sector: r=2 m, θ=80 ° -> s=2.7925268 m, c=2.5711504 m, h=0.46791111 m, A=2.7925268 m², A_s=0.8229113 m²
+rectangle: a=3 m, b=4 m -> A=12 m², P=14 m, d=5 m
+righttriangle: a=3 m, b=4 m -> c=5 m, α=36.869898 °, A=6 m²
+righttriangle: c=10 m, α=30 ° -> a=5 m, b=8.660254 m
+trapezium: a=3 m, b=5 m, h=2 m -> A=8 m²
+polygon: n=5, s=2 m -> P=10 m, r=1.3763819 m, R=1.7013016 m, A=6.8819096 m², α=108 °
+ellipse: a=3 m, b=2 m -> A=18.849556 m², C=15.86544 m, e=0.74535599, c=2.236068 m
+cuboid: a=2 m, b=3 m, c=6 m -> V=36 m³, S=72 m², d=7 m
+sphere: V=1 m³ -> r=0.62035049 m, S=4.8359759 m²
+cylinder: r=0.5 m, h=2 m -> V=1.5707963 m³, M=6.2831853 m², S=7.8539816 m²
+cone: r=3 m, h=4 m -> s=5 m, V=37.699112 m³, M=47.12389 m², S=75.398224 m²
+pyramid: a=6 m, h=4 m -> s=5 m, V=48 m³, S=96 m²
+torus: R=3 m, r=1 m -> V=59.217626 m³, S=118.43525 m²
+pipe: D=60 mm, t=3 mm, L=6 m -> d=54 mm, V=3223.2741 cm³, m=25.302701 kg, V_i=13.741326 L
+weight: ρ=2700 kg/m³, V=3 L -> m=8.1 kg
+line: x₁=1, y₁=2, x₂=4, y₂=-2 -> d=5, m=-1.3333333, b=3.3333333, θ=-53.130102 °, x_m=2.5, y_m=0
+greatcircle: φ₁=51.5074 °, λ₁=-0.1278 °, φ₂=40.7128 °, λ₂=-74.006 ° -> d=5570.2299 km, θ=288.3297 °
+horizon: h=1.7 m -> d=4.6541844 km
+moles: m=18 g, M=18.015 g/mol -> n=0.99916736 mol, N=6.0171265e23
+solution: c=0.1 mol/L, V=250 mL, M=58.44 g/mol -> n=25 mmol, m=1.461 g
+dilution: c₁=5 mol/L, c₂=0.2 mol/L, V₂=500 mL -> V₁=20 mL, V_w=480 mL, DF=25
+idealgas: P=101.325 kPa, n=1 mol, T=0 °C, M=28.96 g/mol -> V=22.41397 L, ρ=1.2920514 kg/m³
+gaschange: P₁=100 kPa, V₁=2 L, T₁=20 °C, V₂=1 L, T₂=60 °C -> P₂=227.28978 kPa
+ph: H=0.0005 mol/L -> pH=3.30103, pOH=10.69897, OH=2e-11 mol/L
+buffer: pK_a=4.76, A=0.2 mol/L, HA=0.1 mol/L -> pH=5.06103
+absorbance: ε=6220 L/(mol·cm), c=0.0001 mol/L -> A=0.622, T=23.878113 %
+nernst: E₀=1.1 V, n=2, Q=0.01 -> E=1.1591593 V
+arrhenius: E_a=50 kJ/mol, T₁=25 °C, T₂=35 °C -> k=1.9242648
+gibbs: ΔH=-92.2 kJ/mol, ΔS=-198.7 J/(mol·K) -> ΔG=-32.957595 kJ/mol, K=594183.84
+percentof: p=15 %, W=80 -> X=12
+percentchange: A=80, B=100 -> Δ=20, p=25 %
+discount: P=80, d=25 %, t=8 % -> S=20, N=60, T=64.8
+margin: C=60, P=80 -> G=20, m=25 %, k=33.333333 %
+margin: C=60, m=25 % -> P=80, k=33.333333 %
+vat: G=119, t=19 % -> N=100, T=19
+proportion: a=3, b=4, c=6 -> d=8
+unitprice: P₁=3, n₁=500, P₂=5, n₂=1000 -> u₁=0.006, u₂=0.005, s=83.333333 %
+trip: d=300 km, e=6.5 L/100 km, p=1.8 /L, n=3 -> V=19.5 L, C=35.1, s=11.7
+trip: d=300 mi, e=30 mpg, p=3.5 /gal -> V=10 gal, C=35
+travel: d=150 km, t=1.25 h -> v=120 km/h
+electricity: P=150 W, h=4 h, n=30, p=0.25 /kWh -> E=18 kWh, C=4.5
+waterheating: V=150 L, T₁=15 °C, T₂=60 °C, P=3 kW, p=0.25 /kWh -> E=8.7166667 kWh, t=2.9055556 h, C=2.1791667
+charging: B=60 kWh, P=11 kW, p=0.3 /kWh -> E=40 kWh, t=3.6363636 h, C=12
+paint: L=16 m, H=2.5 m, A_o=4 m² -> A=36 m², V=7.2 L
+tiles: L=4 m, W=3 m, a=30 cm, b=60 cm -> A=12 m², n=73.333333
+concrete: L=5 m, W=3 m, t=10 cm -> V=1.5 m³, m=3.6 t
+rain: A=120 m², h=15 mm -> V=1440 L
+pace: d=10 km, t=50 min -> p=5 min/km, v=12 km/h
+race: d₁=10 km, t₁=50 min, d₂=42.195 km -> t₂=230.00997 min, p=5.451119 min/km
+heartrate: a=40, i=70 % -> H_max=180, H=144
+lifting: w=100 kg, r=5 -> M=116.66667 kg, W=93.333333 kg
+met: M=9.8, m=70 kg, t=30 min -> E=343 kcal
+bmi: m=70 kg, h=175 cm -> B=22.857143
+dof: f=50 mm, N=8, s=3 m -> D_n=2.3379052 m, D_f=4.1852679 m, D=1.8473626 m, H=10.466667 m
+fov: f=50 mm, s=3 m -> α=39.597753 °, W=2.16 m, f_35=50 mm
+exposure: N=16, t=0.01 s -> EV=14.643856
+exposure: EV=15, N=16, S=400 -> t=1.953125 ms
+ndfilter: t₀=0.01 s, n=10 -> t=10.24 s, ND=1024, OD=3.0103
+flash: GN=40 m, S=400, d=10 m -> N=8
+print: w=6000, h=4000 -> W=50.8 cm, H=33.866667 cm
+timelapse: T=120 min, t=20 s -> n=500, i=14.4 s, k=360

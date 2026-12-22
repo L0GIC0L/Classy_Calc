@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -56,13 +55,14 @@ import com.l0gic0l.casiocalc.ui.calculus.ResultCard
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.MathContext
+import com.l0gic0l.casiocalc.ui.theme.corner
 
 /** How one field's typed text reads: the unit in force, the SI value it gives (null if empty or unreadable). */
 private class Reading(val unit: UnitDef, val unitChosen: Boolean, val si: Double?, val invalid: Boolean)
 
 private fun read(v: Variable, field: ToolField?): Reading {
-    val chosen = field?.unit?.takeIf { it.isNotEmpty() }?.let(Units::find)?.takeIf { it.dimension == v.dimension }
-    val unit = chosen ?: checkNotNull(Units.find(v.defaultUnit))
+    val chosen = field?.unit?.takeIf { it.isNotEmpty() }?.let { Units.find(v.dimension, it) }
+    val unit = chosen ?: Units.default(v)
     val text = field?.text.orEmpty()
     if (text.isBlank()) return Reading(unit, chosen != null, null, false)
     // Only the base symbol is stripped, so a foreign unit typed into the box reads as invalid.
@@ -230,7 +230,7 @@ private fun UnitMenu(label: String, description: String, units: List<UnitDef>, o
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline, corner(4.dp))
                 .padding(start = 12.dp, end = 4.dp)
                 .semantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,

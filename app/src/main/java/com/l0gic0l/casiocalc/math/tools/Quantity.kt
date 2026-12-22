@@ -44,30 +44,43 @@ object Quantity {
     private val prefixSymbols = mapOf(
         -12 to "p", -9 to "n", -6 to "µ", -3 to "m", 0 to "", 3 to "k", 6 to "M", 9 to "G", 12 to "T",
     )
-    private val prefixable = setOf(
-        Dimension.VOLTAGE, Dimension.CURRENT, Dimension.RESISTANCE, Dimension.POWER, Dimension.TIME,
-        Dimension.FREQUENCY, Dimension.LENGTH, Dimension.FORCE, Dimension.ENERGY,
-    )
-
     /**
-     * Formats an SI value for [dimension] to six significant figures, choosing an SI prefix that
+     * Formats an SI value for [dimension] to [digits] significant figures, choosing an SI prefix that
      * leaves the mantissa in [1, 1000) where the dimension takes prefixes ("4.7 kΩ").
      */
-    fun format(si: Double, dimension: Dimension): String {
+    fun format(si: Double, dimension: Dimension, digits: Int = 6): String {
         val symbol = Units.base(dimension).symbol
         val unit = if (symbol.isEmpty()) "" else " $symbol"
         if (si.isNaN()) return "NaN"
         if (si.isInfinite()) return (if (si < 0) "−∞" else "∞") + unit
         if (si == 0.0) return "0$unit"
+        // The largest unit it reaches, counting a value that rounds up to the next one as there already.
+        val reached = Math.abs(si) * (1 + 0.5 * Math.pow(10.0, 1.0 - digits))
+        dimension.steps.lastOrNull { (from, _) -> reached >= from }?.let { (_, step) ->
+            return figures(checkNotNull(Units.find(dimension, step)).fromSi(si), digits) + " $step"
+        }
         val exact = BigDecimal(Math.abs(si))
         var exp = 0
-        if (dimension in prefixable) {
+        if (dimension.prefixed) {
             exp = (Math.floor(Math.log10(Math.abs(si)) / 3).toInt() * 3).coerceIn(-12, 12)
-            // Rounding to six figures can carry 999.9996 up to 1000, which belongs in the next prefix.
-            if (exp < 12 && exact.scaleByPowerOfTen(-exp).round(MathContext(6)) >= BigDecimal(1000)) exp += 3
+            // Rounding can carry 999.9996 up to 1000, which belongs in the next prefix.
+            if (exp < 12 && exact.scaleByPowerOfTen(-exp).round(MathContext(digits)) >= BigDecimal(1000)) exp += 3
         }
-        val body = exact.scaleByPowerOfTen(-exp).round(MathContext(6)).stripTrailingZeros().toPlainString()
+        val body = exact.scaleByPowerOfTen(-exp).round(MathContext(digits)).stripTrailingZeros().toPlainString()
         val label = if (symbol.isEmpty()) "" else " ${prefixSymbols.getValue(exp)}$symbol"
+        // Without a prefix to help, the extremes are far easier to read as powers of ten.
+        if (!dimension.prefixed && Math.abs(si) !in 1e-4..1e9) return figures(si, digits) + unit
         return (if (si < 0) "−" else "") + body + label
+    }
+
+    /** [digits] significant figures, plain where that is readable and in E notation for the extremes. */
+    fun figures(x: Double, digits: Int = 6): String {
+        if (x == 0.0) return "0"
+        if (!x.isFinite()) return if (x.isNaN()) "NaN" else if (x < 0) "−∞" else "∞"
+        val d = BigDecimal(x).round(MathContext(digits)).stripTrailingZeros()
+        val exponent = d.precision() - d.scale() - 1
+        val text = if (Math.abs(x) in 1e-4..1e9) d.toPlainString()
+        else d.scaleByPowerOfTen(-exponent).stripTrailingZeros().toPlainString() + "E$exponent"
+        return text.replace('-', '−')
     }
 }

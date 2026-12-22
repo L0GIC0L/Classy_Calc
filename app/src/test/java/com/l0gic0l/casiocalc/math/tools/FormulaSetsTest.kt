@@ -68,16 +68,20 @@ class FormulaSetsTest {
         assertEquals(6.6743e-11, solve("gravity", "M" to 1.0, "m" to 1.0, "r" to 1.0).values["F"]!!, 1e-16)
     @Test fun ohmsLawHasAllTwelveSolvers() =
         assertEquals(12, FormulaCatalog.sets.getValue("ohm").relations.sumOf { it.solvers.size })
-    @Test fun catalogHoldsTheGroupAndEverySet() {
-        assertEquals(setOf("physics"), FormulaCatalog.groups.keys)
+    @Test fun catalogHoldsEveryGroup() {
         assertEquals(
-            setOf("ohm", "kinematics", "projectile", "pendulum", "force", "energy", "waves", "gravity"),
-            FormulaCatalog.sets.keys,
+            listOf(
+                "circuits", "filters", "rf", "opamp", "semis", "wires", "acpower", "motors", "process", "control", "datatiming",
+                "physics", "heat", "light", "fields", "modern", "shapes", "chemistry", "percent", "household", "fitness", "photo",
+            ),
+            FormulaCatalog.groups.keys.toList(),
         )
+        assertTrue("${FormulaCatalog.sets.size} sets", FormulaCatalog.sets.size >= 180)
+        assertTrue("ohm" in FormulaCatalog.sets)
     }
     @Test fun everyDefaultUnitExistsInItsDimension() {
         for (s in FormulaCatalog.sets.values) for (v in s.variables) {
-            assertEquals("${s.id}.${v.key}", v.dimension, Units.find(v.defaultUnit)?.dimension)
+            assertTrue("${s.id}.${v.key}", Units.find(v.dimension, v.defaultUnit) != null)
         }
     }
     @Test fun noSetEverReportsNaN() {
