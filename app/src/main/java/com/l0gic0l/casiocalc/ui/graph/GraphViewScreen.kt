@@ -2,6 +2,7 @@ package com.l0gic0l.casiocalc.ui.graph
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -14,17 +15,23 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -32,18 +39,21 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -67,6 +77,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
@@ -77,6 +89,7 @@ import com.l0gic0l.casiocalc.data.GraphType
 import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.eval.AngleUnit
 import com.l0gic0l.casiocalc.math.eval.Trig
+import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.graph.GraphSolve
 import com.l0gic0l.casiocalc.math.numeric.Numeric
 import com.l0gic0l.casiocalc.ui.CalcViewModel
@@ -86,6 +99,8 @@ import com.l0gic0l.casiocalc.ui.components.ToolButton
 import com.l0gic0l.casiocalc.ui.components.ToolMenu
 import com.l0gic0l.casiocalc.ui.components.appBarInsets
 import com.l0gic0l.casiocalc.ui.expressive.RollingText
+import com.l0gic0l.casiocalc.ui.expressive.pressedStackShape
+import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.motion.Glide
 import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
@@ -315,7 +330,7 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
     message?.let { msg ->
         AlertDialog(
             onDismissRequest = { message = null },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { message = null }, shapes = ButtonDefaults.shapes()) { Text("OK") } },
             text = { Text(msg) },
         )
     }
@@ -329,7 +344,7 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
             when (kind) {
                 Solve.Y_CAL -> NumberFieldsDialog("Y-Cal", listOf("X"), listOf(null), onDismiss = { pending = null }) { runSolve(kind, chosen, it) }
                 Solve.X_CAL -> NumberFieldsDialog("X-Cal", listOf("Y"), listOf(null), onDismiss = { pending = null }) { runSolve(kind, chosen, it) }
-                Solve.INTEGRAL -> NumberFieldsDialog("∫dx", listOf("Lower", "Upper"), listOf(null, null), onDismiss = { pending = null }) { runSolve(kind, chosen, it) }
+                Solve.INTEGRAL -> NumberFieldsDialog("∫dx", listOf("Lower", "Upper"), listOf(null, null), onDismiss = { pending = null }, perRow = 2) { runSolve(kind, chosen, it) }
                 else -> {
                     runSolve(kind, chosen)
                     pending = null
@@ -352,32 +367,40 @@ private fun PlotPicker(plots: List<Plot>, count: Int, onDismiss: () -> Unit, onP
         onDismissRequest = onDismiss,
         title = { Text(if (count == 2) "Choose two graphs" else "Choose a graph") },
         text = {
-            Column {
-                for (p in plots) {
-                    ListItem(
-                        modifier = Modifier.pointerInput(p) {
-                            detectTapGestures {
-                                chosen = if (p in chosen) chosen - p else (chosen + p).takeLast(count)
-                                if (count == 1) onPick(listOf(p))
-                            }
-                        },
-                        leadingContent = { Box(Modifier.size(12.dp).background(p.color, CircleShape)) },
-                        headlineContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(p.label + "=  ")
-                                MathView(p.fn.expr, fontSize = 16.sp)
-                            }
-                        },
-                        tonalElevation = if (p in chosen) 4.dp else 0.dp,
-                    )
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                plots.forEachIndexed { i, p ->
+                    PlotRow(p, p in chosen, i, plots.size) {
+                        if (count == 1) onPick(listOf(p)) else chosen = if (p in chosen) chosen - p else (chosen + p).takeLast(count)
+                    }
                 }
             }
         },
         confirmButton = {
-            if (count == 2) TextButton(enabled = chosen.size == 2, onClick = { onPick(chosen) }) { Text("OK") }
+            if (count == 2) TextButton(enabled = chosen.size == 2, onClick = { onPick(chosen) }, shapes = ButtonDefaults.shapes()) { Text("OK") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlotRow(plot: Plot, chosen: Boolean, index: Int, count: Int, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val container by animateColorAsState(if (chosen) scheme.secondaryContainer else scheme.surfaceContainerHighest, MaterialTheme.motionScheme.fastEffectsSpec(), label = "plot")
+    Surface(
+        selected = chosen, onClick = onClick, shape = pressedStackShape(index, count, pressed), color = container, interactionSource = interaction,
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${plot.label} = ${RowText.linear(plot.fn.expr)}" },
+    ) {
+        Row(Modifier.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(28.dp).background(plot.color, rememberMorphingShape(if (chosen) MaterialShapes.Cookie9Sided else MaterialShapes.Circle)), contentAlignment = Alignment.Center) {
+                if (chosen) Icon(Icons.Default.Check, contentDescription = null, tint = scheme.surface, modifier = Modifier.size(18.dp))
+            }
+            Text(plot.label + " = ", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 14.dp))
+            MathView(plot.fn.expr, fontSize = 18.sp)
+        }
+    }
 }
 
 @Composable

@@ -1,6 +1,7 @@
 package com.l0gic0l.casiocalc.ui.menu
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -46,7 +47,6 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Plumbing
-import androidx.compose.material.icons.filled.PowerInput
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.Restaurant
@@ -126,7 +126,7 @@ val subApps = listOf(
     group("wires", "Wire & coils", Icons.Default.Cable, Section.ELECTRONICS),
     group("rf", "dB & RF", Icons.Default.CellTower, Section.ELECTRONICS),
     tool("capcodes", "Capacitor codes", Icons.Default.Pin, Section.ELECTRONICS, "The marks on capacitors and inductors, and X7R and its relatives"),
-    tool("network", "Series & parallel", Icons.Default.AltRoute, Section.ELECTRONICS, "Resistors, capacitors and inductors combined; pairs of standard values; voltage dividers"),
+    tool("network", "Series & parallel", Icons.AutoMirrored.Filled.AltRoute, Section.ELECTRONICS, "Resistors, capacitors and inductors combined; pairs of standard values; voltage dividers"),
     SubApp("c372", "Device numbers", Icons.Default.Shield, Section.POWER, "devicenumbers", "ANSI/IEEE C37.2 relay and device function numbers"),
     group("acpower", "AC power", Icons.Default.ElectricMeter, Section.POWER),
     group("motors", "Motors", Icons.Default.Cyclone, Section.POWER),

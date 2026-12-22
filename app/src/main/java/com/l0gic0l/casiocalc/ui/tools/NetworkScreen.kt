@@ -113,10 +113,10 @@ private fun DividerTab(form: ToolForm) {
     )
     val series = seriesChoice(form)
     if (!possible) return
-    val found = remember(input, output, series) { Networks.dividers(output!! / input!!, series) }
+    val found = remember(input, output, series) { Networks.dividers(output / input, series) }
     val best = found.firstOrNull() ?: return
     fun ohms(x: Double) = Quantity.format(x, Dimension.RESISTANCE)
-    AnswerCard("Closest", "${ohms(best.a)} over ${ohms(best.b)}", "Gives ${Quantity.format(input!! * best.value, Dimension.VOLTAGE)}, ${percent(best.error)}")
+    AnswerCard("Closest", "${ohms(best.a)} over ${ohms(best.b)}", "Gives ${Quantity.format(input * best.value, Dimension.VOLTAGE)}, ${percent(best.error)}")
     SectionTitle("Also close")
     AnswerLines(found.drop(1).map { Line("${ohms(it.a)} over ${ohms(it.b)}", percent(it.error), "Gives ${Quantity.format(input * it.value, Dimension.VOLTAGE)}") })
     ToolNote("The upper resistor comes first. Both can be scaled by the same power of ten: larger values waste less current, smaller ones hold steadier under load.")

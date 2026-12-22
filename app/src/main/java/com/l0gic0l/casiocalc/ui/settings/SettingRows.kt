@@ -25,17 +25,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -44,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -216,42 +209,37 @@ private fun HueSlider(hue: Float, onChange: (Float) -> Unit) {
     )
 }
 
-/** Norm, Fix and Sci with every number of digits, too many for buttons. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Norm, Fix or Sci, and for the last two the number of digits. */
 @Composable
 internal fun DisplayRow(current: DisplayFormat, onPick: (DisplayFormat) -> Unit) {
-    val options = remember {
-        buildList {
-            add(DisplayFormat(DisplayFormat.Kind.NORM1))
-            add(DisplayFormat(DisplayFormat.Kind.NORM2))
-            for (d in 0..9) add(DisplayFormat(DisplayFormat.Kind.FIX, d))
-            for (d in 0..9) add(DisplayFormat(DisplayFormat.Kind.SCI, d))
+    val kinds = DisplayFormat.Kind.entries
+    val fix = current.kind == DisplayFormat.Kind.FIX
+    val counted = fix || current.kind == DisplayFormat.Kind.SCI
+    // Sci 0 stands for ten digits, as on the calculator.
+    val digits = if (!fix && current.digits == 0) 10 else current.digits
+    Column {
+        RowFrame(
+            "Display",
+            when (current.kind) {
+                DisplayFormat.Kind.NORM1 -> "Exponents below 0.01 and from 10¹⁰"
+                DisplayFormat.Kind.NORM2 -> "Exponents below 10⁻⁹ and from 10¹⁰"
+                DisplayFormat.Kind.FIX -> "Digits after the decimal point"
+                DisplayFormat.Kind.SCI -> "Significant digits, always with an exponent"
+            },
+            Icons.Default.Tag,
+        ) {
+            if (counted) RollingText("$digits", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
         }
-    }
-    var expanded by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        RowBadge(Icons.Default.Tag, active = false)
-        ExposedDropdownMenuBox(expanded, onExpandedChange = { expanded = it }, modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-            OutlinedTextField(
-                value = current.label,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Display") },
-                shape = corner(16.dp),
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        ConnectedChoice(listOf("Norm 1", "Norm 2", "Fix", "Sci"), current.kind.ordinal, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) { onPick(current.copy(kind = kinds[it])) }
+        AnimatedVisibility(counted) {
+            val range = if (fix) 0..9 else 1..10
+            Slider(
+                value = digits.toFloat(),
+                onValueChange = { onPick(current.copy(digits = it.roundToInt() % 10)) },
+                valueRange = range.first.toFloat()..range.last.toFloat(),
+                steps = range.last - range.first - 1,
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp).semantics { contentDescription = "Digits" },
             )
-            ExposedDropdownMenu(expanded, onDismissRequest = { expanded = false }, shape = corner(20.dp)) {
-                for (o in options) {
-                    DropdownMenuItem(
-                        text = { Text(o.label + if (o.kind == DisplayFormat.Kind.SCI && o.digits == 0) " (10 digits)" else "") },
-                        onClick = {
-                            onPick(o)
-                            expanded = false
-                        },
-                    )
-                }
-            }
         }
     }
 }

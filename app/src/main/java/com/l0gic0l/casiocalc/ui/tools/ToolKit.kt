@@ -3,15 +3,8 @@
 package com.l0gic0l.casiocalc.ui.tools
 
 import android.content.ClipData
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -117,6 +110,7 @@ import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.expressive.ConnectedChoice
 import com.l0gic0l.casiocalc.ui.expressive.RollingText
 import com.l0gic0l.casiocalc.ui.expressive.Stack
+import com.l0gic0l.casiocalc.ui.expressive.TabPages
 import com.l0gic0l.casiocalc.ui.expressive.morphPath
 import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.expressive.stackShape
@@ -210,7 +204,7 @@ internal fun ToolScreen(
         title, onBack,
         actions = {
             actions()
-            if (form != null) TextButton(onClick = form::clear) { Text("Reset") }
+            if (form != null) TextButton(onClick = form::clear, shapes = ButtonDefaults.shapes()) { Text("Reset") }
         },
     ) { m ->
         Column(m) {
@@ -223,22 +217,6 @@ internal fun ToolScreen(
             else TabPages(tab) { t -> ToolPage(Modifier) { Cascade(Modifier.padding(top = 8.dp)) { page(t) } } }
         }
     }
-}
-
-/** The page of the chosen [tab]; a new one comes in from the side its tab is on. */
-@Composable
-internal fun TabPages(tab: Int, modifier: Modifier = Modifier, page: @Composable (Int) -> Unit) {
-    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    AnimatedContent(
-        tab, modifier,
-        transitionSpec = {
-            val side = if (targetState > initialState) 1 else -1
-            (slideInHorizontally(slide) { side * it / 3 } + fadeIn(fade)) togetherWith
-                (slideOutHorizontally(slide) { -side * it / 3 } + fadeOut(fade)) using SizeTransform(clip = false)
-        },
-        label = "tab",
-    ) { page(it) }
 }
 
 /** Cards under one another that spring up into place in turn the first time they are shown. */
@@ -399,12 +377,12 @@ internal fun DateRow(label: String, date: LocalDate, shape: Shape = corner(24.dp
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L))) }
                     open = false
                 }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { open = false }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
         ) { DatePicker(state) }
     }
 }

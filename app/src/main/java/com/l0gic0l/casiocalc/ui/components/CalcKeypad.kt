@@ -54,13 +54,11 @@ fun CalcKeypad(
 
     val insertTok: (Tok) -> Unit = { dispatch(KeyAction.Insert(it)) }
     when (sheet) {
-        Cmd.OPTN -> OptnSheet(onDismiss = { if (sheet == Cmd.OPTN) sheet = null }) { action ->
-            sheet = null
-            dispatch(action)
-        }
+        // What is picked there may open the next one, which the sheet on its way out must leave open.
+        Cmd.OPTN -> OptnSheet(onDismiss = { if (sheet == Cmd.OPTN) sheet = null }, onPick = ::dispatch)
         Cmd.VARS -> VarsSheet(vm.memory, vm.formatter(), onDismiss = { sheet = null }, onPick = insertTok)
-        Cmd.MAT_PICK -> MatrixPickerDialog(vm.memory, onDismiss = { sheet = null }, onPick = insertTok)
-        Cmd.LIST_PICK -> ListPickerDialog(vm.memory, onDismiss = { sheet = null }, onPick = insertTok)
+        Cmd.MAT_PICK -> MatrixSheet(vm.memory, onDismiss = { sheet = null }, onPick = insertTok)
+        Cmd.LIST_PICK -> ListSheet(vm.memory, onDismiss = { sheet = null }, onPick = insertTok)
         Cmd.MAT_TEMPLATE -> MatrixSizeDialog(onDismiss = { sheet = null }) { r, c ->
             input.edit { insertMatrix(r, c) }
         }

@@ -133,7 +133,7 @@ fun Ieee754Screen(vm: CalcViewModel, onBack: () -> Unit) {
                 BitGrid(format, bits ?: 0L, enabled = bits != null || state.input.isBlank()) { flipped ->
                     update(state.copy(input = "0x" + Ieee754.hex(flipped, format)))
                 }
-                if (decoded != null && bits != null) {
+                if (decoded != null) {
                     Stored(state, format, decoded)
                     AnswerLines(linesOf(format, bits, decoded), code = true)
                     if (decoded.cls != FloatClass.QUIET_NAN && decoded.cls != FloatClass.SIGNALING_NAN) Neighbours(format, bits) { update(state.copy(input = "0x" + Ieee754.hex(it, format))) }

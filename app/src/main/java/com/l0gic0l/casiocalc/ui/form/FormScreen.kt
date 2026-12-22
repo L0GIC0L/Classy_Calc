@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +62,7 @@ import com.l0gic0l.casiocalc.ui.components.EditorPanel
 import com.l0gic0l.casiocalc.ui.expressive.ChoiceMenu
 import com.l0gic0l.casiocalc.ui.expressive.SectionTitle
 import com.l0gic0l.casiocalc.ui.expressive.Stack
+import com.l0gic0l.casiocalc.ui.expressive.TabPages
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathCanvas
 import com.l0gic0l.casiocalc.ui.math.rememberMathLayout
@@ -70,7 +72,6 @@ import com.l0gic0l.casiocalc.ui.tools.ChoiceCard
 import com.l0gic0l.casiocalc.ui.tools.InView
 import com.l0gic0l.casiocalc.ui.tools.MainButton
 import com.l0gic0l.casiocalc.ui.tools.SideButton
-import com.l0gic0l.casiocalc.ui.tools.TabPages
 import com.l0gic0l.casiocalc.ui.tools.ToolNote
 import com.l0gic0l.casiocalc.ui.tools.ToolPage
 import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
@@ -392,11 +393,11 @@ private fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (Local
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                 state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L))) } ?: onDismiss()
             }) { Text("OK") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
     ) { DatePicker(state) }
 }
 

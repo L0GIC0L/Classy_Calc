@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PriorityHigh
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -100,9 +101,9 @@ import com.l0gic0l.casiocalc.ui.expressive.Stack
 import com.l0gic0l.casiocalc.ui.expressive.arriving
 import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.theme.corner
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.truncate
+import kotlinx.coroutines.launch
 
 /** How one field's typed text reads: the unit in force, the SI value it gives (null if empty or unreadable). */
 private class Reading(val unit: UnitDef, val unitChosen: Boolean, val si: Double?, val invalid: Boolean)
@@ -155,7 +156,7 @@ fun FormulaScreen(vm: CalcViewModel, set: FormulaSet, onBack: () -> Unit) {
     ToolScaffold(
         set.title, onBack,
         subtitle = remember(set) { FormulaCatalog.groups.values.firstOrNull { set in it.sets }?.title },
-        actions = { TextButton(onClick = { vm.clearTool(set.id) }) { Text("Clear all") } },
+        actions = { TextButton(onClick = { vm.clearTool(set.id) }, shapes = ButtonDefaults.shapes()) { Text("Clear all") } },
     ) { m ->
         ToolPage(m) {
             FormulaHeader(set, solution, given, invalid, Modifier.arriving(0))

@@ -110,9 +110,10 @@ fun TableScreen(vm: CalcViewModel, onBack: () -> Unit) {
         }
     }
     if (showRange) {
-        NumberFieldsDialog("Table range", listOf("Start", "End", "Step"), listOf(r.start, r.end, r.step), onDismiss = { showRange = false }) { v ->
-            if (v[2] > 0 && v[1] >= v[0]) vm.updateTableRange(TableRange(v[0], v[1], v[2]))
-        }
+        NumberFieldsDialog(
+            "Table range", listOf("Start", "End", "Step"), listOf(r.start, r.end, r.step), onDismiss = { showRange = false }, perRow = 3,
+            problem = { v -> if (v[2] <= 0) "The step must be more than 0." else if (v[1] < v[0]) "The end must not come before the start." else null },
+        ) { v -> vm.updateTableRange(TableRange(v[0], v[1], v[2])) }
     }
 }
 

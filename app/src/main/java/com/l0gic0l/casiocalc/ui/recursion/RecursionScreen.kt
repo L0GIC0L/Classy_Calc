@@ -68,6 +68,7 @@ import com.l0gic0l.casiocalc.ui.tools.ToolChart
 import com.l0gic0l.casiocalc.ui.tools.ToolPage
 import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
 import com.l0gic0l.casiocalc.ui.tools.rememberTap
+import kotlin.math.abs
 
 /** What can be typed in for a sequence: its rule and its first term. The keys are where they are saved. */
 private enum class Field(val key: String) { A_RULE("rec.a"), A_FIRST("rec.a0"), B_RULE("rec.b"), B_FIRST("rec.b0") }
@@ -203,14 +204,20 @@ fun RecursionScreen(vm: CalcViewModel, onBack: () -> Unit) {
         )
     }
     if (rangeDialog) {
-        NumberFieldsDialog("Range of n", listOf("Start", "End"), listOf(start.toDouble(), end.toDouble()), onDismiss = { rangeDialog = false }) { v ->
-            val from = v[0].toInt()
-            val to = v[1].toInt()
-            if (to >= from && to - from <= 199) {
-                vm.formChoices["rec.from"] = from
-                vm.formChoices["rec.to"] = to
-                changed()
-            }
+        NumberFieldsDialog(
+            "Range of n", listOf("Start", "End"), listOf(start.toDouble(), end.toDouble()), onDismiss = { rangeDialog = false }, perRow = 2,
+            problem = { (from, to) ->
+                when {
+                    from % 1.0 != 0.0 || to % 1.0 != 0.0 || abs(from) > 1e6 -> "Both must be whole numbers, up to a million."
+                    to < from -> "The end must not come before the start."
+                    to - from > 199 -> "That is more than 200 terms."
+                    else -> null
+                }
+            },
+        ) { (from, to) ->
+            vm.formChoices["rec.from"] = from.toInt()
+            vm.formChoices["rec.to"] = to.toInt()
+            changed()
         }
     }
 }

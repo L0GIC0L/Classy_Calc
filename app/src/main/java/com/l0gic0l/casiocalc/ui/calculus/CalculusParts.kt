@@ -266,7 +266,7 @@ internal fun ValueLine(prefix: MathRow, value: Value, formatter: Formatter) {
     val row = remember(value, decimal, formatter) { formatter.format(value, if (decimal) Formatter.Style.DECIMAL else Formatter.Style.AUTO) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { Equation(prefix, row) }
-        if (formatter.hasAlternateForm(value)) TextButton(onClick = { decimal = !decimal }) { Text("S⇔D", color = LocalContentColor.current) }
+        if (formatter.hasAlternateForm(value)) TextButton(onClick = { decimal = !decimal }, shapes = ButtonDefaults.shapes()) { Text("S⇔D", color = LocalContentColor.current) }
     }
 }
 

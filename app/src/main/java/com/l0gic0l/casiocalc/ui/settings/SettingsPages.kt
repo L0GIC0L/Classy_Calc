@@ -2,6 +2,7 @@ package com.l0gic0l.casiocalc.ui.settings
 
 import android.os.Build
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -303,7 +304,7 @@ internal fun settingsPages(vm: CalcViewModel, act: SettingsActions, version: Str
                 group("Start afresh") {
                     action("Reset variables", "A–Z, Ans, lists and matrices", Icons.Default.Memory) { act.confirm(Confirm.MEMORY) }
                     action("Clear calculation history", null, Icons.Default.DeleteSweep) { act.confirm(Confirm.HISTORY) }
-                    action("Clear typed values", "The fields of every calculator", Icons.Default.Backspace) { act.confirm(Confirm.INPUTS) }
+                    action("Clear typed values", "The fields of every calculator", Icons.AutoMirrored.Filled.Backspace) { act.confirm(Confirm.INPUTS) }
                     action("Reset settings", "Everything in Settings back to its default", Icons.Default.SettingsBackupRestore) { act.confirm(Confirm.SETTINGS) }
                 },
             ),

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,12 +13,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.l0gic0l.casiocalc.data.AnswerMotion
 import com.l0gic0l.casiocalc.data.HapticStrength
 import com.l0gic0l.casiocalc.data.KeyShape
 import com.l0gic0l.casiocalc.data.LookPreset
+import com.l0gic0l.casiocalc.math.eval.DisplayFormat
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
 import org.junit.Assert.assertEquals
@@ -87,6 +90,21 @@ class SettingsScreenTest {
         compose.onNodeWithContentDescription("Search settings").performTextInput("key shape")
         compose.onNodeWithText("Pill").performClick()
         assertEquals(KeyShape.PILL, vm.prefs.keyShape)
+    }
+
+    @Test
+    fun theDisplayTakesDigitsOnlyWhereItHasAny() {
+        page("calc")
+        compose.onNodeWithContentDescription("Digits").assertDoesNotExist()
+        tap("Fix")
+        compose.onNodeWithContentDescription("Digits").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
+        assertEquals(DisplayFormat(DisplayFormat.Kind.FIX, 3), vm.settings.display)
+        // Ten significant digits are Sci 0, as on the calculator.
+        tap("Sci")
+        compose.onNodeWithContentDescription("Digits").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(10f) }
+        assertEquals(DisplayFormat(DisplayFormat.Kind.SCI, 0), vm.settings.display)
+        tap("Norm 2")
+        assertEquals(DisplayFormat.Kind.NORM2, vm.settings.display.kind)
     }
 
     @Test

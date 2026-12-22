@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.math.tools.ComponentCodes
 import com.l0gic0l.casiocalc.math.tools.Dimension
 import com.l0gic0l.casiocalc.math.tools.Quantity
-import com.l0gic0l.casiocalc.math.tools.UnitDef
 import com.l0gic0l.casiocalc.math.tools.Units
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.expressive.RollingText
@@ -70,7 +69,7 @@ private fun CodeTab(
         AnswerCard("Value", Quantity.format(reading.value, dimension))
         val extras = listOfNotNull(reading.tolerance?.let { "Tolerance" to it }, reading.volts?.let { "Rated voltage" to "${Quantity.figures(it)} V" })
         if (extras.isNotEmpty()) AnswerTiles(extras)
-        AnswerLines(units.map { u -> Line("In $u", Quantity.figures(checkNotNull(Units.find(dimension, u) as UnitDef?).fromSi(reading.value), 6) + " $u") })
+        AnswerLines(units.map { u -> Line("In $u", Quantity.figures(Units.find(dimension, u)!!.fromSi(reading.value), 6) + " $u") })
     }
     SectionTitle("The other way round")
     val base = Units.base(dimension).symbol

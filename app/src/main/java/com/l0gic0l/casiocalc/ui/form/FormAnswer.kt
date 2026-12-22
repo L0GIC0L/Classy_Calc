@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -180,7 +181,7 @@ private fun PlainRow(line: Line, shape: Shape, formatter: Formatter, decimal: Bo
 
 @Composable
 private fun SwitchForm(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick, modifier) { Text("S⇔D", color = LocalContentColor.current) }
+    TextButton(onClick, shapes = ButtonDefaults.shapes(), modifier = modifier) { Text("S⇔D", color = LocalContentColor.current) }
 }
 
 /** [FitMath] whose number is pushed out by the next one when it changes. */

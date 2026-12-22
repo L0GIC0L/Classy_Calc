@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -89,10 +90,10 @@ import com.l0gic0l.casiocalc.ui.menu.turnedColours
 import com.l0gic0l.casiocalc.ui.tools.ToolPage
 import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
 import com.l0gic0l.casiocalc.ui.tools.roomForLargeTitle
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /** The pages of Settings and a search through every setting. [onOpen] opens a page by its id. */
 @Composable
@@ -275,7 +276,7 @@ private fun SettingsFrame(vm: CalcViewModel, content: @Composable (List<SettingP
             title = { Text(c.title) },
             text = { Text(c.text) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     when (c) {
                         Confirm.MEMORY -> vm.resetMemory()
                         Confirm.HISTORY -> vm.clearHistory()
@@ -288,7 +289,7 @@ private fun SettingsFrame(vm: CalcViewModel, content: @Composable (List<SettingP
                     confirm = null
                 }) { Text(c.button) }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirm = null }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
         )
     }
 }
@@ -338,7 +339,7 @@ private fun StartAppDialog(vm: CalcViewModel, onClose: () -> Unit) {
                 items(subApps.filter { it.section != Section.SYSTEM }) { app -> StartOption(app.title, app.id == current) { pick(app.id) } }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onClose, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
     )
 }
 

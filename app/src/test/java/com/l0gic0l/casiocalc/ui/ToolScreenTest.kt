@@ -23,6 +23,7 @@ import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
+import com.l0gic0l.casiocalc.ui.tools.DeviceNumbersScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
 import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
@@ -162,6 +163,19 @@ class ToolScreenTest {
         val now = LocalDateTime.parse(at).atZone(ZoneId.of("Europe/London"))
         show { SunMoonScreen(vm, {}, today = now) }
         compose.waitForIdle()
+    }
+
+    @Test fun aRelayCodeIsReadOut() {
+        show { DeviceNumbersScreen({}) }
+        compose.onNodeWithText("Master element").assertExists()
+        compose.onNodeWithContentDescription("Search by code or word").performTextInput("50/51N")
+        compose.waitForIdle()
+        compose.onNodeWithText("AC inverse time overcurrent relay").assertExists()
+        compose.onNodeWithText("Neutral, or network").assertExists()
+        compose.onNodeWithText("Master element").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Search by code or word").performTextReplacement("no such device")
+        compose.waitForIdle()
+        compose.onNodeWithText("Nothing matches that", substring = true).assertExists()
     }
 
     @Test fun theSunIsMovedThroughTheDay() {

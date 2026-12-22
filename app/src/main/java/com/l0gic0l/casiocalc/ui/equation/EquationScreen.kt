@@ -64,7 +64,7 @@ import com.l0gic0l.casiocalc.ui.tools.ChoiceCard
 import com.l0gic0l.casiocalc.ui.tools.InView
 import com.l0gic0l.casiocalc.ui.tools.MainButton
 import com.l0gic0l.casiocalc.ui.tools.StepperCard
-import com.l0gic0l.casiocalc.ui.tools.TabPages
+import com.l0gic0l.casiocalc.ui.expressive.TabPages
 import com.l0gic0l.casiocalc.ui.tools.ToolNote
 import com.l0gic0l.casiocalc.ui.tools.ToolPage
 import com.l0gic0l.casiocalc.ui.tools.ToolScaffold

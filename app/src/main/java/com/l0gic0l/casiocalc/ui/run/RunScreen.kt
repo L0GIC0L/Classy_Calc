@@ -11,21 +11,22 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -56,15 +57,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.AnswerMotion
 import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.HistoryTap
+import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.editor.Node
+import com.l0gic0l.casiocalc.math.editor.TokenNode
+import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.math.format.Celebration
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.format.RowText
@@ -77,20 +85,13 @@ import com.l0gic0l.casiocalc.ui.components.StatusLine
 import com.l0gic0l.casiocalc.ui.effects.Confetti
 import com.l0gic0l.casiocalc.ui.effects.ParticleField
 import com.l0gic0l.casiocalc.ui.effects.rememberParticleState
-import com.l0gic0l.casiocalc.math.editor.MathRow
-import com.l0gic0l.casiocalc.math.editor.Node
-import com.l0gic0l.casiocalc.math.editor.TokenNode
-import com.l0gic0l.casiocalc.math.editor.Tokens
 import com.l0gic0l.casiocalc.ui.math.MathInputField
 import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.math.ScrollingMath
 import com.l0gic0l.casiocalc.ui.math.defaultMathColors
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.TextUnit
-import kotlinx.coroutines.launch
 import com.l0gic0l.casiocalc.ui.motion.reveal
 import com.l0gic0l.casiocalc.ui.theme.corner
+import kotlinx.coroutines.launch
 
 @Composable
 fun RunScreen(vm: CalcViewModel, onBack: () -> Unit, onSettings: () -> Unit, fold: Fold = currentFold()) {
@@ -322,7 +323,7 @@ private fun HistoryItem(
                 })
             }
             MenuItem("Edit", Icons.Default.Edit) { vm.loadIntoInput(entry.input) }
-            MenuItem("Insert result", Icons.Default.Input) { vm.insertIntoInput(result) }
+            MenuItem("Insert result", Icons.AutoMirrored.Filled.Input) { vm.insertIntoInput(result) }
             MenuItem("Copy input", Icons.Default.ContentCopy) { copy(RowText.linear(entry.input)) }
             MenuItem("Copy result", Icons.Default.ContentCopy) { copy(RowText.linear(result)) }
             MenuItem(if (entry.decimal) "Show exact" else "Show decimal", Icons.Default.SwapHoriz) { entry.decimal = !entry.decimal }

@@ -3,6 +3,7 @@ package com.l0gic0l.casiocalc.ui
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.l0gic0l.casiocalc.data.Codec
 import com.l0gic0l.casiocalc.data.GraphFunction
@@ -27,17 +29,21 @@ import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.ui.basen.BaseNScreen
+import com.l0gic0l.casiocalc.ui.components.NumberFields
 import com.l0gic0l.casiocalc.ui.equation.EquationScreen
 import com.l0gic0l.casiocalc.ui.graph.GraphListScreen
 import com.l0gic0l.casiocalc.ui.graph.GraphViewScreen
 import com.l0gic0l.casiocalc.ui.graph.TableScreen
+import com.l0gic0l.casiocalc.ui.graph.windowEntry
 import com.l0gic0l.casiocalc.ui.matrix.MatrixScreen
 import com.l0gic0l.casiocalc.ui.recursion.RecursionScreen
+import com.l0gic0l.casiocalc.ui.run.RunScreen
 import com.l0gic0l.casiocalc.ui.stat.StatScreen
 import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -208,6 +214,40 @@ class ClassicModesTest {
         assertEquals(8.0, vm.viewWindow.ymax - vm.viewWindow.ymin, 1e-9)
     }
 
+    @Test fun theTwoGraphsThatCrossAreChosen() {
+        vm.setGraphFunction(0, GraphFunction(GraphType.Y, row("X²"), colorIndex = 0))
+        vm.setGraphFunction(1, GraphFunction(GraphType.Y, row("X+2"), colorIndex = 1))
+        vm.setGraphFunction(2, GraphFunction(GraphType.Y, row("3X"), colorIndex = 2))
+        show { GraphViewScreen(vm, {}) }
+        compose.onNodeWithText("G-Solv").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Intersection").performClick()
+        compose.waitForIdle()
+        open("Y1 = X^2")
+        compose.onNodeWithText("OK").assertIsNotEnabled()
+        open("Y2 = X+2")
+        compose.onNodeWithText("OK").performClick()
+        // They cross at (−1, 1) and (2, 4).
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("X=−1", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun aWindowThatMakesNoSenseIsRefused() {
+        val entry = windowEntry(ViewWindow(xmin = -8.0, xmax = 8.0, ymin = -8.0, ymax = 8.0))
+        show { NumberFields(entry, 3) }
+        assertNull(entry.wrong)
+        compose.onNodeWithContentDescription("Xmax").performTextReplacement("-9")
+        compose.waitForIdle()
+        assertTrue(shown("Xmin must be less than Xmax."))
+        compose.onNodeWithContentDescription("Xmax").performTextReplacement("1o")
+        compose.waitForIdle()
+        // Without a number in every field there is nothing to take.
+        assertNull(entry.numbers)
+        compose.onNodeWithContentDescription("Xmax").performTextReplacement("10")
+        compose.waitForIdle()
+        assertEquals(listOf(-8.0, 10.0), entry.numbers?.take(2))
+        assertNull(entry.wrong)
+    }
+
     @Test fun theTableHasEveryFunctionAndSaysWhereOneFails() {
         vm.setGraphFunction(0, GraphFunction(GraphType.Y, row("X²"), colorIndex = 0))
         vm.setGraphFunction(1, GraphFunction(GraphType.Y, row("{frac:1|X}"), colorIndex = 1))
@@ -217,6 +257,47 @@ class ClassicModesTest {
         assertEquals(2, compose.onAllNodesWithText("4").fetchSemanticsNodes().size)
         assertTrue(shown("−0.5"))
         assertTrue(shown("ERROR"))
+    }
+
+    // ---- Sheets of the keypad ------------------------------------------------------------------
+
+    private fun typed() = RowText.structural(vm.runInput.row)
+
+    @Test fun aFunctionIsPickedFromOptn() {
+        show { RunScreen(vm, {}, {}) }
+        compose.onNodeWithText("OPTN").performClick()
+        compose.waitForIdle()
+        press("NUM")
+        assertTrue(shown("Numbers"))
+        compose.onNodeWithText("GCD").performClick()
+        compose.waitForIdle()
+        assertEquals("GCD(", typed())
+        assertFalse(shown("Numbers"))
+    }
+
+    /** One sheet opens the next, which must not go away with the first. */
+    @Test fun aNewMatrixIsGivenItsSize() {
+        show { RunScreen(vm, {}, {}) }
+        compose.onNodeWithText("OPTN").performClick()
+        compose.waitForIdle()
+        press("MAT")
+        compose.onNodeWithText("[▦]").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("More: Columns").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Insert").performClick()
+        compose.waitForIdle()
+        assertEquals("{mat2x3:|||||}", typed())
+    }
+
+    @Test fun variablesShowWhatTheyHold() {
+        vm.memory.variables["A"] = Value.of(42)
+        show { RunScreen(vm, {}, {}) }
+        compose.onNodeWithContentDescription("Variables").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("42").performClick()
+        compose.waitForIdle()
+        assertEquals("A", typed())
     }
 
     // ---- Matrix -------------------------------------------------------------------------------
