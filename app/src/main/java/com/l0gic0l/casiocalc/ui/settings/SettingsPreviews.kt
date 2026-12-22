@@ -90,6 +90,7 @@ import com.l0gic0l.casiocalc.ui.effects.ParticleField
 import com.l0gic0l.casiocalc.ui.effects.rememberParticleState
 import com.l0gic0l.casiocalc.ui.expressive.Badge
 import com.l0gic0l.casiocalc.ui.expressive.ShapeBadge
+import com.l0gic0l.casiocalc.ui.form.FitMath
 import com.l0gic0l.casiocalc.ui.graph.GridColors
 import com.l0gic0l.casiocalc.ui.graph.Plot
 import com.l0gic0l.casiocalc.ui.graph.Viewport
@@ -114,8 +115,8 @@ import com.l0gic0l.casiocalc.ui.motion.reveal
 import com.l0gic0l.casiocalc.ui.theme.LocalPrefs
 import com.l0gic0l.casiocalc.ui.theme.corner
 import com.l0gic0l.casiocalc.ui.theme.schemeOf
-import kotlinx.coroutines.delay
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /*
  * The card on top of a Settings page: a small working model of what the page changes. TalkBack skips
@@ -157,12 +158,9 @@ internal fun CalcPreview(vm: CalcViewModel) {
                             Column(Modifier.height(78.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                 MathView(row, fontSize = 14.sp, colors = muted)
                                 val result = answer.getOrNull()
-                                Box(
-                                    Modifier.align(Alignment.End).horizontalScroll(rememberScrollState())
-                                        .reveal(vm.prefs.answerMotion, replay = result?.let(RowText::linear) ?: "error"),
-                                ) {
+                                Box(Modifier.align(Alignment.End).reveal(vm.prefs.answerMotion, replay = result?.let(RowText::linear) ?: "error")) {
                                     if (result != null) {
-                                        MathView(result, fontSize = 20.sp)
+                                        FitMath(result, 20.sp)
                                     } else {
                                         Text(CalcViewModel.errorMessage(answer.exceptionOrNull()!!), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
                                     }

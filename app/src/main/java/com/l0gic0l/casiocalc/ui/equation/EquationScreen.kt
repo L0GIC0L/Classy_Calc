@@ -13,10 +13,7 @@ import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +47,7 @@ import com.l0gic0l.casiocalc.ui.components.CellPlace
 import com.l0gic0l.casiocalc.ui.components.EditorPanel
 import com.l0gic0l.casiocalc.ui.components.HeaderCell
 import com.l0gic0l.casiocalc.ui.components.ValueCell
+import com.l0gic0l.casiocalc.ui.expressive.TabPages
 import com.l0gic0l.casiocalc.ui.form.FormAnswer
 import com.l0gic0l.casiocalc.ui.form.FormProblem
 import com.l0gic0l.casiocalc.ui.form.FormResult
@@ -63,8 +61,8 @@ import com.l0gic0l.casiocalc.ui.tools.Cascade
 import com.l0gic0l.casiocalc.ui.tools.ChoiceCard
 import com.l0gic0l.casiocalc.ui.tools.InView
 import com.l0gic0l.casiocalc.ui.tools.MainButton
+import com.l0gic0l.casiocalc.ui.tools.PageTabs
 import com.l0gic0l.casiocalc.ui.tools.StepperCard
-import com.l0gic0l.casiocalc.ui.expressive.TabPages
 import com.l0gic0l.casiocalc.ui.tools.ToolNote
 import com.l0gic0l.casiocalc.ui.tools.ToolPage
 import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
@@ -165,11 +163,7 @@ fun EquationScreen(vm: CalcViewModel, onBack: () -> Unit) {
             modifier = m,
             content = { cm ->
                 Column(cm) {
-                    PrimaryTabRow(selectedTabIndex = tab) {
-                        pages.forEachIndexed { i, p ->
-                            Tab(selected = tab == i, onClick = { tab = i; session.close() }, text = { Text(p.title, maxLines = 1) }, icon = { Icon(p.icon, contentDescription = null) })
-                        }
-                    }
+                    PageTabs(pages.map { it.title }, tab, pages.map { it.icon }) { i -> tab = i; session.close() }
                     TabPages(tab, Modifier.weight(1f)) { page ->
                         ToolPage(Modifier) {
                             Cascade {

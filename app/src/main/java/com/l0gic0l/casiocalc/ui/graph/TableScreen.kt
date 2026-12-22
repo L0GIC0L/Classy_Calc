@@ -45,6 +45,7 @@ import com.l0gic0l.casiocalc.data.GraphType
 import com.l0gic0l.casiocalc.data.TableRange
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.components.NumberFieldsDialog
+import com.l0gic0l.casiocalc.ui.components.barRoom
 import com.l0gic0l.casiocalc.ui.expressive.Badge
 import com.l0gic0l.casiocalc.ui.expressive.RollingText
 import com.l0gic0l.casiocalc.ui.expressive.ShapeBadge
@@ -96,7 +97,7 @@ fun TableScreen(vm: CalcViewModel, onBack: () -> Unit) {
                     Heading("X", null, cell)
                     Row(Modifier.horizontalScroll(scroll)) { for (p in yPlots) Heading("Y${p.index + 1}", p.color, cell) }
                 }
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + barRoom), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     itemsIndexed(xs) { i, x ->
                         Surface(shape = stackShape(i, xs.size), color = MaterialTheme.colorScheme.surfaceContainer, modifier = (if (i < 12) Modifier.arriving(i + 1) else Modifier).fillMaxWidth()) {
                             Row(Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {

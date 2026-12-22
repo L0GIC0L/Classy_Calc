@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.l0gic0l.casiocalc.math.tools.DeviceNumber
 import com.l0gic0l.casiocalc.math.tools.DeviceNumbers
 import com.l0gic0l.casiocalc.math.tools.Explanation
+import com.l0gic0l.casiocalc.ui.components.barRoom
 import com.l0gic0l.casiocalc.ui.expressive.RollingText
 import com.l0gic0l.casiocalc.ui.expressive.SectionTitle
 import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
@@ -55,7 +56,7 @@ fun DeviceNumbersScreen(onBack: () -> Unit, initialQuery: String = "") {
         Box(m.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 Modifier.widthIn(max = 720.dp).fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + barRoom),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item(key = "search") {

@@ -75,6 +75,7 @@ import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.adaptive.EditorLayout
 import com.l0gic0l.casiocalc.ui.adaptive.rememberEditSession
 import com.l0gic0l.casiocalc.ui.components.EditorPanel
+import com.l0gic0l.casiocalc.ui.components.barRoom
 import com.l0gic0l.casiocalc.ui.expressive.arriving
 import com.l0gic0l.casiocalc.ui.expressive.pressedStackShape
 import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
@@ -129,7 +130,7 @@ fun GraphListScreen(vm: CalcViewModel, onBack: () -> Unit, onDraw: () -> Unit, o
             modifier = m,
             content = { cm ->
                 Box(cm, contentAlignment = Alignment.TopCenter) {
-                    LazyColumn(Modifier.widthIn(max = 720.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    LazyColumn(Modifier.widthIn(max = 720.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp + barRoom), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         item(key = "preview") {
                             Overview(vm, palette, onDraw, onWindow = { showWindow = true }, onTable, Modifier.arriving(0).padding(bottom = 12.dp))
                         }

@@ -52,12 +52,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -208,11 +205,7 @@ internal fun ToolScreen(
         },
     ) { m ->
         Column(m) {
-            val names: @Composable () -> Unit = {
-                tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t, maxLines = 1) }) }
-            }
-            if (tabs.size > 3) PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp, tabs = names)
-            else if (tabs.isNotEmpty()) PrimaryTabRow(selectedTabIndex = tab, tabs = names)
+            if (tabs.isNotEmpty()) PageTabs(tabs, tab) { tab = it }
             if (tabs.isEmpty()) ToolPage(Modifier) { Cascade { page(0) } }
             else TabPages(tab) { t -> ToolPage(Modifier) { Cascade(Modifier.padding(top = 8.dp)) { page(t) } } }
         }

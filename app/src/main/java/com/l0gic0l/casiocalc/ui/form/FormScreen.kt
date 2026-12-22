@@ -16,9 +16,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -71,6 +68,7 @@ import com.l0gic0l.casiocalc.ui.tools.Cascade
 import com.l0gic0l.casiocalc.ui.tools.ChoiceCard
 import com.l0gic0l.casiocalc.ui.tools.InView
 import com.l0gic0l.casiocalc.ui.tools.MainButton
+import com.l0gic0l.casiocalc.ui.tools.PageTabs
 import com.l0gic0l.casiocalc.ui.tools.SideButton
 import com.l0gic0l.casiocalc.ui.tools.ToolNote
 import com.l0gic0l.casiocalc.ui.tools.ToolPage
@@ -290,7 +288,7 @@ fun FormScreen(vm: CalcViewModel, title: String, tabs: List<FormTab>, onBack: ()
             content = { cm ->
                 Column(cm) {
                     if (tabs.size > 1) {
-                        FormTabs(tabs, current) { i ->
+                        PageTabs(tabs.map { it.title }, current, tabs.map { it.icon }) { i ->
                             tabIndex = i
                             session.close()
                             error = null
@@ -329,26 +327,6 @@ private fun grouped(fields: List<FormField>): List<Pair<String?, List<FormField>
         if (last != null && last.first == f.group) out[out.lastIndex] = last.first to last.second + f else out += f.group to listOf(f)
     }
     return out
-}
-
-@Composable
-private fun FormTabs(tabs: List<FormTab>, selected: Int, onSelect: (Int) -> Unit) {
-    if (tabs.size > 3) {
-        PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 8.dp) {
-            tabs.forEachIndexed { i, t -> Tab(selected = selected == i, onClick = { onSelect(i) }, text = { Text(t.title, maxLines = 1) }) }
-        }
-    } else {
-        PrimaryTabRow(selectedTabIndex = selected) {
-            tabs.forEachIndexed { i, t ->
-                Tab(
-                    selected = selected == i,
-                    onClick = { onSelect(i) },
-                    text = { Text(t.title, maxLines = 1) },
-                    icon = t.icon?.let { { Icon(it, contentDescription = null) } },
-                )
-            }
-        }
-    }
 }
 
 @Composable

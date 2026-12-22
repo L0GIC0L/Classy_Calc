@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.l0gic0l.casiocalc.ui.components.barRoom
 import com.l0gic0l.casiocalc.ui.expressive.Badge
 import com.l0gic0l.casiocalc.ui.expressive.ShapeBadge
 import com.l0gic0l.casiocalc.ui.expressive.pressedStackShape
@@ -63,7 +64,7 @@ internal fun MenuResults(query: String, onSuggestion: (String) -> Unit, onOpen: 
             hits.isEmpty() -> NothingFound(query)
             else -> LazyColumn(
                 state = list,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + barRoom),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
             ) {

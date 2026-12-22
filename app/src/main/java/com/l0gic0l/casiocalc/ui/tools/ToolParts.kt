@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,9 +20,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -29,12 +34,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.l0gic0l.casiocalc.ui.components.appBarInsets
+import com.l0gic0l.casiocalc.ui.components.bottomInsets
+import com.l0gic0l.casiocalc.ui.components.pagePadding
 import kotlinx.coroutines.flow.first
 
 /** True where there is height to spare for a large title: not on a phone held sideways. */
@@ -55,7 +63,7 @@ internal fun ToolScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     messages: SnackbarHostState? = null,
     typing: Boolean = false,
-    bottomBar: @Composable () -> Unit = {},
+    bottomBar: (@Composable () -> Unit)? = null,
     floating: @Composable () -> Unit = {},
     content: @Composable (Modifier) -> Unit,
 ) {
@@ -74,7 +82,7 @@ internal fun ToolScaffold(
         modifier = Modifier.nestedScroll(behaviour.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { if (messages != null) SnackbarHost(messages) },
-        bottomBar = bottomBar,
+        bottomBar = { bottomBar?.invoke() },
         floatingActionButton = floating,
         topBar = {
             if (large) {
@@ -90,13 +98,32 @@ internal fun ToolScaffold(
                 TopAppBar(title = { Text(title, fontWeight = FontWeight.Bold) }, navigationIcon = back, actions = actions, windowInsets = appBarInsets, scrollBehavior = behaviour)
             }
         },
-    ) { padding -> content(Modifier.padding(padding)) }
+    ) { padding -> content(if (bottomBar == null) Modifier.pagePadding(padding) else Modifier.padding(padding).consumeWindowInsets(padding)) }
+}
+
+/** The tabs of a page. The open one has the main colour and the others step back; more than three scroll sideways, without their [icons]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PageTabs(names: List<String>, selected: Int, icons: List<ImageVector?> = emptyList(), onSelect: (Int) -> Unit) {
+    val many = names.size > 3
+    val tabs: @Composable () -> Unit = {
+        names.forEachIndexed { i, name ->
+            Tab(
+                selected = selected == i,
+                onClick = { onSelect(i) },
+                text = { Text(name, maxLines = 1) },
+                icon = icons.getOrNull(i)?.takeIf { !many }?.let { { Icon(it, contentDescription = null) } },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (many) PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 8.dp, tabs = tabs) else PrimaryTabRow(selectedTabIndex = selected, tabs = tabs)
 }
 
 /** The scrolling column a tool's cards sit in; centred and width-limited on big screens. */
 @Composable
 internal fun ToolPage(modifier: Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(bottomInsets), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
             Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),

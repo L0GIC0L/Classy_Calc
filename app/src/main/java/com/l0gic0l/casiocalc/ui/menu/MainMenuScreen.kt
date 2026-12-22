@@ -75,6 +75,8 @@ import com.l0gic0l.casiocalc.ui.adaptive.currentFold
 import com.l0gic0l.casiocalc.ui.components.SearchBar
 import com.l0gic0l.casiocalc.ui.components.SearchPill
 import com.l0gic0l.casiocalc.ui.components.appBarInsets
+import com.l0gic0l.casiocalc.ui.components.barRoom
+import com.l0gic0l.casiocalc.ui.components.pagePadding
 import com.l0gic0l.casiocalc.ui.effects.MenuBackdrop
 import com.l0gic0l.casiocalc.ui.effects.particleTouch
 import com.l0gic0l.casiocalc.ui.effects.rememberParticleState
@@ -162,7 +164,7 @@ fun MainMenuScreen(
                     val down = if (targetState) 1 else -1
                     (slideInVertically(spatial) { down * it / 12 } + fadeIn()) togetherWith fadeOut()
                 },
-                modifier = Modifier.padding(padding).fillMaxSize(),
+                modifier = Modifier.pagePadding(padding).fillMaxSize(),
                 label = "menu",
             ) { open ->
                 if (open) {
@@ -242,7 +244,7 @@ private fun MenuGrid(
     LazyVerticalGrid(
         state = grid,
         columns = columns,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + barRoom),
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalArrangement = Arrangement.spacedBy(gap),
         modifier = Modifier.fillMaxSize(),

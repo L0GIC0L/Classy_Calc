@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -76,6 +78,9 @@ import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.components.SearchBar
 import com.l0gic0l.casiocalc.ui.components.SearchPill
 import com.l0gic0l.casiocalc.ui.components.appBarInsets
+import com.l0gic0l.casiocalc.ui.components.barRoom
+import com.l0gic0l.casiocalc.ui.components.bottomInsets
+import com.l0gic0l.casiocalc.ui.components.pagePadding
 import com.l0gic0l.casiocalc.ui.expressive.Badge
 import com.l0gic0l.casiocalc.ui.expressive.SectionTitle
 import com.l0gic0l.casiocalc.ui.expressive.ShapeBadge
@@ -107,7 +112,7 @@ fun SettingsScreen(vm: CalcViewModel, onBack: () -> Unit, onOpen: (String) -> Un
                     contentWindowInsets = WindowInsets.safeDrawing,
                     snackbarHost = { SnackbarHost(messages) },
                     topBar = { SearchBar(query.orEmpty(), "Search settings", onChange = { query = it }, onClose = { query = null }) },
-                ) { padding -> FoundSettings(pages, query.orEmpty(), Modifier.padding(padding)) }
+                ) { padding -> FoundSettings(pages, query.orEmpty(), Modifier.pagePadding(padding)) }
             } else {
                 ToolScaffold("Settings", onBack, messages = messages) { m ->
                     ToolPage(m) {
@@ -133,7 +138,7 @@ fun SettingsPageScreen(vm: CalcViewModel, id: String, onBack: () -> Unit) {
                 val preview = page.preview
                 when {
                     preview != null && maxWidth >= 700.dp -> Row(Modifier.widthIn(max = 1100.dp)) {
-                        Box(Modifier.weight(0.42f).verticalScroll(rememberScrollState()).padding(start = 16.dp, bottom = 16.dp)) { preview() }
+                        Box(Modifier.weight(0.42f).verticalScroll(rememberScrollState()).windowInsetsPadding(bottomInsets).padding(start = 16.dp, bottom = 16.dp)) { preview() }
                         PageRows(page, Modifier.weight(0.58f))
                     }
                     preview != null && tall -> Column {
@@ -201,7 +206,7 @@ private fun FoundSettings(pages: List<SettingPage>, query: String, modifier: Mod
         if (query.isNotBlank() && found.isEmpty()) {
             Text("Nothing matches “${query.trim()}”", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 56.dp, start = 24.dp, end = 24.dp))
         }
-        LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + barRoom), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(found, key = { it.first.id }) { (page, rows) ->
                 CompositionLocalProvider(LocalPageColours provides turnedColours(page.turn)) {
                     Column(Modifier.animateItem()) {
@@ -377,7 +382,7 @@ internal fun MenuAppsContent(vm: CalcViewModel, onClose: () -> Unit) {
             )
         },
     ) { padding ->
-        ToolPage(Modifier.padding(padding)) {
+        ToolPage(Modifier.pagePadding(padding)) {
             for (section in Section.entries) {
                 val title = section.title ?: continue
                 CompositionLocalProvider(LocalPageColours provides menuColours(section)) {

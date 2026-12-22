@@ -1,18 +1,12 @@
 package com.l0gic0l.casiocalc.ui.adaptive
 
-import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,6 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -45,6 +45,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import com.l0gic0l.casiocalc.ui.components.barRoom
+import com.l0gic0l.casiocalc.ui.components.bottomInsets
+import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 
 /** How the keypad's two blocks are arranged: function keys above number keys, or side by side. */
 enum class KeypadShape { STACKED, WIDE }
@@ -203,7 +206,9 @@ fun EditorLayout(
     // editor never moves [content] and its scroll positions and choices survive.
     BoxWithConstraints(modifier.fillMaxSize()) {
         val maxWidth = maxWidth
-        val maxHeight = maxHeight
+        // The content may run on under the navigation bar, the editor stands above it.
+        val maxHeight = maxHeight - barRoom
+        val clear = Modifier.windowInsetsPadding(bottomInsets)
         val layout = chooseLayout(maxWidth, maxHeight, fold)
         val side = layout == CalcLayout.BOOK || (maxWidth >= 840.dp && maxHeight >= 480.dp)
         when {
@@ -213,7 +218,7 @@ fun EditorLayout(
                 HingeSplit(book, fold.hinge, first = content) { m ->
                     Box(m) {
                         androidx.compose.animation.AnimatedVisibility(editing, enter = fadeIn(), exit = fadeOut()) {
-                            editor(if (!book && maxWidth >= 600.dp) KeypadShape.WIDE else KeypadShape.STACKED, Modifier.fillMaxSize())
+                            editor(if (!book && maxWidth >= 600.dp) KeypadShape.WIDE else KeypadShape.STACKED, clear.fillMaxSize())
                         }
                         androidx.compose.animation.AnimatedVisibility(!editing, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
                             EditorHint()
@@ -229,7 +234,7 @@ fun EditorLayout(
                     enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
                     exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
                 ) {
-                    editor(KeypadShape.STACKED, Modifier.width(min(maxWidth * 0.45f, 460.dp)).fillMaxHeight())
+                    editor(KeypadShape.STACKED, clear.width(min(maxWidth * 0.45f, 460.dp)).fillMaxHeight())
                 }
             }
             else -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -249,7 +254,7 @@ fun EditorLayout(
                 ) {
                     editor(
                         if (wide) KeypadShape.WIDE else KeypadShape.STACKED,
-                        Modifier.widthIn(max = if (wide) 1000.dp else 560.dp).fillMaxWidth().height(height),
+                        clear.widthIn(max = if (wide) 1000.dp else 560.dp).fillMaxWidth().height(height),
                     )
                 }
             }

@@ -63,6 +63,7 @@ import com.l0gic0l.casiocalc.ui.components.CellPlace
 import com.l0gic0l.casiocalc.ui.components.EditorPanel
 import com.l0gic0l.casiocalc.ui.components.HeaderCell
 import com.l0gic0l.casiocalc.ui.components.ValueCell
+import com.l0gic0l.casiocalc.ui.components.barRoom
 import com.l0gic0l.casiocalc.ui.expressive.arriving
 import com.l0gic0l.casiocalc.ui.expressive.stackShape
 import com.l0gic0l.casiocalc.ui.form.FormAnswer
@@ -115,7 +116,7 @@ fun MatrixScreen(vm: CalcViewModel, onBack: () -> Unit) {
 private fun Letters(vm: CalcViewModel, onPick: (Char) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(148.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + barRoom),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.BarChart
@@ -52,6 +53,7 @@ import com.l0gic0l.casiocalc.math.eval.Settings
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.numeric.Stats
 import com.l0gic0l.casiocalc.ui.CalcViewModel
+import com.l0gic0l.casiocalc.ui.components.bottomInsets
 import com.l0gic0l.casiocalc.ui.expressive.ConnectedChoice
 import com.l0gic0l.casiocalc.ui.graph.GridColors
 import com.l0gic0l.casiocalc.ui.graph.Viewport
@@ -148,7 +150,7 @@ fun StatGraphScreen(vm: CalcViewModel, onBack: () -> Unit) {
     val drawn by rememberDrawIn(vm.prefs.graphDrawIn, replay = kind)
     val fit by animateFloatAsState(if (showReg) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "fit")
     ToolScaffold("Stat Graph", onBack) { m ->
-        Column(m.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(m.fillMaxSize().windowInsetsPadding(bottomInsets).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ConnectedChoice(StatPlot.entries.map { it.label }, chosen, icons = StatPlot.entries.map { it.icon }) { chosen = it }
             if (kind.paired && reg != null) {
                 SwitchRow(
