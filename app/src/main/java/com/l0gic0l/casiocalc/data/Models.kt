@@ -153,9 +153,11 @@ data class UiPrefs(
     val menuLayout: MenuLayout = MenuLayout.TILES,
     /** The small 1-9, A-Z on each tile, as on the calculator. */
     val menuNumbers: Boolean = true,
+    /** Each section of the menu in a colour of its own. */
+    val sectionColours: Boolean = true,
     /** Sub-apps pinned to the top of the menu, in the order they were pinned. */
     val favourites: List<String> = emptyList(),
-    /** Id of the sub-app to open on; empty follows [startScreen]. */
+    /** Id of the sub-app to open on; read it through [startId]. */
     val startApp: String = "",
 
     // Keypad
@@ -176,6 +178,11 @@ data class UiPrefs(
     val showHomeParticles get() = menuBackground == MenuBackground.SPARKS && !reduceMotion
     val showResultParticles get() = answerSparkles && !reduceMotion
     val accentHue get() = if (accent == AccentColor.CUSTOM) customHue else accent.hueShift
+
+    /** Id of the sub-app to open on, or empty for the main menu. [startScreen] is what 1.0.0 stored. */
+    val startId get() = startApp.ifEmpty { if (startScreen == StartScreen.RUN) "run" else "" }
+
+    fun startingOn(id: String) = copy(startApp = id, startScreen = StartScreen.MENU)
 }
 
 /** A finished Run-Matrix calculation. S⇔D flips [decimal]. */

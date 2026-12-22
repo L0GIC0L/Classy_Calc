@@ -116,7 +116,8 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import com.l0gic0l.casiocalc.ui.theme.corner
-import com.l0gic0l.casiocalc.ui.theme.LocalCorners
+import com.l0gic0l.casiocalc.ui.expressive.SectionTitle
+import com.l0gic0l.casiocalc.ui.expressive.Stack
 
 /** Reads and writes a form's inputs in the view model, so they are saved between launches. */
 class VmFormStore(private val vm: CalcViewModel) : FormStore {
@@ -388,34 +389,6 @@ private fun FormTabs(tabs: List<FormTab>, selected: Int, onSelect: (Int) -> Unit
             }
         }
     }
-}
-
-/** Rows in a stack of rounded cards with a small gap between them, as in Android's Settings. */
-@Composable
-private fun <T> Stack(items: List<T>, content: @Composable (T, Shape) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        items.forEachIndexed { i, item ->
-            val big = 24.dp * LocalCorners.current
-            val small = 6.dp * LocalCorners.current
-            val shape = RoundedCornerShape(
-                topStart = if (i == 0) big else small,
-                topEnd = if (i == 0) big else small,
-                bottomStart = if (i == items.lastIndex) big else small,
-                bottomEnd = if (i == items.lastIndex) big else small,
-            )
-            content(item, shape)
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 4.dp),
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

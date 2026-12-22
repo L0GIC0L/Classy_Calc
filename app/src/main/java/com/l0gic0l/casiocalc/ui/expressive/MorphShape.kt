@@ -2,6 +2,8 @@
 
 package com.l0gic0l.casiocalc.ui.expressive
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,8 +14,11 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -90,5 +95,33 @@ fun ShapeBadge(
     val turn = if (shape == Badge.SQUARE) 0f else 30f
     Box(modifier.size(size).background(container, MorphShape(morph, progress, progress * turn)), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(size * 0.52f))
+    }
+}
+
+/**
+ * A shape that springs from its last outline to [target] whenever that changes, turning as it goes.
+ * [turn] is how far, in degrees.
+ */
+@Composable
+fun rememberMorphingShape(target: RoundedPolygon, turn: Float = 60f): Shape {
+    val morph = remember { MorphState(target) }
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(target) { morph.to(target, spec) }
+    return MorphShape(morph.morph, morph.progress.value, morph.progress.value * turn)
+}
+
+private class MorphState(start: RoundedPolygon) {
+    private var current = start
+    var morph by mutableStateOf(Morph(start, start))
+        private set
+    val progress = Animatable(1f)
+
+    suspend fun to(target: RoundedPolygon, spec: FiniteAnimationSpec<Float>) {
+        if (target === current) return
+        val next = Morph(current, target)
+        current = target
+        progress.snapTo(0f)
+        morph = next
+        progress.animateTo(1f, spec)
     }
 }
