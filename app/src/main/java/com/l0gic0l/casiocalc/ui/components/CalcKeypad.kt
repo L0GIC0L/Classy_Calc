@@ -49,6 +49,7 @@ fun CalcKeypad(
         haptics = vm.prefs.haptics,
         showHints = vm.prefs.keyHints,
         sound = vm.prefs.keySound,
+        hapticStrength = vm.prefs.hapticStrength,
     )
 
     val insertTok: (Tok) -> Unit = { dispatch(KeyAction.Insert(it)) }

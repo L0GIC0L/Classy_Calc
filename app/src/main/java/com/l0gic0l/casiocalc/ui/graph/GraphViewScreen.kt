@@ -415,6 +415,7 @@ private fun GraphCanvas(
     val currentTracePlot by rememberUpdatedState(tracePlot)
     val prefs = vm.prefs
     val lineWidth = with(androidx.compose.ui.platform.LocalDensity.current) { prefs.graphLine.dp.dp.toPx() }
+    val drawn = rememberDrawIn(prefs.graphDrawIn)
 
     val gestures = if (tracing) {
         Modifier.pointerInput(true) {
@@ -472,7 +473,7 @@ private fun GraphCanvas(
             val p = r.plot
             if (area != null && p != null) shade(vp, p, area.first, area.second)
         }
-        for (p in plots) drawPlot(vp, p, w, lineWidth, pointOf)
+        for (p in plots) drawPlot(vp, p, w, lineWidth, drawn.value, pointOf)
 
         val marker: Pair<Pair<Double, Double>, androidx.compose.ui.graphics.Color>? = when (mode) {
             is Mode.Trace -> tracePlot?.let { pointOf(it, mode.param) to it.color }
@@ -492,65 +493,6 @@ private fun GraphCanvas(
             }
         }
     }
-}
-
-private fun DrawScope.drawPlot(vp: Viewport, p: Plot, w: ViewWindow, lineWidth: Float, pointOf: (Plot, Double) -> Pair<Double, Double>) {
-    val path = Path()
-    var penDown = false
-    var lastX = 0f
-    var lastY = 0f
-    val limit = size.height * 4
-    fun add(px: Float, py: Float) {
-        if (!px.isFinite() || !py.isFinite()) {
-            penDown = false
-            return
-        }
-        val jump = penDown && (abs(py - lastY) > size.height * 1.5f && (abs(px - lastX) < 4f))
-        val cx = px.coerceIn(-limit, size.width + limit)
-        val cy = py.coerceIn(-limit, size.height + limit)
-        if (!penDown || jump) path.moveTo(cx, cy) else path.lineTo(cx, cy)
-        penDown = true
-        lastX = px
-        lastY = py
-    }
-    when (p.fn.type) {
-        GraphType.Y -> {
-            var px = 0f
-            while (px <= size.width) {
-                val y = p.f.eval(vp.wx(px))
-                if (y.isFinite()) add(px, vp.sy(y)) else penDown = false
-                px += 1.5f
-            }
-        }
-        GraphType.X -> {
-            var py = 0f
-            while (py <= size.height) {
-                val x = p.f.eval(vp.wy(py))
-                if (x.isFinite()) {
-                    val sx = vp.sx(x)
-                    if (penDown && abs(sx - lastX) > size.width * 1.5f) penDown = false
-                    if (!penDown) path.moveTo(sx.coerceIn(-limit, size.width + limit), py) else path.lineTo(sx.coerceIn(-limit, size.width + limit), py)
-                    penDown = true
-                    lastX = sx
-                } else penDown = false
-                py += 1.5f
-            }
-        }
-        GraphType.R, GraphType.PARAM -> {
-            val steps = ((w.tmax - w.tmin) / w.tstep).toInt().coerceIn(1, 20_000)
-            for (i in 0..steps) {
-                val t = w.tmin + (w.tmax - w.tmin) * i / steps
-                val (x, y) = pointOf(p, t)
-                if (x.isFinite() && y.isFinite()) {
-                    val sx = vp.sx(x); val sy = vp.sy(y)
-                    if (!penDown) path.moveTo(sx.coerceIn(-limit, size.width + limit), sy.coerceIn(-limit, size.height + limit))
-                    else path.lineTo(sx.coerceIn(-limit, size.width + limit), sy.coerceIn(-limit, size.height + limit))
-                    penDown = true
-                } else penDown = false
-            }
-        }
-    }
-    drawPath(path, p.color, style = Stroke(lineWidth))
 }
 
 private fun DrawScope.shade(vp: Viewport, p: Plot, a: Double, b: Double) {

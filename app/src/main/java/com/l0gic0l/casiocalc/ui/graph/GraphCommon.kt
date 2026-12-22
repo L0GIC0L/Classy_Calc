@@ -1,5 +1,21 @@
 package com.l0gic0l.casiocalc.ui.graph
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.l0gic0l.casiocalc.data.ViewWindow
+import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
@@ -171,4 +187,90 @@ fun DrawScope.drawGridAndAxes(
         }
         j++
     }
+}
+
+/**
+ * Goes from 0 to 1 once, when a graph opens, for curves that draw themselves. It is 1 from the start
+ * when [enabled] is false, when decoration may not move, and after turning the phone.
+ */
+@Composable
+fun rememberDrawIn(enabled: Boolean, replay: Any? = Unit): State<Float> {
+    var played by rememberSaveable(replay) { mutableStateOf(false) }
+    val moving = enabled && decorativeMotion()
+    val progress = remember(replay) { Animatable(if (played || !moving) 1f else 0f) }
+    LaunchedEffect(progress) {
+        progress.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+        played = true
+    }
+    return progress.asState()
+}
+
+/**
+ * Draws the first [progress] of a plot, with a dot where the pen is until it is whole. [pointOf]
+ * gives the point for a value of the parameter in polar and parametric graphs.
+ */
+fun DrawScope.drawPlot(vp: Viewport, p: Plot, w: ViewWindow, lineWidth: Float, progress: Float = 1f, pointOf: (Plot, Double) -> Pair<Double, Double>) {
+    if (progress <= 0f) return
+    val path = Path()
+    var penDown = false
+    var lastX = 0f
+    var lastY = 0f
+    val limit = size.height * 4
+    fun add(px: Float, py: Float) {
+        if (!px.isFinite() || !py.isFinite()) {
+            penDown = false
+            return
+        }
+        val jump = penDown && (abs(py - lastY) > size.height * 1.5f && (abs(px - lastX) < 4f))
+        val cx = px.coerceIn(-limit, size.width + limit)
+        val cy = py.coerceIn(-limit, size.height + limit)
+        if (!penDown || jump) path.moveTo(cx, cy) else path.lineTo(cx, cy)
+        penDown = true
+        lastX = px
+        lastY = py
+    }
+    when (p.fn.type) {
+        GraphType.Y -> {
+            var px = 0f
+            while (px <= size.width * progress) {
+                val y = p.f.eval(vp.wx(px))
+                if (y.isFinite()) add(px, vp.sy(y)) else penDown = false
+                px += 1.5f
+            }
+        }
+        GraphType.X -> {
+            var py = 0f
+            while (py <= size.height * progress) {
+                val x = p.f.eval(vp.wy(py))
+                if (x.isFinite()) {
+                    val sx = vp.sx(x)
+                    if (penDown && abs(sx - lastX) > size.width * 1.5f) penDown = false
+                    if (!penDown) path.moveTo(sx.coerceIn(-limit, size.width + limit), py) else path.lineTo(sx.coerceIn(-limit, size.width + limit), py)
+                    penDown = true
+                    lastX = sx
+                    lastY = py
+                } else penDown = false
+                py += 1.5f
+            }
+        }
+        GraphType.R, GraphType.PARAM -> {
+            val steps = ((w.tmax - w.tmin) / w.tstep).toInt().coerceIn(1, 20_000)
+            for (i in 0..(steps * progress).toInt()) {
+                val t = w.tmin + (w.tmax - w.tmin) * i / steps
+                val (x, y) = pointOf(p, t)
+                if (x.isFinite() && y.isFinite()) {
+                    val sx = vp.sx(x)
+                    val sy = vp.sy(y)
+                    val cx = sx.coerceIn(-limit, size.width + limit)
+                    val cy = sy.coerceIn(-limit, size.height + limit)
+                    if (!penDown) path.moveTo(cx, cy) else path.lineTo(cx, cy)
+                    penDown = true
+                    lastX = sx
+                    lastY = sy
+                } else penDown = false
+            }
+        }
+    }
+    drawPath(path, p.color, style = Stroke(lineWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    if (progress < 1f && penDown) drawCircle(p.color, lineWidth * 2.2f, Offset(lastX, lastY))
 }
