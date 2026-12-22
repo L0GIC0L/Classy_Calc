@@ -6,12 +6,17 @@ import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
 import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.PaletteStyle
+import com.l0gic0l.casiocalc.data.SavedState
 import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.math.TestRows.row
 import com.l0gic0l.casiocalc.math.eval.AngleUnit
 import com.l0gic0l.casiocalc.math.format.Formatter
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -21,7 +26,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -64,6 +68,34 @@ class BackupTest {
         assertEquals(file, other.backup())
         assertEquals("12", other.toolInputs["ohm"]!!["V"]!!.text)
         assertEquals(Value.of(0), other.memory.getVar("Z"))
+    }
+
+    private fun resource(name: String) =
+        checkNotNull(javaClass.classLoader!!.getResourceAsStream(name)).bufferedReader().use { it.readText() }
+
+    /** Whatever stands in [old] stands in [new] as well, which may hold more. */
+    private fun assertKept(where: String, old: JsonElement, new: JsonElement?) {
+        if (old is JsonObject) for ((name, value) in old) assertKept("$where $name", value, (new as? JsonObject)?.get(name))
+        else assertEquals(where, old, new)
+    }
+
+    /**
+     * saved-by-1.0.0.json was written by version 1.0.0's own code: answers of every kind, and every key, template
+     * and setting it had. All of it must come back out of this version unchanged.
+     */
+    @Test
+    fun aSaveOfVersion100LosesNothing() {
+        val old = resource("saved-by-1.0.0.json")
+        File(app.filesDir, "state.json").writeText(old)
+        val kept = Json.parseToJsonElement(CalcViewModel(app).backup()) as JsonObject
+        assertKept("state", Json.parseToJsonElement(old), kept["state"])
+    }
+
+    /** What was left at its default is not in the file, so the defaults of version 1.0.0 must stand too. */
+    @Test
+    fun theDefaultsOfVersion100Stand() {
+        val now = Json { encodeDefaults = true }.encodeToJsonElement(SavedState.serializer(), SavedState())
+        assertKept("default", Json.parseToJsonElement(resource("defaults-1.0.0.json")), now)
     }
 
     @Test
