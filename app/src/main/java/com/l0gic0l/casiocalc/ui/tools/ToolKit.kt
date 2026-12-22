@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -109,16 +110,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.Morph
 import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.math.tools.Quantity
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.expressive.ConnectedChoice
 import com.l0gic0l.casiocalc.ui.expressive.RollingText
 import com.l0gic0l.casiocalc.ui.expressive.Stack
+import com.l0gic0l.casiocalc.ui.expressive.morphPath
 import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.expressive.stackShape
 import com.l0gic0l.casiocalc.ui.keypad.constant
 import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
+import com.l0gic0l.casiocalc.ui.motion.rememberSeconds
 import com.l0gic0l.casiocalc.ui.theme.LocalPrefs
 import com.l0gic0l.casiocalc.ui.theme.corner
 import java.time.LocalDate
@@ -418,9 +422,9 @@ internal fun ChoiceCard(label: String?, options: List<String>, selected: Int, pe
 
 /** A whole number with a button on either side; [below] adds to the card. */
 @Composable
-internal fun StepperCard(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, below: @Composable (() -> Unit)? = null) {
+internal fun StepperCard(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, shape: Shape = corner(24.dp), below: @Composable (() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = corner(24.dp), color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = shape, color = scheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -553,18 +557,18 @@ internal class Line(val label: String, val value: String, val note: String? = nu
 internal fun AnswerLines(lines: List<Line>, code: Boolean = false, onTap: ((Int) -> Unit)? = null) {
     val copy = rememberCopy()
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        lines.forEachIndexed { i, line -> LineRow(line, stackShape(i, lines.size), code) { if (onTap != null) onTap(i) else copy(line.value) } }
+        lines.forEachIndexed { i, line -> LineRow(line, stackShape(i, lines.size), code, if (onTap != null) "Use" else "Copy") { if (onTap != null) onTap(i) else copy(line.value) } }
     }
 }
 
 @Composable
-private fun LineRow(line: Line, shape: Shape, code: Boolean, onTap: () -> Unit) {
+private fun LineRow(line: Line, shape: Shape, code: Boolean, tapLabel: String, onTap: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val container by animateColorAsState(if (line.strong) scheme.secondaryContainer else scheme.surfaceContainer, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "line")
     val content = if (line.strong) scheme.onSecondaryContainer else scheme.onSurface
     // Long values go under their label rather than being squeezed beside it.
     val long = line.value.length > if (code) 18 else 22
-    Surface(shape = shape, color = container, contentColor = content, modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClickLabel = "Copy", onClick = onTap)) {
+    Surface(shape = shape, color = container, contentColor = content, modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClickLabel = tapLabel, onClick = onTap)) {
         val labels: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
                 Text(line.label, style = MaterialTheme.typography.bodyLarge)
@@ -610,6 +614,21 @@ internal fun ToolNote(text: String, wrong: Boolean = false) {
             Icon(Icons.Outlined.Info, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 1.dp).size(18.dp))
             Text(text, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 10.dp))
         }
+    }
+}
+
+/** What to do where there is nothing to see yet, under a large badge that turns slowly. */
+@Composable
+internal fun NothingYet(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val seconds by rememberSeconds(decorativeMotion())
+    val morph = remember { Morph(MaterialShapes.Cookie12Sided, MaterialShapes.Cookie12Sided) }
+    Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Box(Modifier.size(136.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.matchParentSize()) { drawPath(morphPath(morph, 0f, size, degrees = seconds * 12f % 360f), scheme.primaryContainer) }
+            Icon(icon, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(56.dp))
+        }
+        Text(text, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 320.dp))
     }
 }
 

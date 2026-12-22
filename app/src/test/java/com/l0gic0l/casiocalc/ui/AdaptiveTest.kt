@@ -59,9 +59,9 @@ class AdaptiveTest {
     @Test fun matrixSizeSteppersUpdateImmediately() {
         compose.setContent { CasioCalcTheme(mode = ThemeMode.LIGHT, dynamicColor = false) { MatrixScreen(vm, {}) } }
         compose.onNodeWithText("Mat A").performClick()
-        compose.onNodeWithContentDescription("Increase Rows").performClick()
-        compose.onNodeWithContentDescription("Increase Rows").performClick()
-        compose.onNodeWithContentDescription("Increase Columns").performClick()
+        compose.onNodeWithContentDescription("More: Rows").performClick()
+        compose.onNodeWithContentDescription("More: Rows").performClick()
+        compose.onNodeWithContentDescription("More: Columns").performClick()
         compose.waitForIdle()
         val m = vm.memory.getMatrix('A')!!
         assertEquals(4, m.rows)

@@ -43,7 +43,8 @@ internal fun roomForLargeTitle(): Boolean = with(LocalDensity.current) { LocalWi
 
 /**
  * A screen with a back arrow and a large title that shrinks into the bar as the page scrolls, or while
- * [typing] needs the room; [actions] sit at the end of the bar.
+ * [typing] needs the room; [actions] sit at the end of the bar. A [bottomBar] and a [floating] button
+ * stay where they are while the page scrolls.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +55,8 @@ internal fun ToolScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     messages: SnackbarHostState? = null,
     typing: Boolean = false,
+    bottomBar: @Composable () -> Unit = {},
+    floating: @Composable () -> Unit = {},
     content: @Composable (Modifier) -> Unit,
 ) {
     val large = roomForLargeTitle()
@@ -71,6 +74,8 @@ internal fun ToolScaffold(
         modifier = Modifier.nestedScroll(behaviour.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { if (messages != null) SnackbarHost(messages) },
+        bottomBar = bottomBar,
+        floatingActionButton = floating,
         topBar = {
             if (large) {
                 MediumFlexibleTopAppBar(

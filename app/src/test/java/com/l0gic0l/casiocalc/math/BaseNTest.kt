@@ -20,6 +20,18 @@ class BaseNTest {
         assertEquals("0000 0000 0000 0000 0000 0000 0000 1010", BaseN.format(10, Radix.BIN))
     }
 
+    /** A number written for typing: no zeros in front, and it reads back as the same number. */
+    @Test fun literals() {
+        assertEquals("FF", BaseN.literal(255, Radix.HEX))
+        assertEquals("1010", BaseN.literal(10, Radix.BIN))
+        assertEquals("0", BaseN.literal(0, Radix.OCT))
+        assertEquals("−5", BaseN.literal(-5, Radix.DEC))
+        assertEquals("FFFFFFFB", BaseN.literal(-5, Radix.HEX))
+        for (v in listOf(0, 1, -1, 42, -42, 123456789, Int.MAX_VALUE, Int.MIN_VALUE)) for (r in Radix.entries) {
+            assertEquals("$v in $r", v, BaseN.evaluate(BaseN.literal(v, r), r))
+        }
+    }
+
     @Test(expected = CalcException::class)
     fun overflow() {
         BaseN.evaluate("2147483647+1", Radix.DEC)

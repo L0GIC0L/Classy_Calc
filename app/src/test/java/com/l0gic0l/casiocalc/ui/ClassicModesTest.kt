@@ -8,18 +8,32 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.l0gic0l.casiocalc.data.Codec
+import com.l0gic0l.casiocalc.data.GraphFunction
+import com.l0gic0l.casiocalc.data.GraphType
+import com.l0gic0l.casiocalc.data.TableRange
 import com.l0gic0l.casiocalc.data.UiPrefs
+import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.TestRows.row
+import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.format.RowText
+import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
+import com.l0gic0l.casiocalc.ui.basen.BaseNScreen
 import com.l0gic0l.casiocalc.ui.equation.EquationScreen
+import com.l0gic0l.casiocalc.ui.graph.GraphListScreen
+import com.l0gic0l.casiocalc.ui.graph.GraphViewScreen
+import com.l0gic0l.casiocalc.ui.graph.TableScreen
+import com.l0gic0l.casiocalc.ui.matrix.MatrixScreen
 import com.l0gic0l.casiocalc.ui.recursion.RecursionScreen
+import com.l0gic0l.casiocalc.ui.stat.StatScreen
 import com.l0gic0l.casiocalc.ui.theme.CasioCalcTheme
 import com.l0gic0l.casiocalc.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
@@ -32,7 +46,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The modes with tables and editors of their own: Equation and Recursion. */
+/** The modes with tables and editors of their own. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -150,5 +164,164 @@ class ClassicModesTest {
         show { RecursionScreen(vm, {}) }
         press("Table")
         assertTrue(compose.onAllNodesWithText("Math ERROR", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    // ---- Graph and Table ----------------------------------------------------------------------
+
+    @Test fun aFunctionIsTypedInAndDrawn() {
+        show { GraphListScreen(vm, {}, {}, {}, {}) }
+        assertTrue(shown("No graphs yet"))
+        open("Y1: empty")
+        type("X,θ,T", "x²")
+        assertFalse(spoken("Execute"))
+        assertTrue(spoken("Y1 = X^2"))
+        assertTrue(shown("1 graph"))
+        compose.onNodeWithContentDescription("Draw graph 1").performClick()
+        compose.waitForIdle()
+        assertFalse(vm.graphFunctions[0].enabled)
+        assertTrue(shown("No graphs yet"))
+    }
+
+    @Test fun aFunctionChangesKindAndColour() {
+        vm.setGraphFunction(0, GraphFunction(GraphType.Y, row("X²"), colorIndex = 0))
+        show { GraphListScreen(vm, {}, {}, {}, {}) }
+        open("Y1: kind and colour")
+        compose.onNodeWithContentDescription("Colour 3").performClick()
+        compose.waitForIdle()
+        assertEquals(2, vm.graphFunctions[0].colorIndex)
+        compose.onNodeWithText("X and Y = f(T)").performClick()
+        compose.waitForIdle()
+        assertEquals(GraphType.PARAM, vm.graphFunctions[0].type)
+        assertTrue(spoken("Yt1: empty"))
+    }
+
+    /** A zoom ends exactly where it was meant to, however the picture travels there. */
+    @Test fun zoomingInHalvesTheWindow() {
+        vm.setGraphFunction(0, GraphFunction(GraphType.Y, row("X²"), colorIndex = 0))
+        vm.updateViewWindow(ViewWindow(xmin = -8.0, xmax = 8.0, ymin = -8.0, ymax = 8.0))
+        show { GraphViewScreen(vm, {}) }
+        compose.onNodeWithText("Zoom").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Zoom in ×2").performClick()
+        compose.waitForIdle()
+        assertEquals(8.0, vm.viewWindow.xmax - vm.viewWindow.xmin, 1e-9)
+        assertEquals(8.0, vm.viewWindow.ymax - vm.viewWindow.ymin, 1e-9)
+    }
+
+    @Test fun theTableHasEveryFunctionAndSaysWhereOneFails() {
+        vm.setGraphFunction(0, GraphFunction(GraphType.Y, row("X²"), colorIndex = 0))
+        vm.setGraphFunction(1, GraphFunction(GraphType.Y, row("{frac:1|X}"), colorIndex = 1))
+        vm.updateTableRange(TableRange(-2.0, 2.0, 1.0))
+        show { TableScreen(vm, {}) }
+        assertTrue(shown("−2 … 2, step 1"))
+        assertEquals(2, compose.onAllNodesWithText("4").fetchSemanticsNodes().size)
+        assertTrue(shown("−0.5"))
+        assertTrue(shown("ERROR"))
+    }
+
+    // ---- Matrix -------------------------------------------------------------------------------
+
+    private fun mat(rows: Int, cols: Int, vararg v: Long) = Value.Mat(rows, cols, v.map { Complex.of(it) })
+
+    @Test fun aMatrixIsTypedInAndExplained() {
+        show { MatrixScreen(vm, {}) }
+        press("Mat A")
+        open("Mat A row 1 column 1: 0")
+        type("1"); type("2"); type("3"); type("4")
+        assertEquals(mat(2, 2, 1, 2, 3, 4), vm.memory.getMatrix('A'))
+        assertFalse("the last entry closes the keypad", spoken("Execute"))
+        assertTrue(spoken("Determinant = −2"))
+        assertTrue(spoken("Trace = 5"))
+        assertTrue(spoken("Rank = 2"))
+        assertTrue(spoken("Inverse"))
+    }
+
+    @Test fun aSingularMatrixHasNoInverse() {
+        vm.memory.setMatrix('B', mat(3, 3, 1, 2, 3, 4, 5, 6, 7, 8, 9))
+        show { MatrixScreen(vm, {}) }
+        press("Mat B")
+        assertTrue(spoken("Determinant = 0"))
+        assertTrue(spoken("Rank = 2"))
+        assertTrue(shown("the determinant is 0"))
+    }
+
+    // ---- Statistics ---------------------------------------------------------------------------
+
+    private fun list(n: Int, vararg v: Long) = vm.memory.setList(n, Value.Lst(v.map { Complex.of(it) }))
+    private fun items(n: Int) = vm.memory.getList(n)!!.items.map { it.re.toDouble().toInt() }
+
+    @Test fun sortingKeepsEachRowTogether() {
+        list(1, 3, 1, 2); list(2, 30, 10, 20); list(4, 9, 7, 8)
+        show { StatScreen(vm, {}, {}) }
+        compose.onNode(hasText("List 1") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Sort, smallest first").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(1, 2, 3), items(1))
+        assertEquals("the y values go with their x values", listOf(10, 20, 30), items(2))
+        assertEquals("a list that is not in use stays", listOf(9, 7, 8), items(4))
+    }
+
+    @Test fun aRegressionIsWorkedOutAndCopied() {
+        list(1, 1, 2, 3, 4); list(2, 5, 7, 9, 11)
+        show { StatScreen(vm, {}, {}) }
+        compose.onNodeWithText("Reg").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Linear ax+b", substring = true).performClick()
+        compose.waitForIdle()
+        assertTrue(spoken("a = 2"))
+        assertTrue(spoken("b = 3"))
+        press("Copy to Y=")
+        assertEquals(1.0, evaluated(vm.graphFunctions[0].expr, -1), 1e-9)
+    }
+
+    /** The value of a function of X at [x]. */
+    private fun evaluated(f: MathRow, x: Long): Double {
+        vm.memory.setVar("X", Value.of(x))
+        return (vm.evaluateCell(f).getOrThrow() as Value.Num).z.re.toDouble()
+    }
+
+    @Test fun anEmptyListIsSaid() {
+        show { StatScreen(vm, {}, {}) }
+        compose.onNodeWithText("1-Var").performClick()
+        compose.waitForIdle()
+        assertTrue(shown("List 1 is empty"))
+    }
+
+    // ---- Base-N -------------------------------------------------------------------------------
+
+    private fun key(text: String) {
+        compose.onAllNodes(hasText(text) and hasClickAction()).onLast().performClick()
+        compose.waitForIdle()
+    }
+
+    @Test fun everyBaseFollowsEveryKey() {
+        show { BaseNScreen(vm, {}) }
+        key("2"); key("5"); key("5")
+        assertTrue(spoken("Hex 000000FF"))
+        assertTrue(spoken("Oct 00000000377"))
+        // Half an expression changes nothing yet.
+        key("+")
+        assertTrue(spoken("Hex 000000FF"))
+        key("1")
+        assertTrue(spoken("Hex 00000100"))
+        // The other base takes the number along, in its own writing.
+        compose.onAllNodes(hasText("Hex") and hasClickAction()).onFirst().performClick()
+        compose.waitForIdle()
+        assertTrue(shown("100▏"))
+        assertTrue(spoken("Dec 256"))
+        key("EXE")
+        assertTrue(shown("Ans = 100"))
+        key("AC")
+        assertFalse(spoken("Dec 256"))
+    }
+
+    @Test fun aMistakeInBaseNIsSaid() {
+        show { BaseNScreen(vm, {}) }
+        key("7"); key("×"); key("EXE")
+        assertTrue(shown("Syntax ERROR"))
+        key("6")
+        assertFalse(shown("Syntax ERROR"))
+        assertTrue(spoken("Dec 42"))
     }
 }

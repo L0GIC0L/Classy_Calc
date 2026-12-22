@@ -1,43 +1,48 @@
 package com.l0gic0l.casiocalc.ui.graph
 
-import com.l0gic0l.casiocalc.ui.components.ToolButton
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.AspectRatio
-import com.l0gic0l.casiocalc.ui.components.appBarInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -58,10 +63,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,13 +81,19 @@ import com.l0gic0l.casiocalc.math.graph.GraphSolve
 import com.l0gic0l.casiocalc.math.numeric.Numeric
 import com.l0gic0l.casiocalc.ui.CalcViewModel
 import com.l0gic0l.casiocalc.ui.components.NumberFieldsDialog
+import com.l0gic0l.casiocalc.ui.components.ToolBar
+import com.l0gic0l.casiocalc.ui.components.ToolButton
+import com.l0gic0l.casiocalc.ui.components.ToolMenu
+import com.l0gic0l.casiocalc.ui.components.appBarInsets
+import com.l0gic0l.casiocalc.ui.expressive.RollingText
 import com.l0gic0l.casiocalc.ui.math.MathView
-import kotlin.math.abs
-import kotlin.math.cos
+import com.l0gic0l.casiocalc.ui.motion.Glide
+import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
+import com.l0gic0l.casiocalc.ui.motion.rememberSeconds
+import com.l0gic0l.casiocalc.ui.theme.corner
+import com.l0gic0l.casiocalc.ui.tools.NothingYet
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
-import com.l0gic0l.casiocalc.ui.theme.corner
 
 /** What the canvas is doing: free pan/zoom, tracing a graph, or showing a G-Solv result. */
 private sealed class Mode {
@@ -120,23 +134,26 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
     val unit = vm.settings.angle
     val yPlots = plots.filter { it.fn.type == GraphType.Y }
 
-    fun fmt(v: Double) = if (v.isNaN()) "—" else formatter.decimalString(v)
+    fun fmt(v: Double) = if (v.isNaN()) "—" else formatter.decimalString(v).replace('-', '−')
 
-    /** Point on a plot for its parameter (x for Y=, θ/T otherwise, y for X=). */
-    fun pointOf(p: Plot, t: Double): Pair<Double, Double> = when (p.fn.type) {
-        GraphType.Y -> t to p.f.eval(t)
-        GraphType.X -> p.f.eval(t) to t
-        GraphType.R -> {
-            val r = p.f.eval(Trig.fromRadians(t, unit))
-            r * cos(t) to r * sin(t)
-        }
-        GraphType.PARAM -> p.f.eval(t) to (p.g?.eval(t) ?: Double.NaN)
+    fun pointOf(p: Plot, t: Double) = pointOf(p, t, unit)
+
+    // What is on the screen. A zoom or a new window glides there; a finger moves it at once.
+    val shown = remember { Glide(vm.viewWindow.edges()) }
+    val moving = decorativeMotion()
+    val glide = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(vm.viewWindow) {
+        val edges = vm.viewWindow.edges()
+        if (edges == shown.target) return@LaunchedEffect
+        if (moving) shown.glide(edges, glide) else shown.jump(edges)
     }
 
     // The stored default window is square on the calculator's screen; make it square on this one.
     LaunchedEffect(size) {
         if (size.width > 0 && vm.viewWindow == ViewWindow()) {
-            vm.updateViewWindow(Zoom.initial(vm.viewWindow, size.height.toDouble() / size.width))
+            val square = Zoom.initial(vm.viewWindow, size.height.toDouble() / size.width)
+            shown.jump(square.edges())
+            vm.updateViewWindow(square)
         }
     }
 
@@ -186,75 +203,75 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
         topBar = {
             if (!short) TopAppBar(
                 windowInsets = appBarInsets,
-                title = { Text("Graph") },
+                title = { Text("Graph", fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
             )
         },
         bottomBar = {
-            BottomAppBar {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (short) {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                    }
-                    ToolButton(Icons.Default.TouchApp, "Trace", onClick = {
-                        mode = if (mode is Mode.Trace || plots.isEmpty()) Mode.Pan else {
-                            val p = plots.first()
-                            val w = vm.viewWindow
-                            Mode.Trace(0, when (p.fn.type) {
-                                GraphType.Y -> (w.xmin + w.xmax) / 2
-                                GraphType.X -> (w.ymin + w.ymax) / 2
-                                else -> w.tmin
-                            })
-                        }
-                    }, modifier = Modifier.weight(1f))
-                    Box(Modifier.weight(1f)) {
-                        ToolButton(Icons.Default.ZoomIn, "Zoom", onClick = { zoomMenu = true }, modifier = Modifier.fillMaxWidth())
-                        DropdownMenu(expanded = zoomMenu, onDismissRequest = { zoomMenu = false }) {
-                            val aspect = if (size.width > 0) size.height.toDouble() / size.width else 1.0
-                            listOf(
-                                "Zoom in ×2" to { w: ViewWindow -> Zoom.factor(w, 0.5) },
-                                "Zoom out ×2" to { w: ViewWindow -> Zoom.factor(w, 2.0) },
-                                "Auto (fit Y)" to { w: ViewWindow -> Zoom.auto(w, yPlots) },
-                                "Standard ±10" to { w: ViewWindow -> Zoom.standard(w) },
-                                "Trig" to { w: ViewWindow -> Zoom.trig(w, unit) },
-                                "Initial" to { w: ViewWindow -> Zoom.initial(w, aspect) },
-                                "Square" to { w: ViewWindow -> Zoom.square(w, aspect) },
-                            ).forEach { (label, op) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = {
-                                    vm.updateViewWindow(op(vm.viewWindow))
-                                    zoomMenu = false
-                                    if (mode is Mode.Result) mode = Mode.Pan
-                                })
-                            }
-                        }
-                    }
-                    Box(Modifier.weight(1f)) {
-                        ToolButton(Icons.Default.Calculate, "G-Solv", onClick = { solveMenu = true }, modifier = Modifier.fillMaxWidth())
-                        DropdownMenu(expanded = solveMenu, onDismissRequest = { solveMenu = false }) {
-                            Solve.entries.forEach { s ->
-                                DropdownMenuItem(text = { Text(s.label) }, onClick = {
-                                    solveMenu = false
-                                    startSolve(s)
-                                })
-                            }
-                        }
-                    }
-                    ToolButton(Icons.Default.AspectRatio, "V-Win", onClick = { showWindow = true }, modifier = Modifier.weight(1f))
+            ToolBar {
+                if (short) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 }
+                ToolButton(Icons.Default.TouchApp, "Trace", active = mode is Mode.Trace, onClick = {
+                    mode = if (mode is Mode.Trace || plots.isEmpty()) Mode.Pan else {
+                        val p = plots.first()
+                        val w = vm.viewWindow
+                        Mode.Trace(0, when (p.fn.type) {
+                            GraphType.Y -> (w.xmin + w.xmax) / 2
+                            GraphType.X -> (w.ymin + w.ymax) / 2
+                            else -> w.tmin
+                        })
+                    }
+                }, modifier = Modifier.weight(1f))
+                Box(Modifier.weight(1f)) {
+                    ToolButton(Icons.Default.ZoomIn, "Zoom", onClick = { zoomMenu = true }, active = zoomMenu, modifier = Modifier.fillMaxWidth())
+                    val aspect = if (size.width > 0) size.height.toDouble() / size.width else 1.0
+                    ToolMenu(
+                        zoomMenu, { zoomMenu = false },
+                        listOf<Pair<String, (ViewWindow) -> ViewWindow>>(
+                            "Zoom in ×2" to { w -> Zoom.factor(w, 0.5) },
+                            "Zoom out ×2" to { w -> Zoom.factor(w, 2.0) },
+                            "Auto (fit Y)" to { w -> Zoom.auto(w, yPlots) },
+                            "Standard ±10" to { w -> Zoom.standard(w) },
+                            "Trig" to { w -> Zoom.trig(w, unit) },
+                            "Initial" to { w -> Zoom.initial(w, aspect) },
+                            "Square" to { w -> Zoom.square(w, aspect) },
+                        ).map { (label, zoom) ->
+                            label to {
+                                vm.updateViewWindow(zoom(vm.viewWindow))
+                                if (mode is Mode.Result) mode = Mode.Pan
+                            }
+                        },
+                    )
+                }
+                Box(Modifier.weight(1f)) {
+                    ToolButton(Icons.Default.Calculate, "G-Solv", onClick = { solveMenu = true }, active = solveMenu || mode is Mode.Result, modifier = Modifier.fillMaxWidth())
+                    ToolMenu(solveMenu, { solveMenu = false }, Solve.entries.map { s -> s.label to { startSolve(s) } })
+                }
+                ToolButton(Icons.Default.AspectRatio, "V-Win", onClick = { showWindow = true }, modifier = Modifier.weight(1f))
             }
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             GraphCanvas(
                 vm = vm,
+                shown = shown,
                 plots = plots,
                 mode = mode,
                 pointOf = ::pointOf,
                 onSize = { size = it },
                 onTrace = { t -> (mode as? Mode.Trace)?.let { mode = it.copy(param = t) } },
             )
-            Column(Modifier.align(Alignment.TopCenter).padding(8.dp)) {
-                when (val m = mode) {
+            val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+            AnimatedContent(
+                mode, Modifier.align(Alignment.TopCenter).padding(12.dp),
+                transitionSpec = { (slideInVertically(slide) { -it } + fadeIn()) togetherWith (slideOutVertically(slide) { -it } + fadeOut()) using SizeTransform(clip = false) },
+                contentAlignment = Alignment.TopCenter,
+                // Moving along a curve is the same card with other numbers.
+                contentKey = { it::class },
+                label = "info",
+            ) { m ->
+                when (m) {
                     is Mode.Trace -> plots.getOrNull(m.plot)?.let { p ->
                         val (x, y) = pointOf(p, m.param)
                         InfoCard(
@@ -276,6 +293,7 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                         InfoCard(
                             p = m.plot,
                             title = m.title + if (m.points.size > 1) "  ${m.index + 1}/${m.points.size}" else "",
+                            roll = true,
                             lines = listOfNotNull(pt?.let { "X=${fmt(it.first)}   Y=${fmt(it.second)}" }, m.value),
                             onPrev = if (m.points.size > 1) ({ mode = m.copy(index = (m.index + m.points.size - 1) % m.points.size) }) else null,
                             onNext = if (m.points.size > 1) ({ mode = m.copy(index = (m.index + 1) % m.points.size) }) else null,
@@ -283,8 +301,8 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                         )
                     }
                     Mode.Pan -> if (plots.isEmpty()) {
-                        Surface(shape = corner(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                            Text("No graphs selected. Enter functions on the Graph list.", modifier = Modifier.padding(12.dp))
+                        Surface(shape = corner(32.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            NothingYet(Icons.AutoMirrored.Filled.ShowChart, "No graphs selected. Enter functions on the Graph list.")
                         }
                     }
                 }
@@ -367,39 +385,48 @@ private fun InfoCard(
     p: Plot?,
     lines: List<String>,
     title: String? = null,
+    /** Numbers that change now and then roll; ones that follow a finger do not have the time. */
+    roll: Boolean = false,
     onPrev: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     onUp: (() -> Unit)? = null,
     onDown: (() -> Unit)? = null,
     onClose: () -> Unit,
 ) {
-    Surface(shape = corner(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f), tonalElevation = 2.dp) {
-        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = corner(28.dp), color = scheme.surfaceContainerHigh.copy(alpha = 0.95f), shadowElevation = 3.dp, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+        Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (p != null) {
-                    Box(Modifier.size(10.dp).background(p.color, CircleShape))
-                    Text(" ${p.label}=", style = MaterialTheme.typography.labelLarge)
-                    Box(Modifier.weight(1f, fill = false)) { MathView(p.fn.expr, fontSize = 16.sp) }
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    if (p != null) {
+                        Box(Modifier.size(14.dp).background(p.color, CircleShape))
+                        Text("  ${p.label}=", style = MaterialTheme.typography.titleSmall)
+                        MathView(p.fn.expr, Modifier.weight(1f, fill = false), fontSize = 18.sp)
+                    }
+                    if (title != null) Text("  $title", style = MaterialTheme.typography.titleSmall, color = scheme.primary, maxLines = 1)
                 }
-                if (title != null) Text("  $title", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                if (onUp != null) IconButton(onClick = onUp) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous graph") }
-                if (onDown != null) IconButton(onClick = onDown) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next graph") }
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Close") }
+                if (onUp != null) IconButton(onClick = onUp, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous graph") }
+                if (onDown != null) IconButton(onClick = onDown, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next graph") }
+                IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Default.Close, contentDescription = "Close") }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f, fill = false)) {
-                    lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                Column(Modifier.weight(1f)) {
+                    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                    lines.forEach { if (roll) RollingText(it, style = style) else Text(it, style = style, maxLines = 1) }
                 }
-                if (onPrev != null) IconButton(onClick = onPrev) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous") }
-                if (onNext != null) IconButton(onClick = onNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next") }
+                if (onPrev != null) FilledTonalIconButton(onClick = onPrev, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous") }
+                if (onNext != null) FilledTonalIconButton(onClick = onNext, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next") }
             }
         }
     }
 }
 
+private fun ViewWindow.edges() = listOf(xmin, xmax, ymin, ymax)
+
 @Composable
 private fun GraphCanvas(
     vm: CalcViewModel,
+    shown: Glide,
     plots: List<Plot>,
     mode: Mode,
     pointOf: (Plot, Double) -> Pair<Double, Double>,
@@ -451,11 +478,32 @@ private fun GraphCanvas(
                 val ny0 = cy - (cy - w.ymin) / zoomY + pan.y * sy
                 val ny1 = cy + (w.ymax - cy) / zoomY + pan.y * sy
                 if (nx1 - nx0 > 1e-9 && ny1 - ny0 > 1e-9 && nx1 - nx0 < 1e12 && ny1 - ny0 < 1e12) {
+                    shown.jump(listOf(nx0, nx1, ny0, ny1))
                     vm.updateViewWindow(w.copy(xmin = nx0, xmax = nx1, ymin = ny0, ymax = ny1))
                 }
             }
         }
     }
+
+    val result = mode as? Mode.Result
+    val moving = decorativeMotion()
+    // The mark travels from one result to the next; while tracing it stays under the finger.
+    val place = when (mode) {
+        is Mode.Trace -> tracePlot?.let { pointOf(it, mode.param) }
+        is Mode.Result -> mode.points.getOrNull(mode.index)
+        Mode.Pan -> null
+    }?.takeIf { it.first.isFinite() && it.second.isFinite() }
+    val mark = remember(tracing, result?.title, result?.plot) { place?.let { Glide(it.toList()) } }
+    val hop = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    if (tracing) place?.let { mark?.jump(it.toList()) }
+    LaunchedEffect(place) {
+        val to = place?.toList() ?: return@LaunchedEffect
+        if (mark != null && mark.target != to) if (moving) mark.glide(to, hop) else mark.jump(to)
+    }
+    val pulse by rememberSeconds(moving && place != null)
+    // The area under a curve is filled from its lower limit on.
+    val swept = remember(result?.area, result?.plot) { Animatable(if (moving) 0f else 1f) }
+    LaunchedEffect(swept) { swept.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
 
     Canvas(
         Modifier
@@ -465,32 +513,26 @@ private fun GraphCanvas(
             .then(gestures),
     ) {
         val w = window
-        val vp = Viewport(w.xmin, w.xmax, w.ymin, w.ymax, size.width, size.height)
+        val (xmin, xmax, ymin, ymax) = shown.now
+        val vp = Viewport(xmin, xmax, ymin, ymax, size.width, size.height)
         drawGridAndAxes(vp, w.xscl, w.yscl, prefs.graphGrid, prefs.graphAxes, prefs.graphLabels, colors, measurer)
 
-        (mode as? Mode.Result)?.let { r ->
-            val area = r.area
-            val p = r.plot
-            if (area != null && p != null) shade(vp, p, area.first, area.second)
-        }
+        val area = result?.area
+        if (area != null && result.plot != null) shade(vp, result.plot, area.first, area.first + (area.second - area.first) * swept.value)
         for (p in plots) drawPlot(vp, p, w, lineWidth, drawn.value, pointOf)
 
-        val marker: Pair<Pair<Double, Double>, androidx.compose.ui.graphics.Color>? = when (mode) {
-            is Mode.Trace -> tracePlot?.let { pointOf(it, mode.param) to it.color }
-            is Mode.Result -> mode.points.getOrNull(mode.index)?.let { it to (mode.plot?.color ?: scheme.primary) }
-            Mode.Pan -> null
-        }
-        marker?.let { (pt, color) ->
-            val (x, y) = pt
-            if (x.isFinite() && y.isFinite()) {
-                val px = vp.sx(x)
-                val py = vp.sy(y)
-                val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-                drawLine(scheme.onSurface.copy(alpha = 0.5f), Offset(px, 0f), Offset(px, size.height), 1.5f, pathEffect = dash)
-                drawLine(scheme.onSurface.copy(alpha = 0.5f), Offset(0f, py), Offset(size.width, py), 1.5f, pathEffect = dash)
-                drawCircle(color, radius = 7.dp.toPx(), center = Offset(px, py))
-                drawCircle(scheme.surface, radius = 3.dp.toPx(), center = Offset(px, py))
-            }
+        if (mark != null && place != null) {
+            val (x, y) = mark.now
+            val colour = tracePlot?.color ?: result?.plot?.color ?: scheme.primary
+            val at = Offset(vp.sx(x), vp.sy(y))
+            val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+            drawLine(scheme.onSurface.copy(alpha = 0.5f), Offset(at.x, 0f), Offset(at.x, size.height), 1.5f, pathEffect = dash)
+            drawLine(scheme.onSurface.copy(alpha = 0.5f), Offset(0f, at.y), Offset(size.width, at.y), 1.5f, pathEffect = dash)
+            // A ring that spreads and fades, over and over.
+            val ring = pulse / 1.6f % 1f
+            if (pulse > 0f) drawCircle(colour.copy(alpha = 0.35f * (1f - ring)), radius = (8 + 16 * ring).dp.toPx(), center = at)
+            drawCircle(colour, radius = 8.dp.toPx(), center = at)
+            drawCircle(scheme.surface, radius = 3.dp.toPx(), center = at)
         }
     }
 }

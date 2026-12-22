@@ -3,6 +3,8 @@ package com.l0gic0l.casiocalc.ui.graph
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -10,18 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import com.l0gic0l.casiocalc.data.ViewWindow
-import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -29,19 +27,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
-import com.l0gic0l.casiocalc.math.Calculator
+import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.CalcException
+import com.l0gic0l.casiocalc.math.Calculator
+import com.l0gic0l.casiocalc.math.eval.AngleUnit
 import com.l0gic0l.casiocalc.math.eval.Memory
 import com.l0gic0l.casiocalc.math.eval.Settings
+import com.l0gic0l.casiocalc.math.eval.Trig
 import com.l0gic0l.casiocalc.math.graph.FastCompiler
 import com.l0gic0l.casiocalc.math.graph.RealFn
 import com.l0gic0l.casiocalc.math.parse.Parser
+import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
-import java.util.Locale
+import kotlin.math.sin
 
 private val lightPalette = listOf(
     Color(0xFF1E63D6), Color(0xFFD32F2F), Color(0xFF2E7D32), Color(0xFF8E24AA), Color(0xFFEF6C00), Color(0xFF00838F),
@@ -95,6 +99,17 @@ fun preparePlots(functions: List<GraphFunction>, memory: Memory, settings: Setti
         }
     }
     return plots to errors
+}
+
+/** Where a plot is for its parameter: x for Y=, y for X=, and θ (in radians) or T for the others. */
+fun pointOf(p: Plot, t: Double, unit: AngleUnit): Pair<Double, Double> = when (p.fn.type) {
+    GraphType.Y -> t to p.f.eval(t)
+    GraphType.X -> p.f.eval(t) to t
+    GraphType.R -> {
+        val r = p.f.eval(Trig.fromRadians(t, unit))
+        r * cos(t) to r * sin(t)
+    }
+    GraphType.PARAM -> p.f.eval(t) to (p.g?.eval(t) ?: Double.NaN)
 }
 
 /** Maps between world coordinates and pixels for a canvas of [width]×[height]. */

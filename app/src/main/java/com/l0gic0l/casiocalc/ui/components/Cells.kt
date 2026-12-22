@@ -11,12 +11,15 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,6 +39,7 @@ import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Value
 import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.theme.LocalCorners
+import kotlinx.coroutines.delay
 
 /** Where a cell is in a table of a fixed size, whose outer corners are large. */
 class CellPlace(val row: Int, val column: Int, val rows: Int, val columns: Int)
@@ -73,6 +77,9 @@ fun ValueCell(
     place: CellPlace? = null,
     /** Stands out from the other cells, as the right-hand side of an equation does. */
     accent: Boolean = false,
+    /** What stands in an empty cell that can be filled in. */
+    hint: String? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -83,15 +90,24 @@ fun ValueCell(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val container by animateColorAsState(
-        if (selected) scheme.primaryContainer else if (accent) scheme.secondaryContainer else scheme.surfaceContainer,
+        if (selected) scheme.primaryContainer else if (accent) scheme.secondaryContainer else if (enabled) scheme.surfaceContainer else scheme.surfaceContainerLow,
         MaterialTheme.motionScheme.fastEffectsSpec(), label = "cellColour",
     )
     val shape = cellShape(place, selected || pressed)
+    // The cell being edited stays in sight when the keypad slides up beneath it.
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) {
+        if (selected) {
+            delay(400)
+            requester.bringIntoView()
+        }
+    }
     Surface(
         shape = shape,
         color = container,
         contentColor = if (selected) scheme.onPrimaryContainer else if (accent) scheme.onSecondaryContainer else scheme.onSurface,
         modifier = Modifier
+            .bringIntoViewRequester(requester)
             .padding(1.dp)
             .size(width - 2.dp, height)
             .semantics {
@@ -99,10 +115,10 @@ fun ValueCell(
                 contentDescription = if (description != null) "$description: $text" else text
             }
             .clip(shape)
-            .combinedClickable(interaction, LocalIndication.current, onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(interaction, LocalIndication.current, enabled = enabled, onClick = onClick, onLongClick = onLongClick),
     ) {
         Box(Modifier.padding(horizontal = 8.dp).horizontalScroll(rememberScrollState()), contentAlignment = Alignment.CenterEnd) {
-            if (row != null) MathView(row, fontSize = 18.sp)
+            if (row != null) MathView(row, fontSize = 18.sp) else if (hint != null) Text(hint, style = MaterialTheme.typography.titleMedium, color = scheme.outline)
         }
     }
 }

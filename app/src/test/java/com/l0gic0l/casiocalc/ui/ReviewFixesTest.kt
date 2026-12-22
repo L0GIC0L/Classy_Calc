@@ -64,8 +64,8 @@ class ReviewFixesTest {
     @Test fun deletingTheMatrixClosesItsEditor() {
         compose.setContent { CasioCalcTheme(mode = ThemeMode.LIGHT, dynamicColor = false) { MatrixScreen(vm, {}) } }
         compose.onNodeWithText("Mat A").performClick()
-        compose.onNodeWithContentDescription("Increase Rows").performClick()
-        compose.onNodeWithContentDescription("Increase Columns").performClick()
+        compose.onNodeWithContentDescription("More: Rows").performClick()
+        compose.onNodeWithContentDescription("More: Columns").performClick()
         compose.onNodeWithContentDescription("Mat A row 3 column 3", substring = true).performClick()
         compose.waitForIdle()
         assertEquals(1, compose.onAllNodesWithContentDescription("Execute").fetchSemanticsNodes().size)
