@@ -584,7 +584,7 @@ private fun LineRow(line: Line, shape: Shape, code: Boolean, tapLabel: String, o
             )
         }
         Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            line.mark?.let { Surface(shape = corner(6.dp), color = it, modifier = Modifier.padding(end = 14.dp).size(18.dp)) {} }
+            line.mark?.let { Surface(shape = corner(6.dp), color = it, border = BorderStroke(1.dp, scheme.outlineVariant), modifier = Modifier.padding(end = 14.dp).size(18.dp)) {} }
             if (long) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     labels(Modifier)

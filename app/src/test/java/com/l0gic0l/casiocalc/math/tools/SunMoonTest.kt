@@ -215,4 +215,48 @@ class SunMoonTest {
         assertTrue(SunMoon.sunPosition(d.sunset!!.toInstant(), lat, lon).azimuth in 305.0..320.0)
         assertTrue(SunMoon.sunPosition(Instant.parse("2026-06-21T23:30:00Z"), lat, lon).altitude < 0)
     }
+
+    /** Every five minutes of a solar day the golden and blue hours must agree with how high the sun stands. */
+    @Test fun goldenAndBlueHoursFollowTheSunEverywhere() {
+        val zone = ZoneId.of("UTC")
+        for (lat in listOf(0.0, 40.0, 51.5, 60.0, 66.0, 69.65, 78.2, 85.0, -33.9, -69.0, -89.0)) for (month in 1..12) {
+            val date = LocalDate.of(2026, month, 21)
+            val d = SunMoon.sunDay(date, lat, 0.0, zone)
+            for (m in -720 until 720 step 5) {
+                val t = d.noon.plusMinutes(m.toLong())
+                val h = SunMoon.sunPosition(t.toInstant(), lat, 0.0).altitude
+                fun check(name: String, morning: Span?, evening: Span?, low: Double, high: Double) {
+                    // Close to a limit a minute decides; where the sun circles nearly level, a whole hour.
+                    if (abs(h - low) < 0.4 || abs(h - high) < 0.4) return
+                    fun inside(s: Span?, at: ZonedDateTime) = s != null && !at.isBefore(s.start) && !at.isAfter(s.end)
+                    // A night's hour ends on the next morning, which is this one a day on.
+                    val said = inside(morning, t) || inside(evening, t) || inside(evening, t.plusDays(1))
+                    assertEquals("$name at $lat on $date, $t with the sun at $h", h in low..high, said)
+                }
+                check("golden", d.goldenMorning, d.goldenEvening, SunMoon.GOLDEN_BOTTOM, SunMoon.GOLDEN_TOP)
+                check("blue", d.blueMorning, d.blueEvening, SunMoon.CIVIL_ALTITUDE, SunMoon.GOLDEN_BOTTOM)
+            }
+        }
+    }
+
+    /** The path runs from midnight to midnight, also on the day of 23 hours, and crosses the horizon at sunrise. */
+    @Test fun theSunsPathAgreesWithItsTimes() {
+        val zone = ZoneId.of("Europe/London")
+        for (date in listOf(LocalDate.of(2026, 3, 29), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 12, 22))) {
+            val path = SunMoon.sunPath(date, 51.4779, 0.0, zone, 1440)
+            assertEquals(1441, path.size)
+            val start = date.atStartOfDay(zone)
+            val minutes = Duration.between(start, date.plusDays(1).atStartOfDay(zone)).toMinutes()
+            val up = path.indexOfFirst { it > SunMoon.SUNRISE_ALTITUDE }
+            assertWithin("sunrise on the path of $date", SunMoon.sunDay(date, 51.4779, 0.0, zone).sunrise!!, start.plusSeconds(up * minutes * 60 / 1440), 2)
+        }
+    }
+
+    @Test fun theMoonsPhaseIsZeroWhenItIsNew() {
+        val zone = ZoneId.of("UTC")
+        val m = SunMoon.moonDay(LocalDate.of(2026, 11, 30), 51.4779, 0.0, zone)
+        val new = SunMoon.moonPhase(m.nextNew.toInstant())
+        assertEquals(0.0, minOf(new, 1 - new), 0.001)
+        assertEquals(0.5, SunMoon.moonPhase(m.nextFull.toInstant()), 0.001)
+    }
 }

@@ -20,7 +20,11 @@ enum class Polar { NONE, ALWAYS_UP, ALWAYS_DOWN }
 
 data class Span(val start: ZonedDateTime, val end: ZonedDateTime)
 
-/** One day of the sun. The twilight and light spans run from the morning limit to the evening limit. */
+/**
+ * One day of the sun. The twilight spans run from the morning limit to the evening limit. A golden or blue hour that
+ * lasts from morning to evening, as the sun never gets above it, is the morning's; one that lasts through the
+ * night, as the sun never gets below it, is the evening's.
+ */
 data class SunDay(
     val sunrise: ZonedDateTime?,
     val sunset: ZonedDateTime?,
@@ -162,6 +166,23 @@ object SunMoon {
         fun at(altitude: Double, rising: Boolean) = zdt(crossing(noon, midnight, altitude, rising, lat, lon))
         fun span(from: ZonedDateTime?, to: ZonedDateTime?) = if (from != null && to != null) Span(from, to) else null
 
+        /** When the sun is between two altitudes, in the morning and in the evening. */
+        fun between(low: Double, high: Double): Pair<Span?, Span?> {
+            val lowUp = at(low, true)
+            val highUp = at(high, true)
+            val highDown = at(high, false)
+            val declination = sunEq(noon).declination
+            return when {
+                lowUp != null && highUp != null -> Span(lowUp, highUp) to span(highDown, at(low, false))
+                lowUp != null -> span(lowUp, at(low, false)) to null
+                highUp != null -> null to span(highDown, zdt(crossing(noon + 1, midnight + 1, high, true, lat, lon)))
+                cosHourAngle(low, lat, declination) < -1 && cosHourAngle(high, lat, declination) > 1 -> span(zdt(noon - 0.5), zdt(noon + 0.5)) to null
+                else -> null to null
+            }
+        }
+
+        val golden = between(GOLDEN_BOTTOM, GOLDEN_TOP)
+        val blue = between(CIVIL_ALTITUDE, GOLDEN_BOTTOM)
         val sunrise = at(SUNRISE_ALTITUDE, true)
         val sunset = at(SUNRISE_ALTITUDE, false)
         val cosH = cosHourAngle(SUNRISE_ALTITUDE, lat, sunEq(noon).declination)
@@ -183,10 +204,10 @@ object SunMoon {
             civil = span(at(CIVIL_ALTITUDE, true), at(CIVIL_ALTITUDE, false)),
             nautical = span(at(NAUTICAL_ALTITUDE, true), at(NAUTICAL_ALTITUDE, false)),
             astronomical = span(at(ASTRONOMICAL_ALTITUDE, true), at(ASTRONOMICAL_ALTITUDE, false)),
-            goldenMorning = span(at(GOLDEN_BOTTOM, true), at(GOLDEN_TOP, true)),
-            goldenEvening = span(at(GOLDEN_TOP, false), at(GOLDEN_BOTTOM, false)),
-            blueMorning = span(at(CIVIL_ALTITUDE, true), at(GOLDEN_BOTTOM, true)),
-            blueEvening = span(at(GOLDEN_BOTTOM, false), at(CIVIL_ALTITUDE, false)),
+            goldenMorning = golden.first,
+            goldenEvening = golden.second,
+            blueMorning = blue.first,
+            blueEvening = blue.second,
             polar = polar,
         )
     }
@@ -209,6 +230,13 @@ object SunMoon {
             azimuth = if (hourAngle > 0) norm360(a + 180.0) else norm360(540.0 - a)
         }
         return SunPosition(90.0 - zenith, azimuth)
+    }
+
+    /** The sun's altitude at [steps] + 1 moments, from the midnight that begins [date] to the one that ends it. */
+    fun sunPath(date: LocalDate, lat: Double, lon: Double, zone: ZoneId, steps: Int): FloatArray {
+        val start = date.atStartOfDay(zone).toInstant()
+        val length = Duration.between(start, date.plusDays(1).atStartOfDay(zone).toInstant()).toMillis()
+        return FloatArray(steps + 1) { sunPosition(start.plusMillis(length * it / steps), lat, lon).altitude.toFloat() }
     }
 
     // ---- The moon (Meeus ch. 47, main terms) ---------------------------------------------------------
@@ -449,6 +477,12 @@ object SunMoon {
         "Full moon", "Waning gibbous", "Last quarter", "Waning crescent",
     )
 
+    /** How many degrees the moon is ahead of the sun. */
+    private fun elongationAt(at: Instant) = jd(at).let { norm360(moonEclipticAt(it).longitude - sunEq(it).apparentLongitude) }
+
+    /** The phase at [at], 0…1 from new moon to new moon. */
+    fun moonPhase(at: Instant): Double = elongationAt(at) / 360.0
+
     fun moonDay(date: LocalDate, lat: Double, lon: Double, zone: ZoneId): MoonDay {
         val start = date.atStartOfDay(zone).toInstant()
         val end = date.plusDays(1).atStartOfDay(zone).toInstant()
@@ -461,7 +495,6 @@ object SunMoon {
         val illuminated = (1 - cosD(psi)) / 2
         // A principal phase names the local day on which its exact moment falls; other days take the
         // in-between name, so the day before last quarter reads "Waning gibbous", not "Last quarter".
-        fun elongationAt(at: Instant) = jd(at).let { norm360(moonEclipticAt(it).longitude - sunEq(it).apparentLongitude) }
         val e0 = elongationAt(start)
         val span = norm360(elongationAt(end) - e0)
         val principal = (0..3).firstOrNull { norm360(it * 90.0 - e0) < span }

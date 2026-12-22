@@ -3,16 +3,21 @@ package com.l0gic0l.casiocalc.ui
 import android.app.Application
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.l0gic0l.casiocalc.data.FloatState
 import com.l0gic0l.casiocalc.data.ResistorState
 import com.l0gic0l.casiocalc.data.SavedState
+import com.l0gic0l.casiocalc.data.SunLocation
 import com.l0gic0l.casiocalc.data.ToolField
 import com.l0gic0l.casiocalc.data.UiPrefs
 import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
@@ -22,8 +27,11 @@ import com.l0gic0l.casiocalc.ui.tools.FormulaGroupScreen
 import com.l0gic0l.casiocalc.ui.tools.FormulaScreen
 import com.l0gic0l.casiocalc.ui.tools.Ieee754Screen
 import com.l0gic0l.casiocalc.ui.tools.ResistorScreen
+import com.l0gic0l.casiocalc.ui.tools.SunMoonScreen
 import java.io.File
 import java.time.Duration
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -147,6 +155,54 @@ class ToolScreenTest {
         compose.waitForIdle()
         assertEquals("4701", vm.resistor.smd)
         compose.onNodeWithText("4-digit code").assertExists()
+    }
+
+    private fun sky(at: String, place: SunLocation) {
+        vm.updateSunLocation(place)
+        val now = LocalDateTime.parse(at).atZone(ZoneId.of("Europe/London"))
+        show { SunMoonScreen(vm, {}, today = now) }
+        compose.waitForIdle()
+    }
+
+    @Test fun theSunIsMovedThroughTheDay() {
+        sky("2026-12-22T12:00", SunLocation())
+        compose.onNodeWithText("12:00  Daylight").assertExists()
+        compose.onNodeWithContentDescription("Sunrise = 08:03").assertExists()
+        // A quarter of the way across is six in the morning.
+        compose.onNodeWithContentDescription("Path of the sun over the day").performTouchInput { click(Offset(width * 0.25f, height / 2f)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("06:00  Astronomical twilight").assertExists()
+        compose.onNodeWithContentDescription("Back to now").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("12:00  Daylight").assertExists()
+    }
+
+    @Test fun anotherDayHasAnotherSunrise() {
+        sky("2026-12-22T12:00", SunLocation())
+        compose.onNodeWithContentDescription("The day after").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Tomorrow").assertExists()
+        compose.onNodeWithContentDescription("Sunrise = 08:04").assertExists()
+    }
+
+    /** The midnight sun: nothing rises or sets, and the golden hour lasts through the night. */
+    @Test fun theSunThatDoesNotSet() {
+        sky("2026-06-21T12:00", SunLocation(69.65, 18.96, "Tromsø"))
+        compose.onNodeWithText("The sun does not set today").assertExists()
+        compose.onNodeWithText("Around 21 June the sun does not set; around 21 December it does not rise.").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("Civil twilight = all day").assertExists()
+        compose.onNodeWithContentDescription("Blue hour = none").assertExists()
+    }
+
+    @Test fun aLatitudeBeyondThePoleIsRefused() {
+        sky("2026-12-22T12:00", SunLocation())
+        compose.onNodeWithContentDescription("Latitude").performScrollTo().performTextReplacement("95")
+        compose.waitForIdle()
+        compose.onNodeWithText("Between −90 and 90").assertExists()
+        assertEquals("the last good place stays", 51.4779, vm.sunLocation.lat, 0.0)
+        compose.onNodeWithContentDescription("Latitude").performTextReplacement("−33.87")
+        compose.waitForIdle()
+        assertEquals(-33.87, vm.sunLocation.lat, 0.0)
     }
 
     @Test fun inputsSurviveSaveAndLoad() {

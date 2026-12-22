@@ -224,7 +224,7 @@ internal fun morphing(target: FloatArray): () -> FloatArray {
         to = next
         if (moving) progress.animateTo(1f, spec)
     }
-    return ::now
+    return remember { ::now }
 }
 
 /** The heights a chart shows: from [low] to [high]. */
