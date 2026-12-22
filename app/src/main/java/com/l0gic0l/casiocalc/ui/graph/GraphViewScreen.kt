@@ -102,6 +102,7 @@ import com.l0gic0l.casiocalc.ui.expressive.RollingText
 import com.l0gic0l.casiocalc.ui.expressive.pressedStackShape
 import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.math.spokenAs
 import com.l0gic0l.casiocalc.ui.motion.Glide
 import com.l0gic0l.casiocalc.ui.motion.decorativeMotion
 import com.l0gic0l.casiocalc.ui.motion.rememberSeconds
@@ -424,7 +425,7 @@ private fun InfoCard(
                     if (p != null) {
                         Box(Modifier.size(14.dp).background(p.color, CircleShape))
                         Text("  ${p.label}=", style = MaterialTheme.typography.titleSmall)
-                        MathView(p.fn.expr, Modifier.weight(1f, fill = false), fontSize = 18.sp)
+                        MathView(p.fn.expr, Modifier.weight(1f, fill = false).spokenAs(p.fn.expr), fontSize = 18.sp)
                     }
                     if (title != null) Text("  $title", style = MaterialTheme.typography.titleSmall, color = scheme.primary, maxLines = 1)
                 }
@@ -445,6 +446,15 @@ private fun InfoCard(
 }
 
 private fun ViewWindow.edges() = listOf(xmin, xmax, ymin, ymax)
+
+/** What the picture shows, for those who cannot see it. */
+private fun spoken(plots: List<Plot>, w: ViewWindow): String {
+    val graphs = plots.joinToString("; ") { p ->
+        "${p.label} = ${RowText.linear(p.fn.expr)}" + if (p.fn.type == GraphType.PARAM) ", Yt${p.index + 1} = ${RowText.linear(p.fn.expr2)}" else ""
+    }
+    return (if (plots.isEmpty()) "Empty graph" else "Graph of $graphs") +
+        ". X from ${shownNumber(w.xmin)} to ${shownNumber(w.xmax)}, Y from ${shownNumber(w.ymin)} to ${shownNumber(w.ymax)}"
+}
 
 @Composable
 private fun GraphCanvas(
@@ -531,6 +541,7 @@ private fun GraphCanvas(
     Canvas(
         Modifier
             .fillMaxSize()
+            .semantics { contentDescription = spoken(plots, window) }
             .background(scheme.surfaceContainerLowest)
             .onSizeChanged(onSize)
             .then(gestures),

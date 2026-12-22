@@ -85,6 +85,7 @@ import com.l0gic0l.casiocalc.ui.expressive.rememberMorphingShape
 import com.l0gic0l.casiocalc.ui.math.MathView
 import com.l0gic0l.casiocalc.ui.math.ScrollingMath
 import com.l0gic0l.casiocalc.ui.math.rememberMathLayout
+import com.l0gic0l.casiocalc.ui.math.spokenAs
 import com.l0gic0l.casiocalc.ui.motion.shaking
 import com.l0gic0l.casiocalc.ui.theme.corner
 import com.l0gic0l.casiocalc.ui.tools.MainButton
@@ -211,10 +212,10 @@ internal fun ResultCard(content: @Composable () -> Unit) {
     }
 }
 
-/** Math in a result or a step, which TalkBack reads in its linear form, as (X^4ln(X))/4. */
+/** Maths in a result or a step, which TalkBack reads too. */
 @Composable
 internal fun SpokenMath(row: MathRow, modifier: Modifier = Modifier, fontSize: TextUnit = 24.sp) {
-    ScrollingMath(row, modifier.semantics { contentDescription = RowText.linear(row) }, fontSize = fontSize)
+    ScrollingMath(row, modifier.spokenAs(row), fontSize = fontSize)
 }
 
 /**

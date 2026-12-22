@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -184,7 +185,10 @@ private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
         val newest = history.lastOrNull()?.id
         var seen by remember { mutableStateOf(newest) }
         var confetti by remember { mutableStateOf<Long?>(null) }
+        // How far the line had been typed when that answer came: it is news until something more is typed.
+        var answeredAt by remember { mutableIntStateOf(-1) }
         LaunchedEffect(newest) {
+            if (newest != null && newest != seen) answeredAt = vm.runInput.revision
             if (newest != null && newest != seen && vm.prefs.celebrate) confetti = newest.takeIf { Celebration.of(history.last().value) != null }
             if (newest != null && newest != seen && vm.prefs.showResultParticles) {
                 // Roughly where the newest answer lands: just above the input line, at the right.
@@ -195,7 +199,13 @@ private fun HistoryAndInput(vm: CalcViewModel, modifier: Modifier) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, reverseLayout = true) {
             item(key = "input") {
                 Column(Modifier.fillMaxWidth().heightIn(min = if (compact) 48.dp else 72.dp).padding(horizontal = 16.dp, vertical = if (compact) 2.dp else 8.dp)) {
-                    MathInputField(vm.runInput, Modifier.fillMaxWidth(), fontSize = (if (compact) 24f else 30f * scale).sp)
+                    val news = when {
+                        vm.computing -> null
+                        vm.runError != null -> vm.runError
+                        vm.runInput.revision == answeredAt -> history.lastOrNull()?.let { it.spoken(formatter.answer(it)) }
+                        else -> null
+                    }
+                    MathInputField(vm.runInput, Modifier.fillMaxWidth(), fontSize = (if (compact) 24f else 30f * scale).sp, news = news)
                     LivePreview(vm, formatter, (if (compact) 16f else 20f * scale).sp, Modifier.align(Alignment.End))
                     AnimatedVisibility(vm.computing, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -253,6 +263,12 @@ private fun LivePreview(vm: CalcViewModel, formatter: Formatter, fontSize: TextU
     }
 }
 
+/** The answer in the form [entry] is switched to. */
+private fun Formatter.answer(entry: HistoryEntry) = format(entry.value, if (entry.decimal) Formatter.Style.DECIMAL else entry.style)
+
+/** The calculation as TalkBack reads it, as 1+2 = 3. */
+private fun HistoryEntry.spoken(answer: MathRow) = RowText.linear(input) + " = " + RowText.linear(answer)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryItem(
@@ -272,10 +288,7 @@ private fun HistoryItem(
     fun copy(text: String) {
         scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Classy Calc", text))) }
     }
-    val result = remember(entry, entry.decimal, formatter) {
-        val style = if (entry.decimal) Formatter.Style.DECIMAL else entry.style
-        formatter.format(entry.value, style)
-    }
+    val result = remember(entry, entry.decimal, formatter) { formatter.answer(entry) }
     val scheme = MaterialTheme.colorScheme
     val muted = defaultMathColors().copy(normal = scheme.onSurfaceVariant, operator = scheme.onSurfaceVariant)
     // A new answer arrives the way Settings says; one that was already here stays put.
@@ -295,6 +308,7 @@ private fun HistoryItem(
                 },
                 onLongClick = { menu = true },
             )
+            .semantics { contentDescription = listOfNotNull(entry.spoken(result), why).joinToString(". ") }
         val answer = Modifier.reveal(vm.prefs.answerMotion, fresh)
         if (compact) {
             Row(click.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

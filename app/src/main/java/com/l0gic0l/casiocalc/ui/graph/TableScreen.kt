@@ -135,7 +135,7 @@ private fun RangeRow(r: TableRange, onClick: () -> Unit) {
     }
 }
 
-private fun shownNumber(v: Double) = compactNumber(v).replace('-', '−')
+internal fun shownNumber(v: Double) = compactNumber(v).replace('-', '−')
 
 @Composable
 private fun Heading(text: String, colour: Color?, width: Dp) {

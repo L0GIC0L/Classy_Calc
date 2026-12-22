@@ -198,12 +198,12 @@ tap "Pill" && shot 13c-settings-keypad
 to_menu
 shot 13d-menu-new-look
 
-# Run-Matrix: the live preview shows the answer before EXE.
+# Run-Matrix: the live preview shows the answer before EXE, and the history holds it after.
 tap "Run-Matrix"
 tap "1"; tap "+"; tap "2"
 expect "Preview =3" --contains && shot 14-run-preview
 tap "Execute"
-shot 15-run-pill-keys
+expect "1+2 = 3" && shot 15-run-pill-keys
 to_menu
 
 # Toolbox: resistor bands, Ohm's law filling in, IEEE 754 bits of 0.1.

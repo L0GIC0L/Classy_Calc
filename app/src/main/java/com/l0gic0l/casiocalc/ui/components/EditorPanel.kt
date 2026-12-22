@@ -87,7 +87,7 @@ fun EditorPanel(
                     }
                     IconButton(onClick = onCancel) { Icon(Icons.Default.Close, contentDescription = "Close editor") }
                 }
-                MathInputField(input, Modifier.fillMaxWidth().heightIn(min = 40.dp), fontSize = 24.sp)
+                MathInputField(input, Modifier.fillMaxWidth().heightIn(min = 40.dp), fontSize = 24.sp, news = error)
             }
         }
         CalcKeypad(

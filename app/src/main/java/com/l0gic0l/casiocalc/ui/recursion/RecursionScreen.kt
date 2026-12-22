@@ -58,6 +58,7 @@ import com.l0gic0l.casiocalc.ui.form.Line
 import com.l0gic0l.casiocalc.ui.form.ValueRow
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.math.spokenAs
 import com.l0gic0l.casiocalc.ui.tools.Cascade
 import com.l0gic0l.casiocalc.ui.tools.ChoiceCard
 import com.l0gic0l.casiocalc.ui.tools.Curve
@@ -299,7 +300,7 @@ private fun TermRows(terms: List<Terms>, formatter: Formatter) {
                 Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${t.n}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onSurfaceVariant, modifier = Modifier.width(56.dp))
                     for (value in listOf(a.takeIf { showA }, b.takeIf { showB })) {
-                        if (value != null) FitMath(value, 20.sp, Modifier.weight(1f).padding(start = 8.dp).semantics { contentDescription = RowText.linear(value) })
+                        if (value != null) FitMath(value, 20.sp, Modifier.weight(1f).padding(start = 8.dp).spokenAs(value))
                     }
                 }
             }

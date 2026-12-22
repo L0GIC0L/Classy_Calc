@@ -5,15 +5,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.ui.keypad.InputState
 
-/** Editable natural-display line: tap to place the cursor, scrolls sideways to keep it visible. */
+/**
+ * Editable natural-display line: tap to place the cursor, scrolls sideways to keep it visible. TalkBack reads
+ * what is typed when asked to, and [news] of it, an answer or an error, by itself as soon as there is some.
+ */
 @Composable
-fun MathInputField(state: InputState, modifier: Modifier = Modifier, fontSize: TextUnit = 28.sp) {
+fun MathInputField(state: InputState, modifier: Modifier = Modifier, fontSize: TextUnit = 28.sp, news: String? = null) {
     val scroll = rememberScrollState()
     val cache = rememberMathTextCache()
     val layout = rememberMathLayout(state.row, fontSize, state.revision, cache)
@@ -30,7 +39,13 @@ fun MathInputField(state: InputState, modifier: Modifier = Modifier, fontSize: T
         }
         scroll.animateScrollTo(target.coerceIn(0, scroll.maxValue.coerceAtLeast(target)))
     }
-    Box(modifier.horizontalScroll(scroll)) {
+    val typed = remember(state, state.revision) { "Input: " + if (state.isEmpty) "empty" else RowText.linear(state.row) }
+    Box(
+        modifier.semantics {
+            contentDescription = if (news == null) typed else "$news. $typed"
+            if (news != null) liveRegion = LiveRegionMode.Polite
+        }.horizontalScroll(scroll),
+    ) {
         MathCanvas(
             layout,
             cache,

@@ -49,6 +49,7 @@ import com.l0gic0l.casiocalc.ui.form.FormTab
 import com.l0gic0l.casiocalc.ui.form.item
 import com.l0gic0l.casiocalc.ui.form.numberRow
 import com.l0gic0l.casiocalc.ui.math.MathView
+import com.l0gic0l.casiocalc.ui.math.spokenAs
 import com.l0gic0l.casiocalc.ui.tools.ToolNote
 
 private val CATEGORY = FormChoice("conv.category", "Quantity", Conversions.categories.map { it.name })
@@ -118,7 +119,7 @@ private fun ConstantRow(c: Constant, formatter: Formatter, index: Int, count: In
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(c.name, style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    MathView(row, fontSize = 16.sp)
+                    MathView(row, Modifier.spokenAs(row), fontSize = 16.sp)
                     if (c.unit.isNotEmpty()) Text("  " + c.unit, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
             }

@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.DigitGroups
 import com.l0gic0l.casiocalc.data.MathFont
 import com.l0gic0l.casiocalc.math.editor.MathRow
+import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.layout.CursorStop
 import com.l0gic0l.casiocalc.math.layout.DrawOp
 import com.l0gic0l.casiocalc.math.layout.LayoutEngine
@@ -99,6 +102,9 @@ fun rememberMathLayout(row: MathRow, fontSize: TextUnit, revision: Int = 0, cach
     }
     return remember(row, revision, sizePx, cache, mark) { LayoutEngine(cache.widths, mark).layout(row, sizePx) }
 }
+
+/** Drawn maths has no text for TalkBack; this has it read [row] in its linear form, as (X^4ln(X))/4. */
+fun Modifier.spokenAs(row: MathRow) = semantics { contentDescription = RowText.linear(row) }
 
 /**
  * Draws an expression in natural display. With [cursor] set, a blinking cursor is drawn there;
