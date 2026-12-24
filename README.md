@@ -170,7 +170,11 @@ continues from Ans, ▲ recalls earlier calculations, and ◀ or ▶ reopens the
 
 ## Install
 
-Every push builds the APKs in GitHub Actions (**Actions → Build APK → Artifacts**, `classy-calc-apk`):
+**[Download the APK](https://github.com/L0GIC0L/Classy_Calc/releases/latest)**
+
+To try a change before it is released, every push also builds test APKs in GitHub Actions
+(**Actions → Build APK → Artifacts**, `classy-calc-apk`). They carry another signature, so uninstall
+one before installing the other:
 
 - `app-release.apk` — optimised (3 MB), signed with the standard debug key so it installs directly.
 - `app-debug.apk` — unoptimised build for development.
@@ -197,22 +201,31 @@ The **Emulator QA** workflow installs the release APK on an Android emulator and
 settings, searches the menu, fills in some of the tools, restarts the app to see that it remembers, and
 uploads screenshots, UI dumps and logs as the `android-qa-output` artifact.
 
+## Releasing
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Write what is new to `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
+3. Merge into `main`. The workflow **Release** tests, builds, signs and publishes the version, and tags
+   it `vX.Y.Z`. Changes that leave the version alone release nothing.
+
+The secret `RELEASE_KEY` holds the signing key in Base64, and `CERT` in `scripts/release.sh` the
+fingerprint of its certificate. Without the key, or with another one, the workflow stops before it
+publishes: phones would refuse the update. Keep a copy of the key, for GitHub does not show it again.
+
 ## Releasing to F-Droid
 
 The repository has what F-Droid builds from: the MIT licence, an unsigned release build without
 Google's encrypted dependency block, and the store listing in `fastlane/metadata/android/en-US`
 (title, descriptions, changelog per version code, icon and screenshots).
 
-1. Merge to `main`, then tag the release: `git tag v1.0.0 && git push origin v1.0.0`. The listing
-   and the version must already be in the tagged commit.
+1. Release a version as above, which also tags it. The listing and the version must already be in the
+   tagged commit.
 2. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) and, on a branch named after the app ID,
    copy `fdroid/io.github.l0gic0l.classycalc.yml` to `metadata/`. Replace `commit: v1.0.0` with
    the full hash from `git rev-parse v1.0.0^{commit}`, which F-Droid now asks for. Once the fork's
    CI pipeline passes, open a merge request titled `New App: io.github.l0gic0l.classycalc`.
-3. For later versions, raise `versionCode` and `versionName` in `app/build.gradle.kts` (keep them
-   plain literals: F-Droid reads them without running Gradle), add
-   `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and push a matching `vX.Y.Z` tag.
-   F-Droid picks up new tags by itself.
+3. F-Droid picks up the tags of later versions by itself. Keep `versionCode` and `versionName` plain
+   literals: it reads them without running Gradle.
 
 ## How it works
 
