@@ -208,9 +208,8 @@ uploads screenshots, UI dumps and logs as the `android-qa-output` artifact.
 3. Merge into `main`. The workflow **Release** tests, builds, signs and publishes the version, and tags
    it `vX.Y.Z`. Changes that leave the version alone release nothing.
 
-The secret `RELEASE_KEY` holds the signing key in Base64, and `CERT` in `scripts/release.sh` the
-fingerprint of its certificate. Without the key, or with another one, the workflow stops before it
-publishes: phones would refuse the update. Keep a copy of the key, for GitHub does not show it again.
+The secret `RELEASE_KEY` holds the signing key in Base64. Without it, or with another key than the
+latest release, the workflow stops before it publishes: phones would refuse the update. Keep a copy of the key, for GitHub does not show it again.
 
 ## Releasing to F-Droid
 
