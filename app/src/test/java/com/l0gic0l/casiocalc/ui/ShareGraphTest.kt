@@ -10,8 +10,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,12 +26,15 @@ import androidx.compose.ui.test.performClick
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
+import com.l0gic0l.casiocalc.data.Relation
 import com.l0gic0l.casiocalc.data.TableRange
 import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.TestRows.row
 import com.l0gic0l.casiocalc.math.eval.AngleUnit
+import com.l0gic0l.casiocalc.ui.graph.GraphListScreen
 import com.l0gic0l.casiocalc.ui.graph.GraphViewScreen
 import com.l0gic0l.casiocalc.ui.graph.TableScreen
 import com.l0gic0l.casiocalc.ui.graph.Viewport
@@ -129,5 +138,54 @@ class ShareGraphTest {
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/graph_area_between.png")
+    }
+
+    /** Which of the points at x = 0 with these heights are shaded. */
+    private fun shaded(type: GraphType, relation: Relation, expr: String, vararg points: Pair<Double, Double>): List<Boolean> {
+        vm.setGraphFunction(0, GraphFunction(type, row(expr), colorIndex = 0, relation = relation))
+        val plot = preparePlots(vm.graphFunctions, vm.memory, vm.settings, listOf(Color.Black)).first.single()
+        val picture = ImageBitmap(200, 200)
+        val w = ViewWindow(xmin = -5.0, xmax = 5.0, ymin = -5.0, ymax = 5.0)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(picture), Size(200f, 200f)) {
+            drawPlot(Viewport(-5.0, 5.0, -5.0, 5.0, 200f, 200f), plot, w, 2f) { q, t -> pointOf(q, t, AngleUnit.RAD) }
+        }
+        val pixels = picture.asAndroidBitmap()
+        return points.map { (x, y) -> android.graphics.Color.alpha(pixels.getPixel(((x + 5) * 20).toInt(), ((5 - y) * 20).toInt())) > 0 }
+    }
+
+    @Test fun inequalitiesShadeTheirSide() {
+        val above = 0.0 to 3.0
+        val below = 0.0 to -3.0
+        assertEquals(listOf(false, true), shaded(GraphType.Y, Relation.LESS, "X", above, below))
+        assertEquals(listOf(true, false), shaded(GraphType.Y, Relation.AT_LEAST, "X", above, below))
+        assertEquals(listOf(false, false), shaded(GraphType.Y, Relation.EQUAL, "X", above, below))
+        // X < 1 is to the left of it.
+        assertEquals(listOf(true, false), shaded(GraphType.X, Relation.LESS, "1", -2.0 to 0.0, 3.0 to 0.0))
+        assertEquals(listOf(false, true), shaded(GraphType.X, Relation.GREATER, "1", -2.0 to 0.0, 3.0 to 0.0))
+        // No root, no side.
+        assertEquals(listOf(false, true), shaded(GraphType.Y, Relation.LESS, "{sqrt:X}", -2.0 to -3.0, 2.0 to -3.0))
+        assertEquals("a circle has none either", listOf(false, false), shaded(GraphType.R, Relation.LESS, "1", above, below))
+    }
+
+    @Test fun inequalitiesInTheList() {
+        twoGraphs()
+        compose.setContent { CasioCalcTheme(mode = ThemeMode.LIGHT, dynamicColor = false) { GraphListScreen(vm, {}, {}, {}, {}) } }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Y1: kind and colour").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("At least").performClick()
+        compose.waitForIdle()
+        assertEquals(Relation.AT_LEAST, vm.graphFunctions[0].relation)
+        captureScreenRoboImage("src/test/screenshots/graph_inequality_menu.png")
+        vm.setGraphFunction(1, vm.graphFunctions[1].copy(relation = Relation.LESS))
+        compose.onNodeWithContentDescription("Y2 < X+2").assertExists()
+    }
+
+    @Test fun inequalitiesOnTheGraph() {
+        twoGraphs()
+        for ((i, r) in listOf(Relation.AT_LEAST, Relation.LESS).withIndex()) vm.setGraphFunction(i, vm.graphFunctions[i].copy(relation = r))
+        show()
+        compose.onNodeWithContentDescription("Graph of Y1 ≥ X^2; Y2 < X+2.", substring = true).assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/graph_inequality.png")
     }
 }

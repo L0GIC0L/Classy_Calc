@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
+import com.l0gic0l.casiocalc.data.Relation
 import com.l0gic0l.casiocalc.data.HistoryEntry
 import com.l0gic0l.casiocalc.data.PaletteStyle
 import com.l0gic0l.casiocalc.data.SavedState
@@ -44,7 +45,7 @@ class BackupTest {
         memory.setList(1, Value.Lst(listOf(Complex.of(1), Complex.of(2))))
         memory.setMatrix('B', Value.Mat(1, 2, listOf(Complex.of(3), Complex.of(4))))
         history += HistoryEntry(row("1+2"), Value.of(3), Formatter.Style.AUTO)
-        setGraphFunction(3, GraphFunction(GraphType.Y, row("2sin(X)"), colorIndex = 2))
+        setGraphFunction(3, GraphFunction(GraphType.Y, row("2sin(X)"), colorIndex = 2, relation = Relation.AT_MOST))
         polyCoefficients[1] = Value.of(5)
         integrand = row("X{pow:2}")
         setToolField("ohm", "V", ToolField("12", "V"))

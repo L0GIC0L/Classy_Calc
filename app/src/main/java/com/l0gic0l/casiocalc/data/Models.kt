@@ -28,6 +28,11 @@ enum class GraphType(val label: String, val variable: String) {
     Y("Y=", "X"), R("r=", "θ"), PARAM("Parm", "T"), X("X=", "Y"),
 }
 
+/** What a Y or X has to be to the function: on it, or on one side of it. */
+enum class Relation(val sign: String, val spoken: String, val less: Boolean = false, val strict: Boolean = false) {
+    EQUAL("=", "equal to"), LESS("<", "less than", less = true, strict = true), AT_MOST("≤", "at most", less = true), GREATER(">", "greater than", strict = true), AT_LEAST("≥", "at least"),
+}
+
 /** One graph function slot (Y1, Y2 …). Immutable; edits replace the slot. */
 data class GraphFunction(
     val type: GraphType = GraphType.Y,
@@ -36,7 +41,12 @@ data class GraphFunction(
     val expr2: MathRow = MathRow(),
     val colorIndex: Int = 0,
     val enabled: Boolean = true,
+    /** What was chosen; [side] is what counts. */
+    val relation: Relation = Relation.EQUAL,
 ) {
+    /** Only Y= and X= graphs have two sides. */
+    val sided get() = type == GraphType.Y || type == GraphType.X
+    val side get() = if (sided) relation else Relation.EQUAL
     val isEmpty get() = expr.isEmpty && (type != GraphType.PARAM || expr2.isEmpty)
 }
 
@@ -220,7 +230,7 @@ class AppMemory(private val onChange: () -> Unit) : Memory() {
 data class HistoryDto(val input: List<NodeDto>, val value: ValueDto, val style: String = "AUTO", val decimal: Boolean = false)
 
 @Serializable
-data class GraphDto(val type: String, val expr: List<NodeDto>, val expr2: List<NodeDto> = emptyList(), val color: Int, val enabled: Boolean)
+data class GraphDto(val type: String, val expr: List<NodeDto>, val expr2: List<NodeDto> = emptyList(), val color: Int, val enabled: Boolean, val relation: Relation = Relation.EQUAL)
 
 /** What was typed into one formula-screen field, and the unit chosen for it ("" means the default). */
 @Serializable

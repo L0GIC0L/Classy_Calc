@@ -1,0 +1,1 @@
+Graph inequalities. Tap the badge of a Y= or X= function and choose <, ≤, > or ≥: its side of the graph is shaded, and the line is dashed where it does not belong to it. Shade several at once, and the darkest part is where all of them hold.

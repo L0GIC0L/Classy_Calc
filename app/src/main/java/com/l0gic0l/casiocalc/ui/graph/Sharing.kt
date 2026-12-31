@@ -28,7 +28,7 @@ private suspend fun Context.share(name: String, type: String, title: String, tex
 
 /** The functions as text, one on each line. */
 internal fun written(plots: List<Plot>): String = plots.joinToString("\n") { p ->
-    "${p.label} = ${RowText.linear(p.fn.expr)}" + if (p.fn.type == GraphType.PARAM) "\nYt${p.index + 1} = ${RowText.linear(p.fn.expr2)}" else ""
+    "${p.label} ${p.fn.side.sign} ${RowText.linear(p.fn.expr)}" + if (p.fn.type == GraphType.PARAM) "\nYt${p.index + 1} = ${RowText.linear(p.fn.expr2)}" else ""
 }
 
 internal suspend fun Context.shareGraph(picture: ImageBitmap, plots: List<Plot>) {
