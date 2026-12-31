@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ZoomIn
@@ -67,17 +68,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -114,6 +121,7 @@ import com.l0gic0l.casiocalc.ui.theme.corner
 import com.l0gic0l.casiocalc.ui.tools.NothingYet
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.launch
 
 /** What the canvas is doing: free pan/zoom, tracing a graph, or showing a G-Solv result. */
 private sealed class Mode {
@@ -125,6 +133,8 @@ private sealed class Mode {
         val points: List<Pair<Double, Double>>,
         val index: Int = 0,
         val area: Pair<Double, Double>? = null,
+        /** The graph on the other side of the area, where that is not the x axis. */
+        val other: Plot? = null,
         val value: String? = null,
         /** Works it out again once the graphs have moved. */
         val again: ((List<Plot>) -> Unit)? = null,
@@ -133,7 +143,10 @@ private sealed class Mode {
 
 private enum class Solve(val label: String) {
     ROOT("Root"), MAX("Max"), MIN("Min"), Y_ICEPT("Y-Intercept"), ISECT("Intersection"),
-    Y_CAL("Y-Cal"), X_CAL("X-Cal"), INTEGRAL("∫dx"),
+    Y_CAL("Y-Cal"), X_CAL("X-Cal"), INTEGRAL("∫dx"), AREA("Area between");
+
+    /** How many graphs it is about. */
+    val graphs get() = if (this == ISECT || this == AREA) 2 else 1
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -201,6 +214,10 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                 val v = runCatching { Numeric.integrate({ p.f.eval(it) }, inputs[0], inputs[1]) }.getOrNull()
                 Mode.Result("∫dx", p, emptyList(), area = a to b, value = v?.let { "∫dx = " + fmt(it) } ?: "Math ERROR")
             }
+            Solve.AREA -> {
+                val v = GraphSolve.areaBetween(p.f, chosen[1].f, inputs[0], inputs[1])
+                Mode.Result("to ${chosen[1].label}", p, emptyList(), area = min(inputs[0], inputs[1]) to max(inputs[0], inputs[1]), other = chosen[1], value = if (v.isFinite()) "Area = " + fmt(v) else "Math ERROR")
+            }
         }
         val slots = chosen.map { it.index }
         mode = found.copy(
@@ -218,7 +235,7 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
             message = "G-Solv works on Y= graphs"
             return
         }
-        val needed = if (kind == Solve.ISECT) 2 else 1
+        val needed = kind.graphs
         if (yPlots.size < needed) {
             message = "Needs two Y= graphs"
             return
@@ -226,6 +243,11 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
         pending = kind
         picked = if (yPlots.size == needed) yPlots else null
     }
+
+    val picture = rememberGraphicsLayer()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val share: () -> Unit = { if (picture.size.width > 0) scope.launch { context.shareGraph(picture.toImageBitmap(), plots) } }
 
     // In landscape the graph gets the height; the back button moves into the tool bar.
     val short = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
@@ -236,6 +258,7 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                 windowInsets = appBarInsets,
                 title = { Text("Graph", fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                actions = { if (plots.isNotEmpty()) ShareButton(share) },
             )
         },
         bottomBar = {
@@ -281,12 +304,14 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                 }
                 if (letters.isNotEmpty()) ToolButton(Icons.Default.Tune, "Sliders", active = sliders, onClick = { sliders = !sliders }, modifier = Modifier.weight(1f))
                 ToolButton(Icons.Default.AspectRatio, "V-Win", onClick = { showWindow = true }, modifier = Modifier.weight(1f))
+                if (short && plots.isNotEmpty()) ShareButton(share)
             }
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             GraphCanvas(
                 vm = vm,
+                picture = picture,
                 shown = shown,
                 plots = plots,
                 mode = mode,
@@ -360,12 +385,17 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
     if (kind != null) {
         val chosen = picked
         if (chosen == null) {
-            PlotPicker(yPlots, count = if (kind == Solve.ISECT) 2 else 1, onDismiss = { pending = null }) { picked = it }
+            PlotPicker(yPlots, count = kind.graphs, onDismiss = { pending = null }) { picked = it }
         } else {
             when (kind) {
                 Solve.Y_CAL -> NumberFieldsDialog("Y-Cal", listOf("X"), listOf(null), onDismiss = { pending = null }) { runSolve(kind, chosen, it) }
                 Solve.X_CAL -> NumberFieldsDialog("X-Cal", listOf("Y"), listOf(null), onDismiss = { pending = null }) { runSolve(kind, chosen, it) }
                 Solve.INTEGRAL -> NumberFieldsDialog("∫dx", listOf("Lower", "Upper"), listOf(null, null), onDismiss = { pending = null }, perRow = 2) { runSolve(kind, chosen, it) }
+                Solve.AREA -> {
+                    // From the first crossing on the screen to the last, unless told otherwise.
+                    val ends = remember(chosen) { GraphSolve.intersections(chosen[0].f, chosen[1].f, vm.viewWindow.xmin, vm.viewWindow.xmax).takeIf { it.size > 1 } }
+                    NumberFieldsDialog("Area between", listOf("Lower", "Upper"), listOf(ends?.first(), ends?.last()), onDismiss = { pending = null }, perRow = 2) { runSolve(kind, chosen, it) }
+                }
                 else -> {
                     runSolve(kind, chosen)
                     pending = null
@@ -374,6 +404,9 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
         }
     }
 }
+
+@Composable
+internal fun ShareButton(onClick: () -> Unit) = IconButton(onClick = onClick) { Icon(Icons.Default.Share, contentDescription = "Share") }
 
 private fun step(p: Plot, w: ViewWindow): Double = when (p.fn.type) {
     GraphType.Y -> (w.xmax - w.xmin) / 126
@@ -479,6 +512,8 @@ private fun spoken(plots: List<Plot>, w: ViewWindow): String {
 @Composable
 private fun GraphCanvas(
     vm: CalcViewModel,
+    /** Keeps what was drawn last, for sharing. */
+    picture: GraphicsLayer,
     shown: Glide,
     plots: List<Plot>,
     mode: Mode,
@@ -562,6 +597,7 @@ private fun GraphCanvas(
         Modifier
             .fillMaxSize()
             .semantics { contentDescription = spoken(plots, window) }
+            .drawWithContent { picture.record { this@drawWithContent.drawContent() }; drawLayer(picture) }
             .background(scheme.surfaceContainerLowest)
             .onSizeChanged(onSize)
             .then(gestures),
@@ -572,7 +608,7 @@ private fun GraphCanvas(
         drawGridAndAxes(vp, w.xscl, w.yscl, prefs.graphGrid, prefs.graphAxes, prefs.graphLabels, colors, measurer)
 
         val area = result?.area
-        if (area != null && result.plot != null) shade(vp, result.plot, area.first, area.first + (area.second - area.first) * swept.value)
+        if (area != null && result.plot != null) shade(vp, result.plot, result.other, area.first, area.first + (area.second - area.first) * swept.value)
         for (p in plots) drawPlot(vp, p, w, lineWidth, drawn.value, pointOf)
 
         if (mark != null && place != null) {
@@ -591,19 +627,24 @@ private fun GraphCanvas(
     }
 }
 
-private fun DrawScope.shade(vp: Viewport, p: Plot, a: Double, b: Double) {
+/** Fills what lies between [p] and [other], or the x axis, from [a] to [b]. */
+internal fun DrawScope.shade(vp: Viewport, p: Plot, other: Plot?, a: Double, b: Double) {
     val path = Path()
     val x0 = vp.sx(a)
     val x1 = vp.sx(b)
     val base = vp.sy(0.0)
-    path.moveTo(x0, base)
+    path.moveTo(x0, other?.f?.eval(a)?.takeIf { it.isFinite() }?.let { vp.sy(it).coerceIn(-size.height, size.height * 2) } ?: base)
     var px = x0
     while (px <= x1) {
         val y = p.f.eval(vp.wx(px))
         path.lineTo(px, if (y.isFinite()) vp.sy(y).coerceIn(-size.height, size.height * 2) else base)
         px += 1.5f
     }
-    path.lineTo(x1, base)
+    if (other == null) path.lineTo(x1, base) else while (px >= x0) {
+        val y = other.f.eval(vp.wx(px.coerceAtMost(x1)))
+        path.lineTo(px.coerceAtMost(x1), if (y.isFinite()) vp.sy(y).coerceIn(-size.height, size.height * 2) else base)
+        px -= 1.5f
+    }
     path.close()
     drawPath(path, p.color.copy(alpha = 0.28f))
 }

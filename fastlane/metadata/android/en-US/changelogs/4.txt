@@ -1,0 +1,1 @@
+Take your graphs along. Share sends the graph on the screen as a picture, and a table as a CSV file that spreadsheets open. G-Solv has a new entry, Area between: pick two graphs and it shades and measures what lies between them, from the first crossing to the last or between any two values you type.

@@ -76,6 +76,15 @@ object GraphSolve {
     fun intersections(f: RealFn, g: RealFn, a: Double, b: Double): List<Double> =
         roots({ x -> f.eval(x) - g.eval(x) }, a, b)
 
+    /** The area between the two graphs from [a] to [b], whichever of them is on top. NaN where there is none. */
+    fun areaBetween(f: RealFn, g: RealFn, a: Double, b: Double): Double {
+        val low = minOf(a, b)
+        val high = max(a, b)
+        // Between two crossings the difference keeps its sign, so each piece is smooth.
+        val cuts = (listOf(low) + intersections(f, g, low, high).filter { it > low && it < high } + high)
+        return runCatching { cuts.zipWithNext { p, q -> abs(Numeric.integrate({ f.eval(it) - g.eval(it) }, p, q)) }.sum() }.getOrDefault(Double.NaN)
+    }
+
     /** Every x in [a, b] with f(x) = y. */
     fun xForY(f: RealFn, y: Double, a: Double, b: Double): List<Double> = roots({ x -> f.eval(x) - y }, a, b)
 }
