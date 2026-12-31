@@ -71,7 +71,7 @@ fun compactNumber(v: Double): String = when {
 fun TableScreen(vm: CalcViewModel, onBack: () -> Unit) {
     var showRange by remember { mutableStateOf(false) }
     val palette = graphPalette()
-    val (plots, _) = remember(vm.graphFunctions.toList(), vm.settings, palette) {
+    val (plots, _) = remember(vm.graphFunctions.toList(), vm.settings, palette, vm.memory.version) {
         preparePlots(vm.graphFunctions, vm.memory, vm.settings, palette)
     }
     val yPlots = plots.filter { it.fn.type == GraphType.Y }
