@@ -445,13 +445,13 @@ private fun PlotRow(plot: Plot, chosen: Boolean, index: Int, count: Int, onClick
     val container by animateColorAsState(if (chosen) scheme.secondaryContainer else scheme.surfaceContainerHighest, MaterialTheme.motionScheme.fastEffectsSpec(), label = "plot")
     Surface(
         selected = chosen, onClick = onClick, shape = pressedStackShape(index, count, pressed), color = container, interactionSource = interaction,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${plot.label} = ${RowText.linear(plot.fn.expr)}" },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${plot.label} ${plot.fn.side.sign} ${RowText.linear(plot.fn.expr)}" },
     ) {
         Row(Modifier.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(28.dp).background(plot.color, rememberMorphingShape(if (chosen) MaterialShapes.Cookie9Sided else MaterialShapes.Circle)), contentAlignment = Alignment.Center) {
                 if (chosen) Icon(Icons.Default.Check, contentDescription = null, tint = scheme.surface, modifier = Modifier.size(18.dp))
             }
-            Text(plot.label + " = ", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 14.dp))
+            Text("${plot.label} ${plot.fn.side.sign} ", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 14.dp))
             MathView(plot.fn.expr, fontSize = 18.sp)
         }
     }
@@ -477,7 +477,7 @@ private fun InfoCard(
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     if (p != null) {
                         Box(Modifier.size(14.dp).background(p.color, CircleShape))
-                        Text("  ${p.label}=", style = MaterialTheme.typography.titleSmall)
+                        Text("  ${p.label}${p.fn.side.sign}", style = MaterialTheme.typography.titleSmall)
                         MathView(p.fn.expr, Modifier.weight(1f, fill = false).spokenAs(p.fn.expr), fontSize = 18.sp)
                     }
                     if (title != null) Text("  $title", style = MaterialTheme.typography.titleSmall, color = scheme.primary, maxLines = 1)
@@ -503,7 +503,7 @@ private fun ViewWindow.edges() = listOf(xmin, xmax, ymin, ymax)
 /** What the picture shows, for those who cannot see it. */
 private fun spoken(plots: List<Plot>, w: ViewWindow): String {
     val graphs = plots.joinToString("; ") { p ->
-        "${p.label} = ${RowText.linear(p.fn.expr)}" + if (p.fn.type == GraphType.PARAM) ", Yt${p.index + 1} = ${RowText.linear(p.fn.expr2)}" else ""
+        "${p.label} ${p.fn.side.sign} ${RowText.linear(p.fn.expr)}" + if (p.fn.type == GraphType.PARAM) ", Yt${p.index + 1} = ${RowText.linear(p.fn.expr2)}" else ""
     }
     return (if (plots.isEmpty()) "Empty graph" else "Graph of $graphs") +
         ". X from ${shownNumber(w.xmin)} to ${shownNumber(w.xmax)}, Y from ${shownNumber(w.ymin)} to ${shownNumber(w.ymax)}"

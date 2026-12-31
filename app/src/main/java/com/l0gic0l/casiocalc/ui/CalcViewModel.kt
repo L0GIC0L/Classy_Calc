@@ -484,7 +484,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             HistoryDto(Codec.encode(it.input), Codec.encode(it.value), it.style.name, it.decimal)
         },
         graphs = graphFunctions.map {
-            GraphDto(it.type.name, Codec.encode(it.expr), Codec.encode(it.expr2), it.colorIndex, it.enabled)
+            GraphDto(it.type.name, Codec.encode(it.expr), Codec.encode(it.expr2), it.colorIndex, it.enabled, it.relation)
         },
         viewWindow = viewWindow,
         letterRanges = letterRanges.toMap(),
@@ -540,7 +540,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         for (i in graphFunctions.indices) {
             graphFunctions[i] = state.graphs.getOrNull(i)?.let { g ->
                 val type = runCatching { GraphType.valueOf(g.type) }.getOrDefault(GraphType.Y)
-                GraphFunction(type, Codec.decode(g.expr), Codec.decode(g.expr2), g.color, g.enabled)
+                GraphFunction(type, Codec.decode(g.expr), Codec.decode(g.expr2), g.color, g.enabled, g.relation)
             } ?: GraphFunction(colorIndex = i % GRAPH_COLORS)
         }
         viewWindow = state.viewWindow

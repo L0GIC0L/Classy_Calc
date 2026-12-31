@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
+import com.l0gic0l.casiocalc.data.Relation
 import com.l0gic0l.casiocalc.data.ViewWindow
 import com.l0gic0l.casiocalc.math.CalcException
 import com.l0gic0l.casiocalc.math.Calculator
@@ -244,6 +246,7 @@ fun rememberDrawIn(enabled: Boolean, replay: Any? = Unit): State<Float> {
  */
 fun DrawScope.drawPlot(vp: Viewport, p: Plot, w: ViewWindow, lineWidth: Float, progress: Float = 1f, pointOf: (Plot, Double) -> Pair<Double, Double>) {
     if (progress <= 0f) return
+    if (p.fn.side != Relation.EQUAL) fillSide(vp, p, progress)
     val path = Path()
     var penDown = false
     var lastX = 0f
@@ -304,6 +307,35 @@ fun DrawScope.drawPlot(vp: Viewport, p: Plot, w: ViewWindow, lineWidth: Float, p
             }
         }
     }
-    drawPath(path, p.color, style = Stroke(lineWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    // Where the line itself does not belong to it, it is dashed.
+    val dash = if (p.fn.side.strict) PathEffect.dashPathEffect(floatArrayOf(lineWidth * 3, lineWidth * 3)) else null
+    drawPath(path, p.color, style = Stroke(lineWidth, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash))
     if (progress < 1f && penDown) drawCircle(p.color, lineWidth * 2.2f, Offset(lastX, lastY))
+}
+
+/** Fills the part of the picture where an inequality holds. There is none where the function has no value. */
+private fun DrawScope.fillSide(vp: Viewport, p: Plot, progress: Float) {
+    val upright = p.fn.type == GraphType.Y
+    val along = if (upright) size.width else size.height
+    val across = if (upright) size.height else size.width
+    // Y grows upwards, but pixels grow downwards.
+    val edge = if (p.fn.side.less == upright) across else 0f
+    val path = Path()
+    fun add(at: Float, to: Float, first: Boolean) { val (x, y) = if (upright) at to to else to to at; if (first) path.moveTo(x, y) else path.lineTo(x, y) }
+    var open = false
+    var last = 0f
+    fun close() { if (open) { add(last, edge, false); path.close() }; open = false }
+    var at = 0f
+    while (at <= along * progress + 1.5f) {
+        val v = p.f.eval(if (upright) vp.wx(at) else vp.wy(at))
+        if (v.isFinite()) {
+            if (!open) add(at, edge, true)
+            add(at, (if (upright) vp.sy(v) else vp.sx(v)).coerceIn(0f, across), false)
+            open = true
+            last = at
+        } else close()
+        at += 1.5f
+    }
+    close()
+    drawPath(path, p.color.copy(alpha = 0.18f))
 }

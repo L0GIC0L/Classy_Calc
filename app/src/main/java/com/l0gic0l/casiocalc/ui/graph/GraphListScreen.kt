@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.GraphFunction
 import com.l0gic0l.casiocalc.data.GraphType
+import com.l0gic0l.casiocalc.data.Relation
 import com.l0gic0l.casiocalc.math.CalcException
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.editor.Tokens
@@ -153,7 +154,7 @@ fun GraphListScreen(vm: CalcViewModel, onBack: () -> Unit, onDraw: () -> Unit, o
                     val f = vm.graphFunctions[e.index]
                     val label = when (f.type) {
                         GraphType.PARAM -> if (e.second) "Yt${e.index + 1}=" else "Xt${e.index + 1}="
-                        else -> f.type.label.dropLast(1) + "${e.index + 1}="
+                        else -> f.type.label.dropLast(1) + "${e.index + 1}${f.side.sign}"
                     }
                     val xVar = when (f.type) {
                         GraphType.Y -> Tokens.X
@@ -249,7 +250,7 @@ private fun FunctionCard(index: Int, vm: CalcViewModel, palette: List<Color>, ed
         Row(Modifier.heightIn(min = 68.dp).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             FunctionBadge(index, f, palette) { vm.setGraphFunction(index, it) }
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                ExpressionLine(f.expr, if (f.type == GraphType.PARAM) "Xt${index + 1}" else "${f.type.label.dropLast(1)}${index + 1}") { onEdit(false) }
+                ExpressionLine(f.expr, if (f.type == GraphType.PARAM) "Xt${index + 1}" else "${f.type.label.dropLast(1)}${index + 1}", f.side.sign) { onEdit(false) }
                 if (f.type == GraphType.PARAM) ExpressionLine(f.expr2, "Yt${index + 1}") { onEdit(true) }
             }
             if (!f.isEmpty) {
@@ -292,6 +293,9 @@ private fun FunctionBadge(index: Int, f: GraphFunction, palette: List<Color>, on
                     selectedLeadingIcon = { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp)) },
                 )
             }
+            if (f.sided) Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Relation.entries.forEach { r -> SignButton(r, r == f.relation) { onChange(f.copy(relation = r)) } }
+            }
             Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 palette.forEachIndexed { i, c -> ColourDot(c, i == f.colorIndex % palette.size, "Colour ${i + 1}") { onChange(f.copy(colorIndex = i)) } }
             }
@@ -306,6 +310,17 @@ private fun kindName(t: GraphType) = when (t) {
     GraphType.X -> "X = f(Y)"
 }
 
+/** One of the signs between the letter and the function: anything but = shades a side of the graph. */
+@Composable
+private fun SignButton(r: Relation, chosen: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(48.dp).padding(2.dp).clip(corner(if (chosen) 22.dp else 12.dp)).background(if (chosen) scheme.primary else scheme.surfaceContainerHighest)
+            .selectable(chosen, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = r.spoken.replaceFirstChar { it.uppercase() } },
+        contentAlignment = Alignment.Center,
+    ) { Text(r.sign, style = MaterialTheme.typography.titleLarge, color = if (chosen) scheme.onPrimary else scheme.onSurface, modifier = Modifier.clearAndSetSemantics {}) }
+}
+
 @Composable
 private fun ColourDot(colour: Color, chosen: Boolean, name: String, onClick: () -> Unit) {
     val size by animateFloatAsState(if (chosen) 32f else 24f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "dot")
@@ -317,13 +332,16 @@ private fun ColourDot(colour: Color, chosen: Boolean, name: String, onClick: () 
 }
 
 @Composable
-private fun ExpressionLine(row: MathRow, name: String, onClick: () -> Unit) {
-    val spoken = if (row.isEmpty) "$name: empty" else "$name = ${RowText.linear(row)}"
+private fun ExpressionLine(row: MathRow, name: String, sign: String = "=", onClick: () -> Unit) {
+    val spoken = if (row.isEmpty) "$name: empty" else "$name $sign ${RowText.linear(row)}"
     Box(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(corner(16.dp)).clickable(onClickLabel = "Edit", onClick = onClick).clearAndSetSemantics { contentDescription = spoken }
             .padding(horizontal = 8.dp).horizontalScroll(rememberScrollState()),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (row.isEmpty) Text("—", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline) else MathView(row, fontSize = 22.sp)
+        if (row.isEmpty) Text("—", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline) else Row(verticalAlignment = Alignment.CenterVertically) {
+            if (sign != "=") Text("$sign ", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            MathView(row, fontSize = 22.sp)
+        }
     }
 }
