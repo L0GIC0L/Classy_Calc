@@ -5,6 +5,7 @@ small releases. The order changes when using the app shows that something else m
 
 ## Done
 
+- **1.3.0** The area between two graphs, a graph shared as a picture, and a table shared as a file for spreadsheets.
 - **1.2.0** Sliders for the letters in graphs, which also move by themselves.
 - **1.1.0** Over 250 calculators with a searchable menu, and the expressive look.
 
@@ -12,8 +13,7 @@ small releases. The order changes when using the app shows that something else m
 
 - **Spreadsheet.** Cells with formulas, sums over ranges, and charts of them.
 - **Conic graphs.** Circles, ellipses, parabolas and hyperbolas from their equations, with focus, vertex and asymptotes.
-- **Shade between graphs.** Inequalities such as Y<X² in the graph list, and the area between two curves in G-Solv.
-- **Take a graph along.** Share it as a picture, and a table as a file for a spreadsheet.
+- **Inequalities.** Y<X² and the like in the graph list, with their side shaded.
 
 ## Later
 

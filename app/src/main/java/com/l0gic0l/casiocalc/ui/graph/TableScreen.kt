@@ -30,9 +30,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +59,7 @@ import com.l0gic0l.casiocalc.ui.tools.NothingYet
 import com.l0gic0l.casiocalc.ui.tools.ToolScaffold
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /** Compact number text for table cells: up to 6 significant digits. */
 fun compactNumber(v: Double): String = when {
@@ -80,7 +83,9 @@ fun TableScreen(vm: CalcViewModel, onBack: () -> Unit) {
         val n = ((r.end - r.start) / r.step).toLong()
         if (r.step <= 0 || n < 0) emptyList() else (0..minOf(n, 999)).map { r.start + it * r.step }
     }
-    ToolScaffold("Table", onBack) { m ->
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    ToolScaffold("Table", onBack, actions = { if (yPlots.isNotEmpty() && xs.isNotEmpty()) ShareButton { scope.launch { context.shareTable(xs, yPlots) } } }) { m ->
         if (yPlots.isEmpty()) {
             Box(m.fillMaxSize(), contentAlignment = Alignment.Center) { NothingYet(Icons.Default.TableChart, "Enter Y= functions in Graph mode first.") }
             return@ToolScaffold

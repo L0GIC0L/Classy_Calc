@@ -46,4 +46,13 @@ class GraphSolveTest {
         val isect = GraphSolve.intersections(fn("X"), fn("X²"), -3.0, 3.0)
         assertEquals(listOf(0.0, 1.0), isect.map { Math.round(it * 1e9) / 1e9 })
     }
+
+    @Test fun theAreaBetweenTwoGraphs() {
+        // x² and x + 2 cross at −1 and 2, with 4.5 between them.
+        assertEquals(4.5, GraphSolve.areaBetween(fn("X²"), fn("X+2"), -1.0, 2.0), 1e-9)
+        assertEquals("the order does not matter", 4.5, GraphSolve.areaBetween(fn("X+2"), fn("X²"), 2.0, -1.0), 1e-9)
+        assertEquals("parts on both sides add up", 4.0, GraphSolve.areaBetween(fn("sin(X)"), fn("0"), 0.0, 2 * Math.PI), 1e-7)
+        assertEquals(0.0, GraphSolve.areaBetween(fn("X"), fn("X"), 0.0, 1.0), 0.0)
+        assertTrue(GraphSolve.areaBetween(fn("{sqrt:X}"), fn("1"), -2.0, -1.0).isNaN())
+    }
 }
