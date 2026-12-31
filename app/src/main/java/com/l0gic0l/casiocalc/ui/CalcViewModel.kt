@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.l0gic0l.casiocalc.math.graph.LetterRange
 import com.l0gic0l.casiocalc.data.AppMemory
 import com.l0gic0l.casiocalc.data.Codec
 import com.l0gic0l.casiocalc.data.GraphDto
@@ -91,6 +92,14 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
     val graphFunctions = mutableStateListOf<GraphFunction>().apply {
         repeat(GRAPH_SLOTS) { add(GraphFunction(colorIndex = it % GRAPH_COLORS)) }
     }
+    /** How far the sliders of the graph screen go, for the letters that were given a range. */
+    private val letterRanges = mutableStateMapOf<String, LetterRange>()
+    fun letterRange(letter: String) = letterRanges[letter] ?: LetterRange()
+    fun setLetterRange(letter: String, range: LetterRange) {
+        letterRanges[letter] = range
+        scheduleSave()
+    }
+
     var viewWindow by mutableStateOf(ViewWindow())
     var tableRange by mutableStateOf(TableRange())
 
@@ -478,6 +487,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             GraphDto(it.type.name, Codec.encode(it.expr), Codec.encode(it.expr2), it.colorIndex, it.enabled)
         },
         viewWindow = viewWindow,
+        letterRanges = letterRanges.toMap(),
         table = tableRange,
         stat = statSettings,
         simUnknowns = simUnknowns,
@@ -534,6 +544,8 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             } ?: GraphFunction(colorIndex = i % GRAPH_COLORS)
         }
         viewWindow = state.viewWindow
+        letterRanges.clear()
+        letterRanges.putAll(state.letterRanges.filterValues { it.from < it.to })
         tableRange = state.table
         statSettings = state.stat
         simUnknowns = state.simUnknowns.coerceIn(2, 6)

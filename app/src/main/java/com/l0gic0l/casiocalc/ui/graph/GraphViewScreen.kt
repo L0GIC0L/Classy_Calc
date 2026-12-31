@@ -1,6 +1,7 @@
 package com.l0gic0l.casiocalc.ui.graph
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -66,6 +68,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.l0gic0l.casiocalc.data.GraphType
@@ -122,6 +126,8 @@ private sealed class Mode {
         val index: Int = 0,
         val area: Pair<Double, Double>? = null,
         val value: String? = null,
+        /** Works it out again once the graphs have moved. */
+        val again: ((List<Plot>) -> Unit)? = null,
     ) : Mode()
 }
 
@@ -134,10 +140,12 @@ private enum class Solve(val label: String) {
 @Composable
 fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
     val palette = graphPalette()
-    @Suppress("UNUSED_VARIABLE") val version = vm.memory.version
-    val (plots, errors) = remember(vm.graphFunctions.toList(), vm.settings, palette) {
+    // The functions may read letters from the memory.
+    val (plots, errors) = remember(vm.graphFunctions.toList(), vm.settings, palette, vm.memory.version) {
         preparePlots(vm.graphFunctions, vm.memory, vm.settings, palette)
     }
+    val letters = remember(vm.graphFunctions.toList()) { lettersOf(vm.graphFunctions) }
+    var sliders by rememberSaveable { mutableStateOf(false) }
     var mode by remember { mutableStateOf<Mode>(Mode.Pan) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     var zoomMenu by remember { mutableStateOf(false) }
@@ -173,10 +181,10 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
         }
     }
 
-    fun runSolve(kind: Solve, chosen: List<Plot>, inputs: List<Double> = emptyList()) {
+    fun runSolve(kind: Solve, chosen: List<Plot>, inputs: List<Double> = emptyList(), before: Mode.Result? = null) {
         val w = vm.viewWindow
         val p = chosen.first()
-        mode = when (kind) {
+        val found = when (kind) {
             Solve.ROOT -> Mode.Result("Root", p, GraphSolve.roots(p.f, w.xmin, w.xmax).map { it to 0.0 })
             Solve.MAX -> Mode.Result("Maximum", p, GraphSolve.extrema(p.f, w.xmin, w.xmax, true))
             Solve.MIN -> Mode.Result("Minimum", p, GraphSolve.extrema(p.f, w.xmin, w.xmax, false))
@@ -194,9 +202,16 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                 Mode.Result("∫dx", p, emptyList(), area = a to b, value = v?.let { "∫dx = " + fmt(it) } ?: "Math ERROR")
             }
         }
-        val r = mode as Mode.Result
-        if (r.points.isEmpty() && r.value == null) message = "Not found"
+        val slots = chosen.map { it.index }
+        mode = found.copy(
+            index = (before?.index ?: 0).coerceIn(0, max(0, found.points.size - 1)),
+            again = { moved -> slots.mapNotNull { i -> moved.firstOrNull { it.index == i } }.takeIf { it.size == slots.size }?.let { runSolve(kind, it, inputs, mode as? Mode.Result) } },
+        )
+        if (before == null && found.points.isEmpty() && found.value == null) message = "Not found"
     }
+
+    // A result is about the graphs as they are, so it moves along when a letter changes.
+    LaunchedEffect(plots) { (mode as? Mode.Result)?.let { r -> if (r.plot != null && r.plot !in plots) r.again?.invoke(plots) } }
 
     fun startSolve(kind: Solve) {
         if (yPlots.isEmpty()) {
@@ -264,6 +279,7 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                     ToolButton(Icons.Default.Calculate, "G-Solv", onClick = { solveMenu = true }, active = solveMenu || mode is Mode.Result, modifier = Modifier.fillMaxWidth())
                     ToolMenu(solveMenu, { solveMenu = false }, Solve.entries.map { s -> s.label to { startSolve(s) } })
                 }
+                if (letters.isNotEmpty()) ToolButton(Icons.Default.Tune, "Sliders", active = sliders, onClick = { sliders = !sliders }, modifier = Modifier.weight(1f))
                 ToolButton(Icons.Default.AspectRatio, "V-Win", onClick = { showWindow = true }, modifier = Modifier.weight(1f))
             }
         },
@@ -323,6 +339,10 @@ fun GraphViewScreen(vm: CalcViewModel, onBack: () -> Unit) {
                     }
                 }
             }
+            AnimatedVisibility(
+                sliders && letters.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(12.dp),
+                enter = slideInVertically(slide) { it } + fadeIn(), exit = slideOutVertically(slide) { it } + fadeOut(),
+            ) { LetterSliders(vm, letters, with(LocalDensity.current) { (size.height * 0.4f).toDp() }.coerceAtLeast(72.dp)) }
         }
     }
 
@@ -535,7 +555,7 @@ private fun GraphCanvas(
     }
     val pulse by rememberSeconds(moving && place != null)
     // The area under a curve is filled from its lower limit on.
-    val swept = remember(result?.area, result?.plot) { Animatable(if (moving) 0f else 1f) }
+    val swept = remember(result?.area, result?.plot?.index) { Animatable(if (moving) 0f else 1f) }
     LaunchedEffect(swept) { swept.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
 
     Canvas(

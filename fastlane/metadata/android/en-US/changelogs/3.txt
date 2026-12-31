@@ -1,0 +1,1 @@
+Sliders for graphs. Type a function with letters in it, such as A·sin(BX)+C, and draw it: Sliders now moves each letter, and the graph follows your finger. Roots, areas and other G-Solv results move along. A letter can also swing up and down by itself, and you choose how far it goes.

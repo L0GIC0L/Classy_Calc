@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.l0gic0l.casiocalc.math.graph.LetterRange
 import com.l0gic0l.casiocalc.math.editor.MathRow
 import com.l0gic0l.casiocalc.math.eval.Memory
 import com.l0gic0l.casiocalc.math.eval.Settings
@@ -255,6 +256,7 @@ data class SavedState(
     val history: List<HistoryDto> = emptyList(),
     val graphs: List<GraphDto> = emptyList(),
     val viewWindow: ViewWindow = ViewWindow(),
+    val letterRanges: Map<String, LetterRange> = emptyMap(),
     val table: TableRange = TableRange(),
     val stat: StatSettings = StatSettings(),
     val simUnknowns: Int = 2,
