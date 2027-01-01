@@ -18,6 +18,7 @@ internal val searchWords: Map<String, String> by lazy {
         "derivative" to "slope differentiation calculus gradient rate of change",
         "distribution" to "bell curve gaussian probability z-score p-value percentile",
         "stattest" to "t-test z-test hypothesis significance p-value anova chi-square confidence interval",
+        "conic" to "conics circle ellipse oval parabola hyperbola focus foci vertex directrix asymptote eccentricity quadratic curve",
         "vector" to "dot product cross product magnitude angle",
         "triangle" to "pythagoras sine rule cosine rule trigonometry hypotenuse",
         "resistor" to "color code colour bands stripes smd e12 e24 e96",

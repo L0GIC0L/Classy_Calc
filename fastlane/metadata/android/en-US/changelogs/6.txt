@@ -1,0 +1,1 @@
+New: Conic graphs. Fill in a circle, an ellipse, a hyperbola or a parabola, or any equation with x², xy and y², and see it drawn to scale with its foci, vertices, asymptotes and directrix. Answers stay exact where they can be.

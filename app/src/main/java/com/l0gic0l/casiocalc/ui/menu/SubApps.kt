@@ -67,6 +67,7 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.l0gic0l.casiocalc.math.tools.FormulaCatalog
 
@@ -115,6 +116,7 @@ val subApps = listOf(
     mode("distribution", "Distribution", Icons.Default.BarChart, "Normal, t, χ², F, binomial, Poisson and more"),
     mode("stattest", "Stat Tests", Icons.AutoMirrored.Filled.FactCheck, "Z, t, χ², F and ANOVA tests, confidence intervals"),
     mode("inequality", "Inequality", Icons.Default.Code, "Where a polynomial is above or below zero"),
+    mode("conic", "Conic graphs", Icons.Outlined.Circle, "Circles, ellipses, parabolas and hyperbolas from their equations"),
     mode("vector", "Vector", Icons.Default.NorthEast, "Dot and cross product, angle, projection"),
     mode("triangle", "Triangle", Icons.Default.ChangeHistory, "Every side and angle from any three"),
     SubApp("resistor", "Resistor codes", Icons.Default.Palette, Section.ELECTRONICS, "resistor", "Colour bands, SMD codes and standard E-series values"),
