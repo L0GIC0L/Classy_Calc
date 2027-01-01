@@ -36,6 +36,7 @@ bracketed grids.
 | **Distribution** | Probability density, cumulative probability and inverse for the Normal, Student-t, χ², F, binomial, Poisson, geometric and hypergeometric distributions (Normal and t inverses take a left, right or central area), with a chart of the curve or bars that shades what is being worked out, as the CG50 draws it. |
 | **Stat Tests** | Hypothesis tests (1- and 2-sample Z and t, 1- and 2-proportion Z, 2-sample F, χ² goodness of fit, χ² two-way on a matrix, linear regression t, one-way ANOVA of up to six groups) and confidence intervals (Z, t and proportion, one and two samples, pooled or Welch). Samples come from summary statistics or from a list typed in or kept in Statistics (List 1 follows later edits). |
 | **Inequality** | Polynomial inequalities of degree 2–4 with >, ≥, < or ≤, answered as intervals with exact bounds (x² − 2 < 0 gives −√2 < x < √2). |
+| **Conic graphs** | Circles, ellipses, hyperbolas and parabolas, from their own form or from any Ax² + Bxy + Cy² + Dx + Ey + F = 0, tilted ones included. Each is drawn to scale with its foci, and centre, vertices, asymptotes, directrix and eccentricity are kept exact where they can be. |
 | **Vector** | 2D and 3D vectors: sum, difference, dot and cross product, lengths, the angle between them, unit vector and projection, kept exact (\|(1, 2, 3)\| = √14). |
 | **Triangle** | Solves a triangle from any three sides and angles (SSS, SAS, ASA, AAS, and both answers of the ambiguous SSA case), with area and perimeter, exact where it can be (a 3-4-5 triangle has a right angle of exactly 90°), and a sketch of it drawn to scale. |
 
@@ -109,7 +110,7 @@ are pointed out.
 | **Tip & split**, **Dice & random**, **Number facts**, **Music**, **Dates & time** | A shared bill; dice, coins and lots; primes, factors and Roman numerals; a piano with chords, pitch and tempo; ages, working days, sums of times and Unix time. |
 | **Curiosities** | Two small pizzas or one large? How far is the storm? A rope round the Earth, and eleven more. |
 
-Distribution, Stat Tests, Inequality, Vector, Triangle, Financial and Convert share one layout: tap a
+Distribution, Stat Tests, Inequality, Conic graphs, Vector, Triangle, Financial and Convert share one layout: tap a
 row to type its value on the keypad (any expression, such as 5/12 or √2), EXE moves to the next row,
 and a long press empties or resets one row. The key answers stand large in coloured cards above a
 chart or sketch of the result, and what you type is kept between launches.

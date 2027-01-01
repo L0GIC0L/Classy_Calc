@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -21,6 +22,7 @@ import com.l0gic0l.casiocalc.math.eval.Settings
 import com.l0gic0l.casiocalc.math.format.RowText
 import com.l0gic0l.casiocalc.math.num.Complex
 import com.l0gic0l.casiocalc.math.num.Value
+import com.l0gic0l.casiocalc.ui.conic.ConicScreen
 import com.l0gic0l.casiocalc.ui.convert.ConvertScreen
 import com.l0gic0l.casiocalc.ui.financial.FinancialScreen
 import com.l0gic0l.casiocalc.ui.form.FormInput
@@ -191,6 +193,30 @@ class FormModesTest {
         compose.waitForIdle()
         assertTrue(spoken("−√2 < x < √2"))
         shot("inequality")
+    }
+
+    @Config(qualifiers = "w411dp-h1900dp-xxhdpi")
+    @Test fun conics() {
+        show { ConicScreen(vm, {}) }
+        assertTrue(spoken("Ellipse, drawn to scale"))
+        assertTrue(spoken("Foci = (1+√5, −2)"))
+        shot("conic")
+        vm.formChoices["conic.shape"] = 3
+        compose.waitForIdle()
+        assertTrue(spoken("Hyperbola, drawn to scale"))
+        assertTrue(spoken("(x − 1)² / 9 − (y − 2)² / 4 = 1"))
+        assertTrue(spoken("Multiplied out = 4x² − 9y² − 8x + 36y − 68 = 0"))
+        shot("conic_hyperbola")
+        vm.formChoices["conic.shape"] = 4
+        compose.waitForIdle()
+        assertTrue(spoken("(y − 2)² = 4(x − 1)"))
+        assertTrue(spoken("Directrix = x = 0"))
+        compose.onRoot().captureRoboImage("build/qa/conic_parabola.png")
+        // A radius of nothing is no circle.
+        vm.formChoices["conic.shape"] = 1
+        set("conic.r", 0)
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("r must not be 0", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Config(qualifiers = "w411dp-h1100dp-xxhdpi")

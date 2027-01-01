@@ -5,6 +5,7 @@ small releases. The order changes when using the app shows that something else m
 
 ## Done
 
+- **1.5.0** Conic graphs: circles, ellipses, parabolas and hyperbolas from any equation of the second degree.
 - **1.4.0** Inequalities such as Y<X² in the graph list, with their side shaded.
 - **1.3.0** The area between two graphs, a graph shared as a picture, and a table shared as a file for spreadsheets.
 - **1.2.0** Sliders for the letters in graphs, which also move by themselves.
@@ -13,13 +14,12 @@ small releases. The order changes when using the app shows that something else m
 ## Next
 
 - **Spreadsheet.** Cells with formulas, sums over ranges, and charts of them.
-- **Conic graphs.** Circles, ellipses, parabolas and hyperbolas from their equations, with focus, vertex and asymptotes.
+- **Steps for equations**, as Integral and Derivative already show them.
 
 ## Later
 
 - 3D graphs of Z=f(X,Y) that turn under the finger.
 - A calculator on the home screen, and a tile in the quick settings.
-- Show the steps for equations, as Integral and Derivative already do.
 - Programs, in a small language of their own.
 - Two sub-apps side by side on an unfolded phone.
 

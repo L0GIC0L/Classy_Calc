@@ -57,6 +57,7 @@ import com.l0gic0l.casiocalc.ui.keypad.KeypadLook
 import com.l0gic0l.casiocalc.ui.keypad.LocalKeypadLook
 import com.l0gic0l.casiocalc.ui.calculus.DerivativeScreen
 import com.l0gic0l.casiocalc.ui.calculus.IntegralScreen
+import com.l0gic0l.casiocalc.ui.conic.ConicScreen
 import com.l0gic0l.casiocalc.ui.convert.ConvertScreen
 import com.l0gic0l.casiocalc.ui.financial.FinancialScreen
 import com.l0gic0l.casiocalc.ui.inequality.InequalityScreen
@@ -218,6 +219,7 @@ fun CasioCalcApp(vm: CalcViewModel = viewModel()) {
                 screen("stattest", gesture, motion) { StatTestScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("financial", gesture, motion) { FinancialScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("inequality", gesture, motion) { InequalityScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
+                screen("conic", gesture, motion) { ConicScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("vector", gesture, motion) { VectorScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("triangle", gesture, motion) { TriangleScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() }) }
                 screen("convert", gesture, motion) {
